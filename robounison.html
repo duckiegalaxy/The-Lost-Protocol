@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>RoboUnison · The Lost Protocol</title>
+  <link rel="icon" href="assets/brand/icon.svg">
+  <script src="js/theme.js?v=15"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js?v=13"></script>
+  <script src="js/tlp-auth.js?v=20"></script>
+  <script src="js/tlp-common.js?v=21"></script>
+  <link rel="stylesheet" href="css/style.css?v=34">
+  <link rel="stylesheet" href="css/pages/robounison.css?v=1">
+</head>
+<body class="page-robounison">
+  <header><nav><div class="wrap ru-nav">
+    <a class="logo" href="index.html">The Lost Protocol</a>
+    <div class="ru-nav-actions"><a class="navlink" href="webgame.html">Play Game</a><span id="avSlot" class="av-slot"></span><a class="navlink" href="auth.html">Account</a></div>
+  </div></nav></header>
+  <main class="ru-main">
+    <aside class="ru-sidebar">
+      <div class="ru-brand"><div class="ru-orb">R</div><div><span class="ru-kicker">PROGRAMMING TUTOR</span><h1>Robo<em>Unison</em></h1></div></div>
+      <div class="ru-profile"><small>CONNECTED PLAYER</small><strong id="ruPlayerName">Player</strong><span id="ruPlayerPath">Grades 7–10 · Intermediate</span></div>
+      <span class="ru-sidebar-label">Explanation style</span>
+      <div class="ru-presets">
+        <button class="ru-preset on" data-mode="chat" type="button"><b>Chat normally</b><small>Clear and natural</small></button>
+        <button class="ru-preset" data-mode="simple" type="button"><b>Explain simply</b><small>Beginner friendly</small></button>
+        <button class="ru-preset" data-mode="example" type="button"><b>Use an example</b><small>Learn by doing</small></button>
+        <button class="ru-preset" data-mode="quiz" type="button"><b>Quiz me</b><small>Test understanding</small></button>
+      </div>
+      <button id="ruNewChat" class="ru-new-chat" type="button">＋ New conversation</button>
+    </aside>
+    <section class="ru-workspace">
+      <header class="ru-chat-head"><div><i class="ru-status"></i><strong>RoboUnison</strong><small>Online tutor</small></div><button id="ruClear" class="ru-icon" type="button" aria-label="Clear conversation">⌫</button></header>
+      <div id="ruMessages" class="ru-messages" aria-live="polite"></div>
+      <div id="ruSuggestions" class="ru-suggestions"><button data-prompt="Explain variables with a simple example" type="button">What is a variable?</button><button data-prompt="Explain for loops and while loops" type="button">Loops: for vs while</button><button data-prompt="Explain functions and parameters" type="button">How do functions work?</button></div>
+      <form id="ruForm" class="ru-composer"><select id="ruLevel" aria-label="Learning level"><option>beginner</option><option>intermediate</option><option>advanced</option></select><textarea id="ruInput" rows="1" maxlength="4000" placeholder="Ask about programming concepts or paste code…" aria-label="Message RoboUnison"></textarea><button id="ruSend" type="submit" aria-label="Send">➤</button></form>
+      <p class="ru-disclaimer">Programming and computer science only · RoboUnison never claims to run your code.</p>
+    </section>
+  </main>
+  <script src="js/tlp-avatar.js?v=29"></script>
+  <script src="js/pages/robounison.js?v=1"></script>
+</body>
+</html>
