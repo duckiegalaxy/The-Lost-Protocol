@@ -1,13 +1,15 @@
-const CACHE = 'tlp-2026-11-27-09';
+const CACHE = 'tlp-2026-12-09-robo-unison-v4';
 const CDN = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net)\//;
 const SHELL = [
   'index.html', 'webgame.html', 'bonus.html', 'auth.html', 'parent.html',
   'leaderboard.html', 'friends.html', 'admin.html', 'privacy.html', 'progress.html',
+  'tutor.html',
   'manifest.webmanifest',
   'css/style.css',
   'css/premium.css',
   'css/pages/admin.css', 'css/pages/auth.css', 'css/pages/bonus.css',
   'css/pages/friends.css', 'css/pages/home.css',
+  'css/pages/tutor.css',
   'css/pages/leaderboard.css', 'css/pages/parent.css', 'css/pages/webgame.css',
   'css/pages/explainers.css', 'css/pages/privacy.css', 'css/pages/progress.css', 'css/pages/wheel.css',
   'js/config.js', 'js/explainers.js', 'js/music.js', 'js/password.js',
@@ -18,6 +20,7 @@ const SHELL = [
   'js/pages/admin.js', 'js/pages/auth.js', 'js/pages/bonus.js',
   'js/pages/friends.js', 'js/pages/leaderboard.js',
   'js/pages/parent.js', 'js/pages/progress.js', 'js/pages/webgame.js',
+  'js/pages/tutor.js',
   'assets/brand/icon.svg', 'assets/brand/icon-192.png',
   'assets/brand/icon-512.png', 'assets/brand/maskable-512.png',
   'assets/brand/apple-touch-icon.png', 'assets/brand/favicon-32.png',

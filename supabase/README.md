@@ -20,6 +20,9 @@ The live project is authoritative. Repository SQL is historical reference; it do
 | `migrations/20261126000000_friend_requests.sql` | Pending requests, reciprocal friendships, notifications, ownership checks and realtime policies. |
 | `functions/learner-admin/` | Parent-only learner creation and password resets. |
 | `functions/learner-qr/` | Parent-issued one-time sign-in codes. |
+| `functions/robo-unison/` | Secure Groq-backed programming-only AI chat with Java examples, structured multiple-choice quizzes, and simple-example mode. Requires the `GROQ_API_KEY` Edge Function secret. |
+
+RoboUnison accepts `language`, `quizMode`, and `simpleExamples` in its request body. It preserves Markdown line breaks for readable code blocks and tables. When it can validate a quiz response, it returns `quiz` with a question, four options, a zero-based `correctIndex`, and an explanation.
 
 ## Making a schema change
 

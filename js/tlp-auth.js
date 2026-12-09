@@ -1102,11 +1102,28 @@
       const r = await this.supabase.functions.invoke(fn, { body });
       if (r.error) {
         let detail = '';
+        const status = r.error.context && r.error.context.status;
         try { const j = await r.error.context.json(); detail = j && (j.error || j.detail) || ''; } catch (e) {}
+        if (fn === 'robo-unison' && status === 404) {
+          const error = new Error('RoboUnison AI service is not deployed.');
+          error.code = 'ROBO_UNISON_NOT_DEPLOYED';
+          throw error;
+        }
+        if (fn === 'robo-unison' && status === 503 && /not configured/i.test(detail)) {
+          const error = new Error('RoboUnison AI service is not configured.');
+          error.code = 'ROBO_UNISON_NOT_CONFIGURED';
+          throw error;
+        }
         throw new Error(detail || r.error.message || 'Request failed');
       }
       if (r.data && r.data.error) throw new Error(r.data.detail || r.data.error);
       return r.data;
+    }
+
+    // Send a programming question to the RoboUnison secure server function.
+    // The Groq API key is stored as an Edge Function secret, never in browser code.
+    async askRoboUnison(body) {
+      return await this._invoke('robo-unison', body);
     }
 
     async createLearnerViaFunction({ name, gradeRange, startDiff, password }) {
