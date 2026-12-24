@@ -546,7 +546,8 @@ function blockGeo(w) {
 // page's zone in css/play.css, so every place in the game has its own scenery.
 /* ---------- Living sky: star rain, comets and glowing waves ---------- */
 // Hangs from the camera, so it always fills the picture. waveY: height of the waves, -1 to 1.
-function livingSky(v, waveY) {
+// plain: only the waves, so nothing crosses the board behind the tiles.
+function livingSky(v, waveY, plain) {
   const g = new T.Group(), D = 58, TAU = Math.PI * 2, COL = ['#39c8ff', '#ff5fd0', '#8f6bff', '#ffd84d'];
   let made = '', waves = [], comets = [], drops = null, a = 1;
   v.camera.add(g);
@@ -569,6 +570,7 @@ function livingSky(v, waveY) {
       rgba(geo, col);
       const m = add(g, geo, soft(light ? {} : { blending: T.AdditiveBlending }, light ? .5 : .32), 0, waveY - i * .2, i * .004); m.userData.base = geo.attributes.position.array.slice(); waves.push(m);
     });
+    if (plain) return;
     for (let i = 0; i < 4; i++) {
       const c = new T.Color(light ? ['#ff8a3d', '#ff5fae', '#7a5cff', '#1fa8e0'][i] : COL[i]), geo = new T.BufferGeometry(), p = pivot(g, 0, 0, .02);
       geo.setAttribute('position', new T.BufferAttribute(new Float32Array([0, .026, 0, 0, -.026, 0, .8, 0, 0]), 3));
@@ -596,7 +598,7 @@ function livingSky(v, waveY) {
       c.visible = !calm && u < 1;
       if (c.visible) { const go = u * 2.9; c.position.x = (x * 1.7 - .3) * a + .5 - go * Math.cos(.62); c.position.y = 1.15 - go * Math.sin(.62); }
     });
-    if (!calm) {
+    if (!calm && drops) {
       const p = drops.geometry.attributes.position;
       for (let i = 0; i < p.count; i++) { p.array[i * 3 + 1] -= dt * (.07 + i % 5 * .025); p.array[i * 3] -= dt * .02; if (p.array[i * 3 + 1] < -1.1) { p.array[i * 3 + 1] = 1.1; p.array[i * 3] = (Math.random() - .5) * 2.2 * a; } }
       p.needsUpdate = true;
@@ -807,6 +809,12 @@ function tellStory() {
 }
 
 /* ---------- Mission stage ---------- */
+// One colour set per level: [tile, rim, blocked tile]. Gold is left out, because it marks the target.
+const BOARDS = [
+  ['#0c9c74', '#d6fff0', '#1d1450'], ['#1673d6', '#e0f4ff', '#2c1252'], ['#d63384', '#ffe6f5', '#171a5c'], ['#6b45dc', '#f0eaff', '#10264f'],
+  ['#d9532b', '#fff0e6', '#27144f'], ['#0a8fa8', '#dcfbff', '#321048'], ['#3a8f2a', '#f0ffe6', '#1b1850'], ['#a733c4', '#fbe8ff', '#0f2850']];
+// `S` is the engine's state in js/pages/webgame.js. Five steps per chapter, so neighbours always differ.
+const boardNo = () => { try { return ((S.ci || 0) * 5 + (S.li || 0)) % BOARDS.length; } catch (e) { return 0; } };
 function label(text) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 128;
   const c = cv.getContext('2d');
@@ -828,8 +836,8 @@ function stage() {
   const canvas = document.createElement('canvas');
   canvas.className = 'b3-canvas b3-stage'; canvas.setAttribute('aria-hidden', 'true');
   card.insertBefore(canvas, card.firstChild);
-  const GAP = 1.16, who = makeCharacter(), up = y => new T.Vector3(0, y, 0);
-  let cells = [], pts = [], sig = '', shape = '', cur = 0, hop = null, goal = -1, win = 0, seen = '', taken = 0, hurt = 0, dist = 9, shake = 0, due = 0;
+  const GAP = 1.16, UP = .87, BACK = .5, who = makeCharacter(), up = y => new T.Vector3(0, y, 0);
+  let cells = [], pts = [], blocks = [], sig = '', shape = '', cur = 0, hop = null, goal = -1, win = 0, seen = '', taken = 0, hurt = 0, dist = 9, shake = 0, due = 0;
   const mid = new T.Vector3(), look = new T.Vector3(), tmp = new T.Vector3();
   const pathGroup = new T.Group(), prize = new T.Group(), foe = new T.Group(), ghost = new T.Group();
   let pal = null, palLook = '', sky = null;
@@ -887,7 +895,7 @@ function stage() {
     win = Math.max(0, win - dt); shake = Math.max(0, shake - dt);
     const z = Math.min(1, Math.sin(win / 2.2 * Math.PI) * 1.4), d = lerp(dist, dist * .5, z);
     look.copy(mid).lerp(tmp.copy(who.root.position).add(up(.5)), z * .85);
-    v.camera.position.set(look.x + (calm ? 0 : (pointer.x / innerWidth - .5) * .5) + Math.sin(t * 70) * shake * .25, look.y + d * .66, look.z + d * .75);
+    v.camera.position.set(look.x + (calm ? 0 : (pointer.x / innerWidth - .5) * .5) + Math.sin(t * 70) * shake * .25, look.y + d * UP, look.z + d * BACK);
     v.camera.lookAt(look);
   });
   lights(v);
@@ -904,17 +912,18 @@ function stage() {
   add(foe, new T.TorusGeometry(.72, .03, 8, 6), lamp('#ff3355', 2), 0, 0, 0, Math.PI / 2.4);
   [-1, 1].forEach(s => add(foe, new T.ConeGeometry(.12, .5, 5), toy('#3a1330'), s * .4, .5, 0, 0, 0, -s * .5));
   add(ghost, new T.IcosahedronGeometry(.24), new T.MeshBasicMaterial({ color: '#9fe8ff', wireframe: true, transparent: true, opacity: .6 }));
-  v.scene.add(v.camera); sky = livingSky(v, -.3);
+  v.scene.add(v.camera); sky = livingSky(v, -.3, true);
 
   function build(w, h) {
-    const maze = track.classList.contains('maze'), kids = $$(':scope > i', track), wide = w / h > 1.9, a = css('--a');
+    const maze = track.classList.contains('maze'), kids = $$(':scope > i', track), wide = w / h > 1.9, no = boardNo();
     // The platforms are made once per level; a new size only moves the camera.
-    const want = [maze, wide, a.getHexString(), kids.map(k => k.style.getPropertyValue('--x') + ':' + k.style.getPropertyValue('--y')), $$('.wall', track).map(k => k.style.cssText)].join('|');
-    if (want !== shape) { shape = want; hop = null; platforms(maze, kids, wide, a); }
+    const want = [maze, wide, no, kids.map(k => k.style.getPropertyValue('--x') + ':' + k.style.getPropertyValue('--y')), $$('.wall', track).map(k => k.style.cssText)].join('|');
+    if (want !== shape) { shape = want; hop = null; platforms(maze, kids, wide, BOARDS[no]); }
     fit(kids, w, h);
   }
-  function platforms(maze, kids, wide, a) {
-    free(pathGroup); pathGroup.clear(); cells = []; pts = [];
+  function platforms(maze, kids, wide, [face, rim, wall]) {
+    const a = new T.Color(rim);
+    free(pathGroup); pathGroup.clear(); cells = []; pts = []; blocks = [];
     kids.slice(0, 9).forEach((el, i) => {
       let x, z;
       if (maze) { x = +el.style.getPropertyValue('--x'); z = +el.style.getPropertyValue('--y'); }
@@ -922,26 +931,28 @@ function stage() {
       else { const r = Math.floor(i / 3), k = i % 3; x = r % 2 ? 2 - k : k; z = 2 - r; }
       const y = maze ? 0 : i * (wide ? .03 : .09);
       const g = pivot(pathGroup, x * GAP, y, z * GAP), tile = pivot(g, 0, 0, 0);
-      add(tile, pillow(1.02, .3, 1.02, 7), toy('#2c8f57', { metalness: .05, roughness: .6 }), 0, -.15, 0);
-      const edge = add(tile, new T.TorusGeometry(.64, .022, 6, 4), new T.MeshStandardMaterial({ color: a, emissive: a, emissiveIntensity: .8 }), 0, 0, 0, Math.PI / 2, 0, Math.PI / 4);
-      add(tile, new T.PlaneGeometry(.36, .36), new T.MeshBasicMaterial({ map: label(String(i)), transparent: true, opacity: .9 }), .28, .012, .27, -Math.PI / 2);
-      cells.push({ tile, edge, col: a.clone(), lit: .8, g });
+      const top = add(tile, pillow(1.1, .3, 1.1, 7), toy(face, { metalness: 0, roughness: .65, clearcoat: .25 }), 0, -.15, 0).material;
+      const edge = add(tile, new T.TorusGeometry(.69, .024, 6, 4), new T.MeshStandardMaterial({ color: a, emissive: a, emissiveIntensity: .8 }), 0, 0, 0, Math.PI / 2, 0, Math.PI / 4);
+      add(tile, new T.PlaneGeometry(.5, .5), new T.MeshBasicMaterial({ map: label(String(i)), color: '#1a1145', transparent: true }), .27, .014, .25, -Math.PI / 2);
+      cells.push({ tile, edge, top, face: new T.Color(face), rim: a, col: a.clone(), lit: .5, g });
       pts.push(new T.Vector3(x * GAP, y + .02, z * GAP));
       if (i) { const A = pts[i - 1], B = pts[i], l = add(g, new T.BoxGeometry(.07, .03, A.distanceTo(B) - .9), lamp(a, .7)); l.position.copy(A).lerp(B, .5).sub(g.position); l.position.y -= .16; l.rotation.y = Math.atan2(B.x - A.x, B.z - A.z); }
     });
     if (maze) $$('.wall', track).forEach(el => {
       const x = +el.style.getPropertyValue('--x') * GAP, z = +el.style.getPropertyValue('--y') * GAP;
-      add(pathGroup, pillow(.9, .34, .9, 6), toy('#7d2f8f', { metalness: .05 }), x, -.2, z);
-      add(pathGroup, new T.ConeGeometry(.2, .34, 4), lamp('#ff4d6d', .7), x, .1, z, 0, Math.PI / 4);
+      add(pathGroup, pillow(.9, .34, .9, 6), toy(wall, { metalness: 0, roughness: .8, clearcoat: 0 }), x, -.34, z);
+      add(pathGroup, new T.ConeGeometry(.15, .24, 4), lamp('#ff4d6d', .35), x, -.08, z, 0, Math.PI / 4);
+      blocks.push(new T.Vector3(x, -.17, z));
     });
   }
   function fit(kids, w, h) {
-    new T.Box3().setFromPoints(pts).getCenter(mid); mid.y += .25;
+    new T.Box3().setFromPoints(pts.concat(blocks)).getCenter(mid); mid.y += .25;
     // Step the camera back until every platform and the robot on it fit.
     const cam = v.camera, probe = [];
-    pts.forEach(p => [-.6, .6].forEach(dx => probe.push(new T.Vector3(p.x + dx, p.y + 1.25, p.z), new T.Vector3(p.x + dx, p.y - .3, p.z + .6))));
+    pts.forEach(p => [-1, 1].forEach(s => probe.push(new T.Vector3(p.x + s * .36, p.y + 1.25, p.z), new T.Vector3(p.x + s * .57, p.y, p.z + .57))));
+    blocks.forEach(p => [-.5, .5].forEach(dx => probe.push(new T.Vector3(p.x + dx, p.y, p.z + .5))));
     for (dist = 4; dist < 30; dist += .2) {
-      cam.position.set(mid.x, mid.y + dist * .66, mid.z + dist * .75); cam.lookAt(mid); cam.updateMatrixWorld();
+      cam.position.set(mid.x, mid.y + dist * UP, mid.z + dist * BACK); cam.lookAt(mid); cam.updateMatrixWorld();
       if (probe.every(p => { tmp.copy(p).project(cam); return Math.abs(tmp.x) < .97 && tmp.y < .84 && tmp.y > -.95; })) break;
     }
     // Keep the invisible 2D cells over their platforms, because the engine
@@ -961,7 +972,7 @@ function stage() {
   function sync() {
     const kids = $$(':scope > i', track), w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h || kids.length < 9) return;
-    const s = [w, h, track.classList.contains('maze'), kids.map(k => k.style.getPropertyValue('--x') + ':' + k.style.getPropertyValue('--y')).join('|')].join();
+    const s = [w, h, track.classList.contains('maze'), boardNo(), kids.map(k => k.style.getPropertyValue('--x') + ':' + k.style.getPropertyValue('--y')).join('|')].join();
     if (s !== sig) { sig = s; build(w, h); }
     const p = Math.max(0, Math.min(8, +track.style.getPropertyValue('--p') || 0)), g = +track.style.getPropertyValue('--g');
     const from = hop ? hop.way[hop.way.length - 1] : cur;
@@ -981,12 +992,13 @@ function stage() {
       if (pal) { pal.root.scale.setScalar(.32); pal.root.position.copy(pts[0]); v.scene.add(pal.root); }
     }
     ghost.visible = !!g2; ghost.children[0].visible = !pal;
-    beam.material.opacity = fog ? .08 : .4; gold.transparent = fog; gold.opacity = fog ? .25 : 1;
-    const A = css('--a'), B = css('--b');
+    beam.material.opacity = fog ? .08 : .26; gold.transparent = fog; gold.opacity = fog ? .25 : 1;
+    const B = css('--b'), gilt = new T.Color('#f2a900');
     cells.forEach((c, i) => {
       const k = kids[i].classList, stop = k.contains('stop'), vis = k.contains('vis');
-      c.col.copy(stop ? new T.Color('#ff3b52') : i === g ? new T.Color('#ffc93c') : vis ? B : A);
-      c.lit = stop ? 3 : i === g || vis ? 2 : .8;
+      c.col.copy(stop ? new T.Color('#ff3b52') : i === g ? new T.Color('#fff3c4') : vis ? B : c.rim);
+      c.top.color.copy(i === g ? gilt : c.face); // the target is the one gold tile
+      c.lit = stop ? 3 : i === g || vis ? 1.2 : .5;
     });
     put(bot, p); put($('.chip', track), g > 0 ? g : 0);
     const cls = bot.className;
