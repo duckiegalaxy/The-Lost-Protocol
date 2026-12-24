@@ -20,6 +20,7 @@
     { id: 'goblet', g: 'play', i: '🏆', page: 'goblet', en: 'Robo Goblet', ar: 'Robo Goblet، كأس الإنقاذ', den: 'Program rescue robots for a disaster maze.', dar: 'برمِج روبوتات إنقاذ في متاهة كارثة.', k: 'robocup|robo cup|cup|كاس|روبوكب|روبو كاب|goblet|robogoblet|rescue|rescue maze|maze|disaster|tournament|championship|جوبلت|روبو جوبلت|انقاذ|متاهه|كارثه|بطوله' },
     { id: 'cup', g: 'play', i: '⚽', page: 'webgame', sel: '#tabMulti', hl: '#multiCup', en: 'Goblet Football', ar: 'كرة قدم Goblet', den: 'A duel where every solved puzzle is a shot at goal.', dar: 'مبارزة كل لغز تحله فيها تسديدة على المرمى.', k: 'football|soccer|robot football|goal|goals|كره|كره القدم|كوره|ماتش|مباراه|goblet football|robot cup' },
     { id: 'tutor', g: 'learn', i: '🤖', page: 'tutor', en: 'RoboUnison, AI teacher', ar: 'RoboUnison، المعلم الذكي', den: 'Ask anything about programming.', dar: 'اسأل أي سؤال عن البرمجة.', k: 'loop|loops|variable|variables|function|functions|python|javascript|java|coding|programming|explain|teach me|يشرح|يشرحلي|اشرحلي|شرح|علمني|برمجه|متغير|داله|tutor|teacher|ai chat|chat|robounison|robo unison|ask a question|programming question|explain code|معلم|مدرس|شات|دردشه|روبو يونيسون|سؤال برمجه|اشرح' },
+    { id: 'jr', g: 'learn', i: '🎒', page: 'tutor', call: 'TLP_JR.chat', en: 'Unison Jr, your little student', ar: 'Unison Jr، تلميذك الصغير', den: 'Explain code to a curious little robot. It asks you questions, by chat or by a call.', dar: 'اشرح البرمجة لروبوت صغير فضولي. يسألك أسئلة بالكتابة أو بمكالمة.', k: 'unison jr|jr|little student|student|the student|curious student|teach the robot|teach a robot|teach|explain to the student|call the robot|call the student|call|voice call|تلميذ|التلميذ|طالب|الطالب|الطالب الصغير|علم الروبوت|اشرح للروبوت|اتصل|مكالمة|كلم الروبوت' },
     { id: 'test', g: 'learn', i: '🎯', page: 'placement', en: 'Find my level', ar: 'اعرف مستواي', den: 'A short test that picks where you start.', dar: 'اختبار قصير يحدد من أين تبدأ.', k: 'level suits|level suits me|right level for me|where do i start|where should i start|مستوى مناسب|مستوى مناسب لي|ابدا منين|من اين ابدا|level test|placement|test|quiz|my level|which level|اختبار|امتحان|مستواي|مستوايا|تحديد المستوى' },
     { id: 'archives', g: 'learn', i: '📰', page: 'archives', en: 'The Archives', ar: 'الأرشيف', den: 'Stories from the history of computers.', dar: 'حكايات من تاريخ الكمبيوتر.', k: 'archive|archives|newspaper|articles|جريده|مقالات' },
     { id: 'history', g: 'learn', i: '🏺', page: 'history', en: 'History Lab', ar: 'مختبر التاريخ', den: 'Meet the machines and people behind computing.', dar: 'تعرف على الآلات والأشخاص وراء الحوسبة.', k: 'history|timeline|museum|تاريخ|معمل التاريخ' },
@@ -222,18 +223,21 @@
   }
 
   // Sends one request to the server function. Pages without the account scripts load the public settings first.
-  function cloud(text, again) {
+  function ai(message) {
     var ready = root.TLP_CONFIG ? Promise.resolve() : new Promise(function (ok, no) {
       var s = document.createElement('script'); s.src = 'js/config.js?v=15'; s.onload = ok; s.onerror = no; document.head.appendChild(s);
     });
     return ready.then(function () {
-      var c = root.TLP_CONFIG, stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, 9000);
+      var c = root.TLP_CONFIG, stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, 12000);
       return fetch(c.SUPABASE_URL.trim() + '/functions/v1/robo-unison', {
         method: 'POST', signal: stop.signal,
         headers: { 'Content-Type': 'application/json', apikey: c.SUPABASE_ANON_KEY.trim(), Authorization: 'Bearer ' + c.SUPABASE_ANON_KEY.trim() },
-        body: JSON.stringify({ name: 'Player', pathLabel: 'All ages', diffLabel: 'Beginner', language: 'Blocks and JavaScript', history: [], message: prompt(text) })
+        body: JSON.stringify({ name: 'Player', pathLabel: 'All ages', diffLabel: 'Beginner', language: 'Blocks and JavaScript', history: [], message: message })
       }).then(function (r) { return r.ok ? r.json() : null; }).finally(function () { clearTimeout(timer); });
-    }).then(function (d) { return d && d.mode !== 'redirect' ? readReply(d.reply) : null; }).catch(function () { return null; })
+    });
+  }
+  function cloud(text, again) {
+    return ai(prompt(text)).then(function (d) { return d && d.mode !== 'redirect' ? readReply(d.reply) : null; }).catch(function () { return null; })
       // A lost or unreadable answer gets one more try.
       .then(function (r) { return r || again ? r : cloud(text, true); });
   }
@@ -345,12 +349,14 @@
       { t: 'Welcome to The Lost Protocol', ta: 'أهلاً بك في The Lost Protocol', d: 'You will help a robot called R-067 by solving puzzles. Each puzzle teaches you a real programming idea. No experience needed.', da: 'ستساعد روبوتاً اسمه R-067 بحل الألغاز. كل لغز يعلمك فكرة حقيقية في البرمجة. لا تحتاج إلى أي خبرة.' },
       { sel: '#tcGo', t: 'Play here', ta: 'العب من هنا', d: 'This opens the game. Your progress is saved on this device, even without an account.', da: 'يفتح هذا الزر اللعبة. يُحفظ تقدمك على هذا الجهاز حتى بدون حساب.' },
       { sel: '#findLevel', t: 'Not sure where to start?', ta: 'لا تعرف من أين تبدأ؟', d: 'Take a short test. The AI looks at your answers and suggests the right level for you.', da: 'أجب عن اختبار قصير. يقرأ الـ AI إجاباتك ويقترح المستوى المناسب لك.' },
+      { sel: '#home .jr-promo', t: 'Meet Unison Jr', ta: 'تعرّف على Unison Jr', d: 'Your curious little student. Explain what you learned, and it asks you questions. You can also call it.', da: 'تلميذك الصغير الفضولي. اشرح له ما تعلمته وسيسألك أسئلة. ويمكنك الاتصال به أيضاً.' },
       { sel: '#navMenuBtn', t: 'The menu', ta: 'القائمة', d: 'Your AI teacher, the leaderboard and your account are in here.', da: 'هنا المعلم الذكي ولوحة الصدارة وحسابك.' },
       MENU_AR, GUIDE_STEP
     ],
     webgame: [
       { sel: '#dock', before: function () { $('#tabHome').click(); scrollTo(0, 0); }, t: 'This is your base', ta: 'هذه قاعدتك', d: 'These six buttons are on every page. Tap one to go there, any time.', da: 'هذه الأزرار الستة موجودة في كل صفحة. اضغط أي زر لتذهب إلى مكانه في أي وقت.' },
       { sel: '#enterFacility', t: 'Your next mission', ta: 'مهمتك التالية', d: 'Press this button any time to carry on with the story.', da: 'اضغط هذا الزر في أي وقت لتكمل القصة.' },
+      { sel: '#homeView .jr-promo', t: 'Meet Unison Jr', ta: 'تعرّف على Unison Jr', d: 'Your curious little student. Explain what you learned, and it asks you questions. You can also call it.', da: 'تلميذك الصغير الفضولي. اشرح له ما تعلمته وسيسألك أسئلة. ويمكنك الاتصال به أيضاً.' },
       { sel: '#dock [data-id=arcade]', t: 'Arcade', ta: 'الأركيد', d: 'Short challenges and mini-games for when you want a break from the story.', da: 'تحديات قصيرة وألعاب صغيرة عندما تريد استراحة من القصة.' },
       { sel: '#dock [data-id=multi]', t: 'Play with a friend', ta: 'العب مع صديق', d: 'Race in a duel, win the Robo Goblet, or solve puzzles as a team.', da: 'تنافس في مبارزة، أو اربح كأس الـ Robo Goblet، أو حلّ الألغاز مع فريقك.' },
       { sel: '#econSlot', t: 'Your Sparks', ta: 'رصيدك من الـ Sparks', d: 'You earn Sparks by playing. Tap here to spend them in the shop.', da: 'تكسب الـ Sparks باللعب. اضغط هنا لتنفقها في المتجر.' },
@@ -431,7 +437,7 @@
     } else if (!query.has('live') && !query.has('comms')) firstVisit();
   }
 
-  api.open = open; api.ask = ask; api.tour = tour; api.replay = replay;
+  api.ai = ai; api.open = open; api.ask = ask; api.tour = tour; api.replay = replay;
   root.TLP_GUIDE = api;
   if (document.readyState === 'complete') boot(); else addEventListener('load', boot);
 })(typeof window === 'undefined' ? globalThis : window);

@@ -2,7 +2,7 @@
 const a = require('assert'), G = require('./tlp-guide.js');
 const cases = {
   'How do I get Sparks?': 'quests', 'كيف أحصل على Sparks؟': 'quests',
-  'open the shop': 'shop', 'I want to change my character': 'avatar', 'where is the leaderboard?': 'board', 'play with a friend': 'multi',
+  'open the shop': 'shop', 'where is the little student': 'jr', 'call the robot': 'jr', 'فين الطالب': 'jr', 'I want to change my character': 'avatar', 'where is the leaderboard?': 'board', 'play with a friend': 'multi',
   'play football': 'cup', 'robocup': 'goblet', 'rescue maze': 'goblet', 'turn off the music': 'sound', 'play': 'missions', 'dark mode': 'theme', 'log in': 'account', 'daily challenge': 'daily',
   'Which level suits me?': 'test', 'ما المستوى المناسب لي؟': 'test', 'who has the most stars': 'board', 'مين الأول في اللعبة': 'board', 'ازاي احفظ تقدمي': 'account',
   'my dad wants to see how I am doing': 'parent', 'what is a loop': 'tutor', 'عايز حد يشرحلي البرمجة': 'tutor', 'loop lab': 'arcade',

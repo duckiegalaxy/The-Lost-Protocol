@@ -1,6 +1,12 @@
 /* Arabic for the game, menus, shop and every shared part of the site.
  * Read by tlp-arabic.js. Key: the English on the page. Value: the Arabic shown with it. */
 window.TLP_AR_MORE = Object.assign(window.TLP_AR_MORE || {}, {
+  "Unison Jr": "Unison Jr",
+  "Explain code to it, and it asks you questions.": "اشرح له البرمجة وسيسألك أسئلة.",
+  "Teach": "علّم",
+  "📞 Call": "اتصل",
+  "Teach Unison Jr": "علّم Unison Jr",
+  "What you say or type to Unison Jr is sent the same way so it can ask you a question back, without your name. Its notebook is kept only on this device. Do not tell it private things.": "ما تقوله أو تكتبه لـ Unison Jr يُرسل بنفس الطريقة ليسألك سؤالاً، دون اسمك. ويُحفظ دفتره على هذا الجهاز فقط. لا تخبره بأشياء خاصة.",
   "Experience": "الخبرة XP",
   "Combo chain": "سلسلة Combo",
   "Last mission grade": "تقدير آخر مهمة",
@@ -596,7 +602,7 @@ window.TLP_AR_MORE = Object.assign(window.TLP_AR_MORE || {}, {
   "Password for the learner (at least 10 characters)": "كلمة مرور للمتعلم (10 أحرف على الأقل)",
   "New password (at least 10 characters)": "كلمة مرور جديدة (10 أحرف على الأقل)",
   "Voice and microphone": "الصوت والميكروفون",
-  "Some activities have optional voice features: Unison Jr on the History Lab can listen to you, and the game can add programming blocks from spoken commands. The microphone is used only while you hold or activate the microphone button, and the browser may ask your permission first. Speech is handled by your browser's speech service, so the audio may be processed by that provider under its own terms. The site does not store recordings. Every voice feature also works by typing, and you can ignore or decline the microphone request.": "بعض الأنشطة فيها ميزات صوتية اختيارية: يمكن لـ Unison Jr في معمل التاريخ أن يستمع إليك، ويمكن للعبة أن تضيف كتل البرمجة من الأوامر الصوتية. لا يُستخدم الميكروفون إلا أثناء ضغطك على زر الميكروفون أو تشغيله، وقد يطلب المتصفح إذنك أولاً. تعالج خدمة الكلام في متصفحك الصوت، لذا قد يعالجه مزود الخدمة وفق شروطه. لا يحفظ الموقع أي تسجيلات. كل ميزة صوتية تعمل بالكتابة أيضاً، ويمكنك تجاهل طلب الميكروفون أو رفضه.",
+  "Some activities have optional voice features: Unison Jr can listen to you, and the game can add programming blocks from spoken commands. The microphone is used only while you hold or activate the microphone button, and the browser may ask your permission first. Speech is handled by your browser's speech service, so the audio may be processed by that provider under its own terms. The site does not store recordings. Every voice feature also works by typing, and you can ignore or decline the microphone request.": "بعض الأنشطة فيها ميزات صوتية اختيارية: يمكن لـ Unison Jr أن يستمع إليك، ويمكن للعبة أن تضيف كتل البرمجة من الأوامر الصوتية. لا يُستخدم الميكروفون إلا أثناء ضغطك على زر الميكروفون أو تشغيله، وقد يطلب المتصفح إذنك أولاً. تعالج خدمة الكلام في متصفحك الصوت، لذا قد يعالجه مزود الخدمة وفق شروطه. لا يحفظ الموقع أي تسجيلات. كل ميزة صوتية تعمل بالكتابة أيضاً، ويمكنك تجاهل طلب الميكروفون أو رفضه.",
   "The game keeps a sign-in token, local progress, settings such as volume and mood, and copies of pages for offline play. History Lab and Archives reading progress, quiz answers and Time Capsule collectibles are also saved in your browser. These are stored by your browser, not in advertising cookies. This site sets no advertising or analytics cookies and runs no tracking scripts.": "تحفظ اللعبة رمز تسجيل الدخول والتقدم المحلي وإعدادات مثل الصوت والمزاج اللوني ونسخاً من الصفحات للعب بدون إنترنت. ويُحفظ في متصفحك أيضاً تقدم القراءة في معمل التاريخ والأرشيف وإجابات الاختبارات ومقتنيات كبسولة الزمن. كل ذلك يخزنه متصفحك، وليس في cookies إعلانية. لا يضع هذا الموقع cookies للإعلانات أو التحليلات ولا يشغّل أي برامج تتبع.",
   "Basics": "الأساسيات",
   "Bits & Bytes": "Bits وBytes",

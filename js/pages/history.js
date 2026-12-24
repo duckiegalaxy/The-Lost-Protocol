@@ -325,7 +325,7 @@
     $$('.he-teach').forEach(function (b) {
       b.onclick = function () {
         var it = current[+b.dataset.teach];
-        if (it) jrLearn(it.year + ': ' + it.title + ' - ' + it.text);
+        if (it) TLP_JR.teach(it.year + ': ' + it.title + ' - ' + it.text);
       };
     });
     $$('.he-plate').forEach(wirePlate);
@@ -339,210 +339,6 @@
         if (state.narrate) narrateEntry(current[+el.dataset.id]);
       });
     });
-  }
-
-  /* ---- Unison Jr ---- */
-  var JR = { memory: [] };
-  try { JR.memory = JSON.parse(localStorage.getItem('tlp-jr-memory') || '[]'); } catch (e) {}
-  if (!Array.isArray(JR.memory)) JR.memory = [];
-
-  function jrSave() { try { localStorage.setItem('tlp-jr-memory', JSON.stringify(JR.memory.slice(0, 12))); } catch (e) {} }
-  function jrSpeak(text) { TLP_VOICE.speak(text); }
-  function jrSub(text, quiet) {
-    var el = $('#jrSub');
-    if (el) el.textContent = text;
-    if (!quiet) jrSpeak(text);
-  }
-  function renderMemory() {
-    var box = $('#jrMemory');
-    if (!box) return;
-    box.innerHTML = JR.memory.length
-      ? JR.memory.map(function (m, i) {
-          return '<span class="jr-mem"><span>' + esc(m) + '</span><button type="button" data-forget="' + i + '" aria-label="Forget this fact">&times;</button></span>';
-        }).join('')
-      : '<span class="jr-memory-empty">Nothing learned yet - teach me a fact!</span>';
-    $$('#jrMemory [data-forget]').forEach(function (b) {
-      b.onclick = function () {
-        JR.memory.splice(+b.dataset.forget, 1);
-        jrSave(); renderMemory();
-        jrSub('Okay, I forgot that one.', true);
-      };
-    });
-  }
-  function openJr() {
-    var panel = $('#jrPanel'), orb = $('#jrOrb');
-    if (panel) panel.hidden = false;
-    if (orb) orb.setAttribute('aria-expanded', 'true');
-  }
-  function closeJr() {
-    var panel = $('#jrPanel'), orb = $('#jrOrb');
-    if (panel) panel.hidden = true;
-    if (orb) orb.setAttribute('aria-expanded', 'false');
-  }
-  function jrLearn(fact) {
-    fact = String(fact || '').trim().slice(0, 180);
-    if (!fact) return;
-    JR.memory.unshift(fact);
-    JR.memory = JR.memory.slice(0, 12);
-    jrSave(); renderMemory(); openJr();
-    jrSub('I learned: ' + fact);
-    sound('chime');
-  }
-  function jrAnswer(text) {
-    var t = String(text || '');
-    if (/\b(hello|hi|hey|salam)\b|سلام|مرحبا|أهلا|اهلا|هاي/i.test(t)) return 'Hi! I am Unison Jr. Did you read a timeline entry today?';
-    if (/what.*(remember|know|learn)|تتذكر|فاكر|تعلمت|اتعلمت|تعرف/i.test(t)) return JR.memory.length ? 'I remember: ' + JR.memory.slice(0, 3).join(' / ') : 'Nothing yet! Teach me a fact and I will keep it.';
-    if (/loop|لوب|حلقة|تكرار/i.test(t)) return 'A loop repeats things! I learned that in The Lost Protocol. Teach me one more fact about loops?';
-    if (/who.*(made|built|invented)|when.*(made|built|invented)|(من|مين|متى|امتى).*(اخترع|صنع|عمل|بنى)/i.test(t)) return 'Good question! Open a card on the timeline and press "Teach Unison Jr" - then I will know it too.';
-    if (/[?؟]$/.test(t)) return 'Hmm, I am a little student, not a full tutor yet. Teach me the answer and I will remember it.';
-    return 'Interesting! Tell me one fact from it and I will remember: "teach me ..."';
-  }
-
-  function wireJr() {
-    var orb = $('#jrOrb');
-    if (orb) orb.onclick = function () {
-      if ($('#jrPanel') && $('#jrPanel').hidden) { openJr(); sound('click'); }
-      else closeJr();
-    };
-    if ($('#jrClose')) $('#jrClose').onclick = closeJr;
-    var form = $('#jrForm');
-    if (form) form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var input = $('#jrInput');
-      var v = input.value.trim();
-      if (!v) return;
-      input.value = '';
-      if (/[?؟]$/.test(v)) jrSub(jrAnswer(v));
-      else jrLearn(v);
-    });
-    // Keeps one recognizer alive at a time, asks for the microphone first and
-    // reports real errors instead of failing silently.
-    function jrListen(onText) {
-      var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) { jrSub('I cannot hear you in this browser. Type below instead.', true); var box = $('#jrInput'); if (box) box.focus(); return; }
-      if (JR.rec) { try { JR.rec.stop(); } catch (e) {} return; }
-      var begin = function () {
-        try {
-          var rec = new SR();
-          JR.rec = rec;
-          rec.lang = (window.TLP_ARABIC && TLP_ARABIC.isActive && TLP_ARABIC.isActive()) ? 'ar-SA' : 'en-US';
-          rec.continuous = false;
-          rec.interimResults = true;
-          rec.maxAlternatives = 1;
-          var talked = false;
-          jrSub('Listening... speak now.', true);
-          sound('click');
-          rec.onstart = function () { var b = $('#jrTalk'); if (b) b.classList.add('listening'); };
-          rec.onresult = function (ev) {
-            var finalText = '', interim = '';
-            for (var i = ev.resultIndex; i < ev.results.length; i++) {
-              var t = ev.results[i][0].transcript;
-              if (ev.results[i].isFinal) finalText += t; else interim += t;
-            }
-            if (interim) jrSub('... ' + interim.trim(), true);
-            if (finalText) {
-              talked = true;
-              var text = finalText.trim();
-              jrSub('You said: ' + text, true);
-              if (onText) onText(text);
-              else if (/learn|remember|teach/i.test(text)) jrLearn(text.replace(/^teach me\s*/i, ''));
-              else jrSub(jrAnswer(text));
-            }
-          };
-          rec.onerror = function (ev) {
-            var code = ev.error || '';
-            jrSub(code === 'not-allowed' || code === 'service-not-allowed'
-              ? 'Microphone permission is blocked. Allow it in the browser, or type below.'
-              : code === 'no-speech'
-                ? 'I did not hear any speech. Try again, a little closer to the microphone.'
-                : code === 'audio-capture'
-                  ? 'No microphone was found. Check your device settings.'
-                  : code === 'network'
-                    ? 'The speech service is offline. Type it instead.'
-                    : 'I could not hear that (' + code + '). Try again or type it.', true);
-          };
-          rec.onend = function () {
-            JR.rec = null;
-            var b = $('#jrTalk'); if (b) b.classList.remove('listening');
-            if (!talked) jrSub('I am still here - type it if the microphone will not cooperate.', true);
-          };
-          rec.start();
-        } catch (e) { JR.rec = null; jrSub('Could not start listening. Type it instead.', true); }
-      };
-      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-        navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
-          stream.getTracks().forEach(function (t) { t.stop(); });
-          setTimeout(begin, 140);
-        }).catch(function () {
-          jrSub('Microphone permission is blocked. Allow it in the browser, or type below.', true);
-        });
-      } else begin();
-    }
-    if ($('#jrTalk')) $('#jrTalk').onclick = function () { jrListen(); };
-    // Add a voice button to the call reply row on every edition.
-    var callForm = $('#jrCallForm');
-    if (callForm && !document.getElementById('jrCallTalk')) {
-      var cm = document.createElement('button');
-      cm.type = 'button'; cm.id = 'jrCallTalk'; cm.className = 'btn sm ghost';
-      cm.innerHTML = '&#127908;'; cm.setAttribute('aria-label', 'Speak your reply');
-      callForm.appendChild(cm);
-    }
-    if ($('#jrCallTalk')) $('#jrCallTalk').onclick = function () {
-      jrListen(function (text) {
-        var sub = $('#jrCallSub');
-        if (sub) sub.textContent = 'You: ' + text;
-        setTimeout(function () {
-          var reply = jrAnswer(text);
-          if (sub) sub.textContent = 'Unison Jr: ' + reply;
-          jrSpeak(reply);
-        }, 420);
-      });
-    };
-    if ($('#jrCall')) $('#jrCall').onclick = startCall;
-    if ($('#jrHangup')) $('#jrHangup').onclick = endCall;
-    if ($('#jrCallForm')) $('#jrCallForm').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var input = $('#jrCallInput');
-      var v = input.value.trim();
-      if (!v) return;
-      input.value = '';
-      var sub = $('#jrCallSub');
-      if (sub) sub.textContent = 'You: ' + v;
-      setTimeout(function () {
-        var reply = jrAnswer(v);
-        if (sub) sub.textContent = 'Unison Jr: ' + reply;
-        jrSpeak(reply);
-      }, 420);
-    });
-  }
-
-  var callRing = null;
-  function startCall() {
-    var ov = $('#jrCallOverlay');
-    if (!ov) return;
-    ov.hidden = false;
-    ov.classList.add('ringing');
-    $('#jrCallState').textContent = 'Ringing...';
-    $('#jrCallSub').textContent = '';
-    sound('ring');
-    if (callRing) clearTimeout(callRing);
-    callRing = setTimeout(function () { if (!ov.hidden) sound('ring'); }, 950);
-    setTimeout(function () {
-      if (ov.hidden) return;
-      ov.classList.remove('ringing');
-      $('#jrCallState').textContent = 'Connected';
-      var hello = 'Hi! Unison Jr here. You reached me. What did you learn today?';
-      $('#jrCallSub').textContent = hello;
-      jrSpeak(hello);
-      sound('connect');
-    }, 2200);
-  }
-  function endCall() {
-    var ov = $('#jrCallOverlay');
-    if (ov) { ov.hidden = true; ov.classList.remove('ringing'); }
-    if (callRing) { clearTimeout(callRing); callRing = null; }
-    TLP_VOICE.stop();
-    sound('click');
   }
 
   /* ---- Toolbar wiring ---- */
@@ -569,15 +365,10 @@
       var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
       if (window.TLP_THEME && TLP_THEME.set) TLP_THEME.set(next);
     });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && $('#jrCallOverlay') && !$('#jrCallOverlay').hidden) endCall();
-    });
   }
 
   renderBar();
   renderList();
-  renderMemory();
-  wireJr();
   wireToolbar();
   window.addEventListener('resize', function () {
     $$('.he-plate').forEach(function (p) { if (p._recenter) p._recenter(); });
