@@ -3525,6 +3525,8 @@
   "Last updated 24 December 2026.": "آخر تحديث في 24 ديسمبر 2026.",
   "AI features": "ميزات الذكاء الاصطناعي",
   "RoboUnison and the level test use an AI service. The question or answer you write, your test results, your age group and difficulty are sent to our server, which passes them to the AI provider Groq to write a reply. In RoboUnison your display name is sent too; the level test sends no name.": "يستخدم RoboUnison واختبار المستوى خدمة ذكاء اصطناعي. يُرسل السؤال أو الإجابة التي تكتبها ونتائج اختبارك وفئتك العمرية ومستوى الصعوبة إلى خادمنا، ثم إلى مزوّد الذكاء الاصطناعي Groq لكتابة الرد. في RoboUnison يُرسل اسم العرض أيضاً، أما اختبار المستوى فلا يرسل أي اسم.",
+  "After a failed mission, the AI coach sends your blocks, the mission text and what went wrong, without your name. Do not write private things in your blocks. Turn off Guided steps in the game settings to stop the coach.": "بعد فشل المهمة، يرسل المدرب الذكي البلوكات الخاصة بك ونص المهمة وما الذي حدث خطأ، بدون اسمك. لا تكتب أشياء خاصة داخل البلوكات. أوقف الخطوات الموجهة من إعدادات اللعبة لإيقاف المدرب.",
+  "A tip list on every mission, and an AI coach after a failed run.": "قائمة نصائح في كل مهمة، ومدرب ذكي بعد المحاولة الفاشلة.",
   "Groq handles that text under its own terms. Do not write your full name, address, phone number or anything private. The level test also works without the AI: your score alone can set the level.": "تتعامل Groq مع هذا النص وفق شروطها. لا تكتب اسمك الكامل أو عنوانك أو رقم هاتفك أو أي شيء خاص. يعمل اختبار المستوى أيضاً بدون الذكاء الاصطناعي: يمكن لنتيجتك وحدها أن تحدد المستوى.",
   "AI level test": "اختبار مستوى بالذكاء الاصطناعي",
   "Find your level": "اعرف مستواك",

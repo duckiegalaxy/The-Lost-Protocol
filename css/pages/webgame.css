@@ -3800,3 +3800,13 @@ html.reduce-fx .track .chip,html.reduce-fx .dmi.just-claimed,html.reduce-fx .dai
 .track:not(.maze) { height: 120px !important; }
 .track:not(.maze) i { height: 90px !important; border-radius: 18px !important; }
 .track:not(.maze) .bot .bd { width: 62px !important; height: 52px !important; }
+
+/* AI mistake coach, inside the failed run message */
+.ai-coach { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--b); border-radius: 12px; background: color-mix(in srgb, var(--b) 12%, transparent); }
+.ai-coach b { color: var(--b); font-size: 14px; }
+.ai-coach p { margin: 4px 0 0; font-size: 16px; line-height: 1.5; }
+.ai-coach .ac-ar, html.tlp-ar-on .ai-coach span:not(.ac-ar) { display: none; }
+html.tlp-ar-on .ai-coach .ac-ar { display: block; text-align: right; }
+.ai-coach.wait p { animation: acWait 1.2s ease-in-out infinite alternate; }
+@keyframes acWait { to { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .ai-coach.wait p { animation: none; } }

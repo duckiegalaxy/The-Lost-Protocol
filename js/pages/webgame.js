@@ -1272,11 +1272,11 @@ async function run(){if(S.run)return;if(modeRun&&modeRun.seedMode&&(modeRun.over
      if(X.goal!=null&&pos!==X.goal){miss.push(`${t}stopped at cell ${pos}, but it needed cell ${X.goal}.`);badGoal=true}
      if(X.say!=null&&said!==X.say){miss.push(said==null?`${t}never said anything.`:`${t}said "${said}", but needed "${X.say}".`);badSay=true}
      if(miss.length)break}}
-  const was=S.run;S.run=false;$('#run').disabled=false;if(!was){breakCombo();if(S.err){markBad(S.errId,null);bot.classList.add('oops');snd('err');const errText=S.err;S.err=null;S.errId=null;const errNote=(modeRun&&modeRun.seedMode&&!modeRun.over)?seededLoseLife():'';msg(errText+errNote,'bad')}return}
+  const was=S.run;S.run=false;$('#run').disabled=false;if(!was){breakCombo();if(S.err){markBad(S.errId,null);bot.classList.add('oops');snd('err');const errText=S.err;S.err=null;S.errId=null;const errNote=(modeRun&&modeRun.seedMode&&!modeRun.over)?seededLoseLife():'';msg(errText+errNote,'bad');aiCoach(errText)}return}
 
   if(L.needs&&!has(S.script,'rep'))miss.push('This mission wants a loop. Try using a repeat block.');
   if(L.rule&&!L.rule.f(S.script))miss.push('Round rule not met: '+L.rule.txt+'.');
-  if(miss.length){breakCombo();if(badSay)markBad(lastSay&&lastSay.id,null);else if(badGoal)markBad(lastMove&&lastMove.id,pos);bot.classList.add('oops');snd('err');const tries=runRec(key(S.ci,S.li)).tries||0;let lifeNote='';if(!modeRun&&window.TLP_LIFE){if(tries>=3&&(tries-3)%3===0)lifeNote=' Careful: one more failed try on this mission will cost 1 lifeline. Take a breath or use a hint.';else if(tries>=4&&(tries-4)%3===0){if(TLP_LIFE.state().left>0){TLP_LIFE.drain('retries');lifeNote=' You lost 1 lifeline after repeated tries. It refills at the daily reset.'}else lifeNote=' Your lifeline is empty. It refills at the daily reset.'}}const modeNote=(modeRun&&modeRun.seedMode)?seededLoseLife():'';msg(miss.join(' ')+' '+(kidMode()?'Almost! Take a breath, change one block and try again. You can do it!':(DIFF==='beg'?'Check your blocks and try again, or ask for a hint. You are doing great!'+((PATH==='g16'||PATH==='g710')?' The Coach steps can help.':''):'Check your blocks and try again, or ask for a hint.'))+lifeNote+storyFail()+modeNote,'bad');return}
+  if(miss.length){breakCombo();if(badSay)markBad(lastSay&&lastSay.id,null);else if(badGoal)markBad(lastMove&&lastMove.id,pos);bot.classList.add('oops');snd('err');const tries=runRec(key(S.ci,S.li)).tries||0;let lifeNote='';if(!modeRun&&window.TLP_LIFE){if(tries>=3&&(tries-3)%3===0)lifeNote=' Careful: one more failed try on this mission will cost 1 lifeline. Take a breath or use a hint.';else if(tries>=4&&(tries-4)%3===0){if(TLP_LIFE.state().left>0){TLP_LIFE.drain('retries');lifeNote=' You lost 1 lifeline after repeated tries. It refills at the daily reset.'}else lifeNote=' Your lifeline is empty. It refills at the daily reset.'}}const modeNote=(modeRun&&modeRun.seedMode)?seededLoseLife():'';msg(miss.join(' ')+' '+(kidMode()?'Almost! Take a breath, change one block and try again. You can do it!':(DIFF==='beg'?'Check your blocks and try again, or ask for a hint. You are doing great!'+((PATH==='g16'||PATH==='g710')?' The Coach steps can help.':''):'Check your blocks and try again, or ask for a hint.'))+lifeNote+storyFail()+modeNote,'bad');aiCoach(miss.join(' '));return}
   if(L.boss)return bossHit();
   if(modeRun){bot.classList.add('win');sparks();snd('win');stopMissionTimer();const mn=count(S.script),ms=mn<=L.par+PB()?3:mn<=L.par+PB()+1?2:1;msg('<b>Challenge solved.</b> Your campaign record was not changed.','good');await sleep(650);completeModeStage(ms,mn);return}
 
@@ -3370,7 +3370,7 @@ function openSettings(){
     [['auto','Auto'],['light','Light'],['dark','Dark']].map(o=>'<option value="'+o[0]+'"'+(window.TLP_THEME&&TLP_THEME.pref()===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label>'+
   '<div class="tlpm-row" style="margin:4px 0 6px"><button class="tlpm-btn" id="setLook" type="button">Customize appearance…</button><small class="ui-note" style="margin:0">Backgrounds, fonts, colors and styles with live preview.</small></div>'+
   '<div class="setlab">Game</div>'+
-  row('setGuide',pref('guide',true),'Guided steps','A tip list on every mission.')+
+  row('setGuide',pref('guide',true),'Guided steps','A tip list on every mission, and an AI coach after a failed run.')+
   row('setKid',pref('kidfx',PATH==='g16'),'Extra animations','More stars and celebrations.')+
   row('setAmbient',pref('ambientfx',true),'Ambient animations','Gentle motion on the track, memory boxes, and cards.')+
   row('setBreaks',pref('breaks',PATH==='g16'),'Break reminders','A reminder to stretch and drink water.')+
@@ -3460,6 +3460,24 @@ function setDiff(d){
   updateHudLearner();
   menu();
   syncCurrentToCloud();
+}
+// After a failed run, the learner's character reads the script and gives one guiding hint.
+// Hardcore, live and seeded runs stay without help so scores stay fair.
+async function aiCoach(wrong){
+ if(modeRun||hardMode()||!pref('guide',true)||!window.TLP_COACH)return;
+ const L=lv(),h=L.hints||[],tries=runRec(key(S.ci,S.li)).tries||1,box=document.createElement('div');
+ const show=(cls,label,t)=>{box.className='ai-coach ar-bilingual '+cls;box.innerHTML='<b><span>'+seedEsc(label[0])+'</span><span class="ac-ar" lang="ar" dir="rtl">'+seedEsc(label[1])+'</span></b><p><span>'+seedEsc(t[0])+'</span><span class="ac-ar" lang="ar" dir="rtl">'+seedEsc(t[1])+'</span></p>'};
+ box.setAttribute('role','status');$('#toast > div').after(box);
+ show('wait',['AI coach','المدرب الذكي'],['Reading your blocks...','بقرأ البلوكات بتاعتك...']);
+ document.dispatchEvent(new CustomEvent('tlp-say',{detail:{en:'Let me read your blocks.',ar:'خليني أقرأ البلوكات بتاعتك.',act:'think'}}));
+ const tip=await TLP_COACH.ask({mission:L.mis,vars:L.vars,wrong:wrong,answer:h[h.length-1],lines:TLP_COACH.lines(S.script,one),path:PATHS_CFG[PATH].n,diff:DIFFS[DIFF].n});
+ // The learner closed the message, ran again or left the mission.
+ if(!box.isConnected||$('#toast').hidden||$('#game').hidden)return;
+ const own=h.length>1?h[Math.min(tries-1,DIFF==='pro'?0:h.length-2)]:'';
+ if(!tip&&!own){box.remove();return}
+ const t=tip?[tip.en,tip.ar]:[own,window.TLP_ARABIC&&TLP_ARABIC.t(own)||own];
+ show(tip?'':'own',tip?['AI coach','المدرب الذكي']:['Mission hint (the AI coach has no answer right now)','تلميح المهمة (المدرب الذكي مش عنده رد دلوقتي)'],t);
+ document.dispatchEvent(new CustomEvent('tlp-say',{detail:{en:t[0],ar:t[1],act:'point'}}));
 }
 // Reset contextual coaching state at the start of a mission.
 function coachInit(){if(!pref('guide',true)||hardMode())return;const L0=$('#learn');if(!L0||document.querySelector('.coach'))return;const h=lv().hints||[];let n=1;
