@@ -1,11 +1,12 @@
 /*
  * Narration voice, shared by every page (window.TLP_VOICE, also TLP.Voice).
  *
- * The browser's own speech engine does the talking (SpeechSynthesis), so it is
- * free and works offline, but the voices are the ones installed on the device.
- * This file makes the best of them: it ranks the natural voices first and the
- * harsh ones last, cleans symbols out of the text, reads sentence by sentence,
- * and inside an Arabic sentence hands English words to an English voice.
+ * The game's own lines are recorded: assets/voice holds one small MP3 for each
+ * sentence, made with the free Supertonic 3 voice model, so they sound the same
+ * on every device. Anything else (a learner's name, an AI answer) is read by the
+ * browser's speech engine. For that this file ranks the natural voices first and
+ * the harsh ones last, cleans symbols out of the text, reads sentence by
+ * sentence, and inside an Arabic sentence hands English words to an English voice.
  *
  * Only one passage is spoken at a time: every new one raises `generation`, and
  * callbacks of an older generation do nothing.
@@ -24,6 +25,45 @@
     try { v = JSON.parse(get('tlp-volumes')) || {}; } catch (e) {}
     var pct = function (n, d) { n = Number(n == null ? d : n); return isFinite(n) ? Math.max(0, Math.min(100, n)) / 100 : 0; };
     return pct(v.master, 85) * pct(v.narr, 100);
+  }
+
+  /* ---- Recorded lines ---- */
+  // A clip is named after a hash of its sentence; index.json lists the names.
+  var clips = {}, DIR = 'assets/voice/', player = null;
+  function clipName(s) {
+    var a = 0xdeadbeef, b = 0x41c6ce57;
+    for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+  }
+  // The clip of a sentence, or '' when there is none or the listener chose a device voice.
+  function clipOf(s) {
+    var n = clipName(s);
+    return clips[n] && !get(AR.test(s) ? 'tlp-voice-ar2' : 'tlp-voice-en2') ? n : '';
+  }
+  // Downloads a clip once; the next one is fetched while the current one plays.
+  var loads = {};
+  function load(n) {
+    return loads[n] = loads[n] || fetch(DIR + n + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { return URL.createObjectURL(b); })
+      .catch(function (e) { delete loads[n]; throw e; });
+  }
+  function play(part, run, done) {
+    var over = false, guard, end = function (failed) {
+      if (over) return; over = true; clearTimeout(guard);
+      if (!active(run)) return;
+      if (failed) part.rest.unshift.apply(part.rest, spoken(part.t));
+      done();
+    };
+    guard = later(function () { end(true); }, 8000, run);
+    load(part.clip).then(function (url) {
+      if (!active(run) || over) return;
+      clearTimeout(guard); guard = later(function () { end(false); }, 6000 + part.t.length * 180, run);
+      player = player || new Audio();
+      player.onended = function () { end(false); }; player.onerror = function () { end(true); };
+      player.src = url; player.volume = level(); player.playbackRate = isKid() ? .95 : 1;
+      return player.play();
+    }).catch(function () { end(true); });
   }
 
   /* ---- Choosing a voice ---- */
@@ -56,7 +96,7 @@
   // `localOnly` is the retry when an online voice cannot play.
   function pick(arabic, localOnly) {
     var vs = voices(arabic).filter(function (v) { return !localOnly || v.localService; });
-    var mine = get(arabic ? 'tlp-voice-ar' : 'tlp-voice-en');
+    var mine = get(arabic ? 'tlp-voice-ar2' : 'tlp-voice-en2');
     return vs.filter(function (v) { return v.name === mine; })[0] || vs[0] || null;
   }
 
@@ -81,7 +121,7 @@
     var A = root.TLP_ARABIC;
     if (!A || !A.isActive() || AR.test(clean)) return clean;
     var ar = A.t(clean);
-    if (AR.test(ar) && all().length && !voices(true).length) { tellNoArabic(); return clean; }
+    if (AR.test(ar) && all().length && !voices(true).length && !sentences(tidy(ar)).every(clipOf)) { tellNoArabic(); return clean; }
     return ar;
   }
   // Without an Arabic voice the browser would read Arabic letters with an
@@ -123,7 +163,7 @@
   var WOMAN = /ava|emma|jenny|aria|michelle|sonia|libby|zira|hazel|susan|samantha|female|zariyah|salma|fatima|sana|layla|laila|amina|hoda/i;
   function partner() {
     var ar = pick(true), en = pick(false);
-    if (!ar || !en || get('tlp-voice-en')) return en;
+    if (!ar || !en || get('tlp-voice-en2')) return en;
     return voices(false).filter(function (v) { return !AWFUL.test(v.name.toLowerCase()) && WOMAN.test(v.name) === WOMAN.test(ar.name); })[0] || en;
   }
   function utter(part, run, done, localOnly) {
@@ -146,33 +186,44 @@
     guard = later(function () { end(false); }, 6000 + part.t.length * 180, run);
     speechSynthesis.speak(u);
   }
-  // Reads one line: its sentences, and the language runs inside each one.
+  // One sentence for the browser's engine, cut into its language runs.
+  function spoken(s) {
+    var v = AR.test(s) && pick(true);
+    // Neural Arabic voices read English words well, so the sentence stays whole.
+    var list = v && /natural|neural/i.test(v.name) ? [{ t: s, ar: true }] : runs(s);
+    return list.map(function (p, i) { return { t: p.t, ar: p.ar, mixed: !!v && !p.ar, gap: i === list.length - 1 ? 200 : 0 }; });
+  }
+  // Reads one line sentence by sentence: the recording if there is one.
   function line(text, run, done) {
     var parts = [];
     sentences(tidy(text)).forEach(function (s) {
-      var v = AR.test(s) && pick(true);
-      // Neural Arabic voices read English words well, so the sentence stays whole.
-      var list = v && /natural|neural/i.test(v.name) ? [{ t: s, ar: true }] : runs(s);
-      list.forEach(function (p, i) { parts.push({ t: p.t, ar: p.ar, mixed: !!v && !p.ar, gap: i === list.length - 1 ? 200 : 0 }); });
+      var n = clipOf(s);
+      if (n) parts.push({ t: s, clip: n, gap: 120, rest: parts }); else parts.push.apply(parts, spoken(s));
     });
     (function next() {
       if (!active(run)) return;
       var p = parts.shift();
       if (!p) { done(); return; }
-      utter(p, run, function () { if (p.gap) later(next, p.gap, run); else next(); });
+      if (parts[0] && parts[0].clip) load(parts[0].clip).catch(function () {});
+      var after = function () { if (p.gap) later(next, p.gap, run); else next(); };
+      if (p.clip) play(p, run, after);
+      else if (root.speechSynthesis && root.SpeechSynthesisUtterance) utter(p, run, after);
+      else after();
     })();
   }
-  // The list of voices arrives late on the first visit; wait for it briefly.
+  // The clip list and the list of voices arrive late on the first visit; wait briefly.
+  var listed = false;
   function ready(fn, run) {
     var tries = 0;
-    (function look() { if (all().length || tries++ > 8) fn(); else later(look, 80, run); })();
+    (function look() { if ((listed && all().length) || tries++ > 12) fn(); else later(look, 80, run); })();
   }
-  function quiet() { return !root.speechSynthesis || !root.SpeechSynthesisUtterance || level() <= 0; }
+  function quiet() { return level() <= 0; }
 
   function stop() {
     generation++;
     timers.forEach(clearTimeout); timers = [];
     try { speechSynthesis.cancel(); } catch (e) {}
+    if (player) player.pause();
     busy(false);
   }
   // Lets the music step back while somebody is talking.
@@ -207,13 +258,13 @@
   /* ---- Choosing a voice by hand (volume dialog) ---- */
   function ui() {
     var row = function (ar) {
-      var vs = voices(ar), key = ar ? 'tlp-voice-ar' : 'tlp-voice-en', now = pick(ar);
+      var vs = voices(ar), key = ar ? 'tlp-voice-ar2' : 'tlp-voice-en2', now = get(key);
       var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
-      return '<div class="voicerow"><label><b>' + (ar ? 'Arabic voice' : 'English voice') + '</b><select class="ar-bilingual" data-voice="' + key + '"' + (vs.length ? '' : ' disabled') + '>' +
-        (vs.length ? vs.map(function (v) { return '<option value="' + esc(v.name) + '"' + (v === now ? ' selected' : '') + '>' + esc(v.name.replace(/^Microsoft | Online \(Natural\)/g, '')) + (/natural/i.test(v.name) ? ' ★' : '') + '</option>'; }).join('') : '<option>None on this device</option>') +
-        '</select></label><button type="button" class="tlpm-btn" data-try="' + (ar ? 'ar' : 'en') + '"' + (vs.length ? '' : ' disabled') + '>Listen</button></div>';
+      return '<div class="voicerow"><label><b>' + (ar ? 'Arabic voice' : 'English voice') + '</b><select class="ar-bilingual" data-voice="' + key + '"><option value="">Unison ★</option>' +
+        vs.map(function (v) { return '<option value="' + esc(v.name) + '"' + (v.name === now ? ' selected' : '') + '>' + esc(v.name.replace(/^Microsoft | Online \(Natural\)/g, '')) + (/natural/i.test(v.name) ? ' ★' : '') + '</option>'; }).join('') +
+        '</select></label><button type="button" class="tlpm-btn" data-try="' + (ar ? 'ar' : 'en') + '">Listen</button></div>';
     };
-    return '<div class="voiceset">' + row(false) + row(true) + (voices(true).length ? '' : '<p class="s">Microsoft Edge has clear, natural Arabic voices.</p>') + '</div>';
+    return '<div class="voiceset">' + row(false) + row(true) + '<p class="s">Unison is a computer-generated voice.</p>' + '</div>';
   }
   function wire(box) {
     box.querySelectorAll('[data-voice]').forEach(function (s) { s.onchange = function () { set(s.dataset.voice, s.value); }; });
@@ -222,8 +273,9 @@
     });
   }
 
-  var api = { speak: speak, speakSteps: speakSteps, stop: stop, pick: pick, voices: voices, localize: localize, tidy: tidy, runs: runs, sentences: sentences, rank: rank, ui: ui, wire: wire, speaking: false };
+  var api = { speak: speak, speakSteps: speakSteps, stop: stop, pick: pick, voices: voices, localize: localize, tidy: tidy, runs: runs, sentences: sentences, rank: rank, clipName: clipName, ui: ui, wire: wire, speaking: false };
   root.TLP_VOICE = api;
+  if (root.document && root.fetch) fetch(DIR + 'index.json').then(function (r) { return r.json(); }).then(function (l) { l.forEach(function (n) { clips[n] = 1; }); }).catch(function () {}).then(function () { listed = true; });
   if (root.speechSynthesis) { all(); try { speechSynthesis.addEventListener('voiceschanged', all); } catch (e) {} }
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

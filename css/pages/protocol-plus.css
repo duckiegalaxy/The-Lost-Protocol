@@ -3262,7 +3262,10 @@ button.multi-card :is(small, .mc-go) { color: inherit; }
 
 @media (min-width: 901px) and (max-height: 1000px) {
   #learn .sec-art { max-height: 76px; overflow: hidden; }
-  #learn .ex { max-height: 150px; overflow: auto; }
+  #learn .ex-stage { min-height: 96px; padding: 10px 8px; }
+  #learn .ex-stack { gap: 5px; }
+  #learn .ex-stack > .nd { min-height: 34px; padding-block: 4px; }
+  #learn .ex-cap { min-height: 0; font-size: 13px; }
   #learn h2 { margin: 4px 0 6px; font-size: clamp(16px, 1.6vw, 20px); }
   #learn p { font-size: 13px; line-height: 1.5; }
   #learn .mis { margin: 8px 0; padding: 8px 10px; }

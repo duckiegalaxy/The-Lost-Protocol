@@ -48,6 +48,8 @@ function goLite() {
 function makeView(canvas, fov, tick, maxFps) {
   // Without a real GPU this throws, and the page keeps its 2D interface.
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
+  // Asking the graphics card for compile errors freezes the page, and the scenes are fixed.
+  renderer.debug.checkShaderErrors = false;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(fov, 1, .1, 120);
   const v = { canvas, renderer, scene, camera, tick, on: false, last: 0, t: 0, gap: lite ? 62 : maxFps ? 1000 / maxFps - 4 : 0, resized: null };
   const size = () => {
@@ -67,6 +69,11 @@ function makeView(canvas, fov, tick, maxFps) {
   v.size = size;
   v.ro = new ResizeObserver(size); v.ro.observe(canvas);
   v.io = new IntersectionObserver(e => { v.on = e[e.length - 1].isIntersecting; }); v.io.observe(canvas);
+  // The graphics card can drop a picture at any time (sleep, driver restart, low memory):
+  // show the flat page meanwhile, and come back when the browser gives the picture back.
+  const swap = gone => { const c = canvas.closest('.game-stage'); v.gone = gone; canvas.style.display = gone ? 'none' : ''; if (c) c.classList.toggle('stage3d', !gone); if (!gone) { if (v.relight) v.relight(); size(); } };
+  canvas.addEventListener('webglcontextlost', () => swap(true));
+  canvas.addEventListener('webglcontextrestored', () => setTimeout(swap, 0, false));
   views.push(v);
   size();
   return v;
@@ -79,9 +86,12 @@ function lights(v) {
     const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: new T.Color(b[6], b[6], b[6]) }));
     m.position.set(b[0], b[1], b[2]); m.scale.set(b[3], b[4], b[5]); room.add(m);
   });
-  const pm = new T.PMREMGenerator(v.renderer);
-  v.scene.environment = pm.fromScene(room, .03).texture;
-  pm.dispose();
+  v.relight = () => {
+    const pm = new T.PMREMGenerator(v.renderer);
+    v.scene.environment = pm.fromScene(room, .03).texture;
+    pm.dispose();
+  };
+  v.relight();
   const key = new T.DirectionalLight('#ffffff', 1.6); key.position.set(3, 6, 6);
   const rimA = new T.PointLight(css('--a'), 40, 30), rimB = new T.PointLight(css('--b'), 40, 30);
   rimA.position.set(-4, 3, -3); rimB.position.set(4, 2, -3);
@@ -100,10 +110,14 @@ function loop(now) {
     const v = views[i];
     if (cover && !cover.contains(v.canvas)) continue;
     // Reduced effects: the picture refreshes four times a second with time frozen.
-    if (!v.on || now - v.last < (calm ? 250 : v.gap)) continue;
+    if (v.gone || !v.on || now - v.last < (calm ? 250 : v.gap)) continue;
     const dt = calm ? 0 : Math.min(.05, (now - v.last) / 1000);
     v.last = now; v.t += dt;
+    if (v.warm && now < v.until && [...v.warm].some(m => { const p = v.renderer.properties.get(m).currentProgram; return p && !p.isReady(); })) continue;
     v.tick(v.t, dt, calm);
+    // First picture: the card prepares the scene in the background, so moving between pages stays smooth.
+    if (!v.warm) { v.warm = v.renderer.compile(v.scene, v.camera); v.until = now + 1500; continue; }
+    v.until = 0;
     v.renderer.render(v.scene, v.camera);
   }
 }
@@ -583,7 +597,7 @@ function world() {
   canvas.id = 'b3World'; canvas.setAttribute('aria-hidden', 'true');
   document.body.insertBefore(canvas, document.body.firstChild);
   const TOYS = ['#ffb91f', '#ff6b5e', '#38c976', '#3aa7ff', '#a26bff', '#ff6fb5'];
-  let bits = [], clouds = [], isles = [], stars, orb, paint, sky;
+  let bits = [], clouds = [], isles = [], hills = [], stars, orb, paint, sky, hemi;
   const v = makeView(canvas, 50, (t, dt, calm) => {
     sky(t, dt, calm);
     bits.forEach((b, i) => { b.position.y = b.userData.y + Math.sin(t * .6 + i) * .35; b.rotation.y = Math.sin(t * .3 + i * 2) * .6; b.rotation.z = b.userData.r + Math.sin(t * .4 + i) * .14; });
@@ -598,17 +612,18 @@ function world() {
   v.camera.position.set(0, 2.2, 8);
   sky = livingSky(v, .62);
   function make() {
-    v.scene.remove(v.camera); free(v.scene); v.scene.clear(); v.scene.add(v.camera); bits = []; clouds = []; isles = []; stars = null;
+    v.scene.remove(v.camera); free(v.scene); v.scene.clear(); v.scene.add(v.camera); bits = []; clouds = []; isles = []; hills = []; stars = null;
     const light = document.documentElement.dataset.theme === 'light', hill = css('--hill'), sky = css('--sky2'), mat = c => new T.MeshLambertMaterial({ color: c }), wide = Math.min(1.25, Math.max(.42, v.camera.aspect / 1.7));
     v.scene.fog = new T.Fog(sky, 16, 62);
-    v.scene.add(new T.HemisphereLight(light ? '#ffffff' : '#c9d2ff', hill, light ? 2.6 : 1.7));
+    hemi = new T.HemisphereLight(light ? '#ffffff' : '#c9d2ff', hill, light ? 2.6 : 1.7); v.scene.add(hemi);
     const sun = new T.DirectionalLight(light ? '#fff3d0' : '#dfe4ff', light ? 1.8 : 1.5); sun.position.set(-6, 9, 8); v.scene.add(sun);
     orb = add(v.scene, new T.SphereGeometry(2.2, 32, 24), new T.MeshBasicMaterial({ color: light ? '#ffdf6b' : '#fff1c4', fog: false }), 20 * wide, 14.5, -38);
     // Three rows of hills; far rows fade into the sky.
-    const round = new T.SphereGeometry(1, 40, 20), ink = new T.Color(light ? '#ffffff' : '#0c0f3a');
+    const round = new T.SphereGeometry(1, 40, 20);
     [[-34, -7, 15, 9, .34], [-22, -7.4, 12, 7.4, .16], [-11, -7.6, 9, 5.6, 0]].forEach(([z, y, w, h, mix], row) => {
-      for (let i = -2; i <= 2; i++) { const m = add(v.scene, round, mat(hill.clone().lerp(ink, mix + (i & 1 ? .08 : 0))), i * w * 1.05 + row * 3, y, z); m.scale.set(w, h * (i & 1 ? 1 : .82), w * .6); }
+      for (let i = -2; i <= 2; i++) { const m = add(v.scene, round, mat('#fff'), i * w * 1.05 + row * 3, y, z); m.scale.set(w, h * (i & 1 ? 1 : .82), w * .6); m.userData.mix = mix + (i & 1 ? .08 : 0); hills.push(m); }
     });
+    tint();
     const puff = new T.SphereGeometry(1, 20, 14), white = mat(light ? '#ffffff' : '#8b93e6');
     for (let i = 0; i < 6; i++) {
       const c = pivot(v.scene, -30 + i * 11, 7.5 + (i % 3) * 2.4, -30 + (i % 2) * 6);
@@ -635,9 +650,15 @@ function world() {
     }
   }
   make();
+  // Another place in the game only changes the hills, the haze and the ground light, so nothing is rebuilt.
+  function tint() {
+    const hill = css('--hill'), ink = new T.Color(document.documentElement.dataset.theme === 'light' ? '#ffffff' : '#0c0f3a');
+    v.scene.fog.color.copy(css('--sky2')); hemi.groundColor.copy(hill);
+    hills.forEach(m => m.material.color.copy(hill).lerp(ink, m.userData.mix));
+  }
   const remake = () => { clearTimeout(paint); paint = setTimeout(make, 80); };
   new MutationObserver(remake).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  new MutationObserver(remake).observe(document.body, { attributes: true, attributeFilter: ['data-zone'] });
+  new MutationObserver(() => setTimeout(tint, 80)).observe(document.body, { attributes: true, attributeFilter: ['data-zone'] });
   let wasTall = innerWidth < innerHeight; addEventListener('resize', () => { const t = innerWidth < innerHeight; if (t !== wasTall) { wasTall = t; remake(); } });
 }
 
@@ -1290,10 +1311,12 @@ const PAGES = {
 };
 
 /* ---------- Start ---------- */
+// A busy graphics card can refuse a new picture, so a refusal is tried twice more.
+let tries = 0;
 function start() {
   const file = location.pathname.split('/').pop().replace('.html', ''), book = /^archives/.test(file), page = book ? BOOK : PAGES[file], root = document.documentElement;
   const hero = $('#home .hero'), hub = $('.hero-stage'), intro = $('#intro'), at = page && page[1] && $(page[1]), look = page && page[0] ? crewLook(page[0]) : undefined;
-  try { if (intro) tunnel(intro); if (!book && file !== 'history') world(); } catch (e) { $$('.b3-cover, #b3World').forEach(c => c.remove()); return; }
+  try { if (intro) tunnel(intro); if (!book && file !== 'history') world(); } catch (e) { $$('.b3-cover, #b3World').forEach(c => c.remove()); if (tries++ < 2) setTimeout(start, 2500); return; }
   if (window.TLP_ARENA) TLP_ARENA.mount = mountArena;
   // The opening story can already be playing when this file is ready.
   document.addEventListener('tlp-story', tellStory); tellStory();
@@ -1302,7 +1325,7 @@ function start() {
     () => { if (hero) { const d = document.createElement('div'); d.className = 'b3-holder b3-home'; hero.insertBefore(d, hero.firstChild); heroHost(d, 1.05); } },
     () => { if (at) { const d = document.createElement('div'); d.className = 'b3-holder b3-page'; at.parentNode.insertBefore(d, at); heroHost(d, 1.05, look); } },
     () => { if (hub) { hub.classList.add('b3-holder'); heroHost(hub, 1.1); } root.classList.add('has-3d'); },
-    stage,
+    function mission() { try { stage(); } catch (e) { $$('.b3-stage').forEach(c => c.remove()); if (tries++ < 2) setTimeout(mission, 2500); else throw e; } },
     () => companion(at ? undefined : look),
     () => {
       wire();

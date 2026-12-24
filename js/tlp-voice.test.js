@@ -9,3 +9,8 @@ const best = l => l.map(name => ({ name, lang: 'en-US' })).sort((a, b) => V.rank
 assert.strictEqual(best(['Microsoft Zira', 'Google US English', 'Microsoft Ava Online (Natural)', 'Zarvox']), 'Microsoft Ava Online (Natural)');
 assert.strictEqual(best(['Microsoft David', 'Samantha', 'Zarvox']), 'Samantha');
 console.log('voice ok');
+// Every recorded sentence listed in index.json has its file, and a known line still finds its clip.
+const fs = require('fs'), dir = __dirname + '/../assets/voice/', list = JSON.parse(fs.readFileSync(dir + 'index.json', 'utf8'));
+assert.deepStrictEqual(list.filter(n => !fs.existsSync(dir + n + '.mp3')), []);
+assert(list.includes(V.clipName(V.sentences(V.tidy('A variable is a labelled box. This one is called score.'))[0])));
+console.log('recordings ok', list.length);

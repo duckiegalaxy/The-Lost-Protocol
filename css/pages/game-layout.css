@@ -317,3 +317,21 @@ html[data-theme="light"] .command-deck #deckBuddy, html[data-theme="light"] .com
 }
 @media (max-width: 350px) { .gamebar #hud #sndg { display: none; } }
 @media (min-width: 621px) and (max-width: 800px) { body:has(#game:not([hidden])) .gamebar > .logo { display: none; } }
+
+/* Laptops: extras leave the bar in order so the combo never lands on the score. */
+@media (min-width: 941px) and (max-width: 1680px) {
+  .gamebar .gh-combo small, .gamebar .gh-grade, .gamebar .gh-rank small, .gamebar .gh-league { display: none !important; }
+  .gamebar .gh-combo { min-width: 0 !important; padding-inline: 10px !important; }
+}
+@media (min-width: 941px) and (max-width: 1500px) { body:has(#game:not([hidden])) .gamebar #hud #pathBadge { display: none !important; } }
+@media (min-width: 941px) and (max-width: 1240px) { body:has(#game:not([hidden])) .gamebar > .logo, .gamebar #hud .hud-score > span { display: none; } }
+/* Arabic adds a second label to every button, so the bar drops its extras earlier. */
+@media (min-width: 941px) and (max-width: 1340px) {
+  .tlp-ar-on.tlp-ar-on:has(#game:not([hidden])) .gamebar > .logo, .tlp-ar-on .gamebar #hud .hud-score > span { display: none; }
+}
+@media (min-width: 941px) and (max-width: 1180px) {
+  .tlp-ar-on .gamebar #hud #exit#exit { flex: none; width: 40px; min-width: 40px; padding: 0 !important; font-size: 0 !important; }
+  .tlp-ar-on .gamebar #hud #exit#exit * { font-size: 0 !important; }
+  .tlp-ar-on .gamebar #hud #exit#exit::before { content: '\2715'; position: static; width: auto; height: auto; background: none; font-size: 16px; line-height: 1; }
+}
+@media (min-width: 941px) and (max-width: 1060px) { .tlp-ar-on .gamebar #hud .hud-who > #pn { display: none; } }

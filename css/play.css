@@ -292,3 +292,59 @@ body:is(.blks-ghost, .blks-outline) #game .blk.blk.blk::before { display: none; 
 /* While a phone keyboard is open, the Run bar steps aside so the box being typed in stays visible. */
 #area input { scroll-margin: 90px; }
 @media (hover: none) and (max-width: 1100px) { body:has(#area input:not([type="checkbox"]):focus) #game#game > .command-deck { position: static !important; } }
+
+/* Windows sit above the dock, the guide button and the robot; confetti sits above windows. */
+.modal { z-index: 67; }
+.spark { z-index: 75; }
+
+/* Mini-games: Restart and Done always stay in view; only the board gives way. */
+.modal:has(> .mini-pan) { padding: 12px; }
+.mini-pan { display: flex; flex-direction: column; max-height: calc(100dvh - 24px); overflow: hidden; padding: 16px 20px 20px; }
+.mini-pan > * { flex: none; }
+.mini-pan > .mini-stage { flex: 0 1 auto; min-height: 0; overflow: auto; grid-template-columns: minmax(0, 1fr); align-content: safe center; }
+.mini-stage > :is(.mg-grid, .simon-grid, .whack-grid, .xo-grid, .odd-grid) { width: min(300px, 100%, max(150px, 100dvh - var(--mini-used, 390px))); }
+
+/* The chunky button style paints every button from --key, so each tile says its own colour here. */
+.odd-cell.odd-cell { background: var(--c) !important; border-color: transparent !important; box-shadow: none !important; }
+#miniStage .simon-pad { --key: color-mix(in srgb, var(--pc) 58%, #10162e); }
+#miniStage .simon-pad.lit { --key: var(--pc); filter: brightness(1.25) saturate(1.2); box-shadow: 0 0 0 4px #fff, 0 0 38px 4px var(--pc) !important; }
+#miniStage .mg-card.up { --key: #c2418f; }
+#miniStage .mg-card.done, #miniStage .whack-hole.hit { --key: #14864f; }
+#miniStage .react-pad.wait { --key: #a86a10; }
+#miniStage .react-pad.go { --key: #14a05a; }
+#miniStage .react-pad.bad { --key: #c0334d; }
+#miniStage .xo-cell.x { --key: #1f7fc4; }
+#miniStage .xo-cell.o { --key: #c2418f; }
+.react-pad.react-pad :is(b, small) { color: #fff; }
+.mini-stage > .xo-grid { width: min(300px, 100%, max(150px, 100dvh - var(--mini-used, 390px) - 50px)); }
+.tlp-ar-on .mini-pan { --mini-used: 480px; }
+#miniModal .mini-pan .mini-stats span span { margin: 0; padding: 0; border: 0; background: none; line-height: 1.2; }
+html[data-theme="light"] .mini-pan > .mini-stage { background: color-mix(in srgb, var(--a) 9%, #fff); }
+@media (max-width: 700px), (max-height: 680px) {
+  .mini-pan { padding: 12px 14px 18px; --mini-used: 370px; }
+  .tlp-ar-on .mini-pan { --mini-used: 440px; }
+  .mini-pan #miniKicker, .mini-pan #miniKicker + .ar-line { display: none; }
+  .mini-pan .mini-top { margin-bottom: 6px; } .mini-pan .mini-top h2 { font-size: 21px; }
+  .mini-pan .mini-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 8px; }
+  .mini-pan .mini-stats span { padding: 4px 7px; line-height: 1.25; }
+  .mini-pan .mini-stage { min-height: 0; padding: 9px; }
+  .mini-pan .mini-help { margin-top: 7px; line-height: 1.35; }
+  .mini-pan .odd-hint { margin-bottom: 6px; }
+}
+@media (max-width: 700px) and (max-height: 700px) {
+  .tlp-ar-on .mini-pan { --mini-used: 455px; }
+  .mini-pan .mini-stage { gap: 0; padding: 6px; }
+  .mini-pan :is(.simon-turn, .whack-timer, .rps-msg, .guess-log) { margin-top: 3px; min-height: 0; }
+  .mini-pan .rps-face { margin: 0 0 4px; font-size: 40px; } .mini-pan .guess-wrap { gap: 5px; }
+  .mini-pan .mini-help { font-size: 12.5px; line-height: 1.3; }
+  .mini-pan .mini-actions { margin-top: 6px; }
+  .mini-pan .mg-grid { width: 206px; gap: 6px; }
+}
+/* Phone held sideways: the board on the left, everything else on the right. */
+@media (max-height: 520px) and (min-width: 600px) {
+  .mini-pan { width: min(780px, 100%); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; column-gap: 16px; }
+  .mini-pan, .tlp-ar-on .mini-pan { --mini-used: 155px; }
+  .mini-pan > * { grid-column: 2; min-width: 0; }
+  .mini-pan > .mini-stage { grid-column: 1; grid-row: 1 / -1; }
+  .mini-pan > .mini-help { overflow: auto; }
+}

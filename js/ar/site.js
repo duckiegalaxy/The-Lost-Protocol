@@ -1087,6 +1087,8 @@ window.TLP_AR_MORE = Object.assign(window.TLP_AR_MORE || {}, {
   "Enter the arena": "ادخل الساحة",
   "How it plays": "كيف تلعب",
   "Co-op": "لعب تعاوني",
+  "Unison is a computer-generated voice.": "صوت Unison مولّد بالكمبيوتر.",
+  "Congratulations!": "تهانينا!",
   "Too many steps.": "خطوات كثيرة جداً.",
   "Convert to binary needs a whole number from 0 to 255.": "التحويل إلى binary يحتاج إلى رقم صحيح من 0 إلى 255.",
   "Convert from binary needs only 0 and 1, with a value no greater than 255.": "التحويل من binary يحتاج إلى 0 و1 فقط، وبقيمة لا تزيد عن 255.",

@@ -5,7 +5,7 @@
  * offline fallback, and serves cached scripts and styles with revalidation.
  */
 
-const CACHE = 'tlp-2026-12-24-ui-v24';
+const CACHE = 'tlp-2026-12-24-ui-v25';
 const CDN = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net)\//;
 const SHELL = [
   'index.html', 'webgame.html', 'bonus.html', 'auth.html', 'parent.html',
@@ -39,7 +39,18 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // Pages ask for "file.js?v=5", so the exact addresses are read from the pages themselves.
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE), pages = SHELL.filter((u) => u.endsWith('.html')), found = new Set();
+    await c.addAll(pages);
+    for (const u of pages) {
+      const html = await (await c.match(u)).text();
+      for (const m of html.matchAll(/(?:src|href)="((?:js|css)\/[^"]+\?v=\d+)"/g)) found.add(m[1]);
+    }
+    const plain = new Set([...found].map((u) => u.split('?')[0]));
+    await c.addAll(SHELL.filter((u) => !pages.includes(u) && !plain.has(u)).concat([...found]));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (e) => {
@@ -76,16 +87,21 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== location.origin) return;
 
   if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(req)
-        .then((res) => put(req, res))
-        .catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match('index.html')))
-    );
+    // The newest page wins when it answers quickly; a slow connection gets the saved one at once.
+    const net = fetch(req).then((res) => put(req, res));
+    const saved = () => caches.match(req, { ignoreSearch: true });
+    e.waitUntil(net.catch(() => {}));
+    e.respondWith(Promise.race([
+      net.catch(() => saved().then((hit) => hit || caches.match('index.html'))),
+      new Promise((done) => setTimeout(() => saved().then((hit) => { if (hit) done(hit); }), 350))
+    ]));
     return;
   }
 
   e.respondWith(
     caches.match(req).then((hit) => {
+      // A numbered file never changes, so a saved copy needs no second download.
+      if (hit && url.searchParams.has('v')) return hit;
       const net = fetch(req).then((res) => put(req, res)).catch(() => hit);
       return hit || net;
     })

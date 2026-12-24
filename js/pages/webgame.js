@@ -4283,9 +4283,12 @@ function miniCelebrate(text){
   el.innerHTML='<b>&#9733; '+seedEsc(text)+' &#9733;</b>';
   stage.appendChild(el);
   snd('win');
+  const at=stage.getBoundingClientRect(),x=at.left+at.width/2,y=at.top+at.height/2;
+  confettiBurst(x,y,70);starBurst(x,y,14);
   setTimeout(()=>el.classList.add('out'),900);
   setTimeout(()=>el.remove(),1400);
 }
+function miniSpark(el){const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,18)}
 function miniFinish(kind,value){
   const meta=MINI_META[kind],old=miniBestValue(kind);
   const better=!old||meta.better(value,old);
@@ -4430,7 +4433,7 @@ function startSequence(){
         step++;
         if(step===seq.length){
           playing=true;
-          turn.textContent='Correct!';
+          turn.textContent='Correct!';miniSpark(p);if(seq.length%5===0)miniCelebrate('Level '+seq.length+'!');
           miniLater(function(){playing=false;next()},800);
         }
       }else{
@@ -4500,6 +4503,7 @@ function startXO(){
     if(msg)msg.textContent=w==='tie'?'Draw. Nobody wins.':(two?w+' wins!':(w==='X'?'You win!':'The bot wins.'));
     if(w==='X'&&!two)miniFinish('xo',xMoves);
     paint();
+    if(w!=='tie'&&(two||w==='X'))miniCelebrate(two?w+' wins!':'You win!');
   };
   const bot=function(){
     const empty=board.map(function(v,i){return v?null:i}).filter(function(v){return v!=null});
@@ -4561,7 +4565,7 @@ function startRPS(){
       if(face){face.innerHTML=mv===bv?'&#129302;':win?'&#128512;':'&#128128;';face.classList.remove('pop');void face.offsetWidth;face.classList.add('pop')}
       $('#rpsMsg').textContent=(mv===bv?'Tie - both chose '+bv+'.':(win?'You win the round! ':'R-067 wins the round. ')+bv+' vs '+mv+'.')+(round>=5?(you>bot?' You win the match!':you<bot?' R-067 takes it.':' A perfect tie.'):'');
       snd(win?'chime':'tick');
-      if(round>=5&&you>bot)miniFinish('rps',you);
+      if(round>=5&&you>bot){miniFinish('rps',you);miniCelebrate('You win!')}
     };
   });
 }
@@ -4580,7 +4584,7 @@ function startGuess(){
       if(hint)hint.textContent='Got it in '+tries+' tries!';
       const g=$('#guessGo');if(g)g.disabled=true;
       inp.disabled=true;
-      miniFinish('guess',tries);
+      miniFinish('guess',tries);miniCelebrate('Got it!');
     }else if(hint)hint.textContent=v<target?'Higher than '+v+'.':'Lower than '+v+'.';
     const log=$('#guessLog');if(log)log.textContent='Guesses: '+tries;
     inp.value='';
@@ -4601,15 +4605,18 @@ function startOdd(){
     const hue=Math.floor(Math.random()*360);
     const diff=Math.max(5,20-round*2);
     const baseL=52;
+    let done=false;
     stage.innerHTML='<p class="odd-hint" id="oddHint">Round '+round+' - find the different shade.</p><div class="odd-grid" style="grid-template-columns:repeat('+n+',1fr)">'+Array.from({length:size},function(_,i){return '<button type="button" class="odd-cell" data-i="'+i+'" style="--c:hsl('+hue+' 62% '+(i===odd?baseL+diff:baseL)+'%)" aria-label="Tile '+(i+1)+'"></button>'}).join('')+'</div>';
     stage.querySelectorAll('.odd-cell').forEach(function(b){
       b.onclick=function(){
+        if(done)return;
         const hint=$('#oddHint');
         if(+b.dataset.i===odd){
+          done=true;
           if(hint)hint.textContent='Correct! Round '+round+' cleared.';
-          miniFinish('odd',round);
+          miniFinish('odd',round);miniSpark(b);if(round%5===0)miniCelebrate('Round '+round+'!');
           snd('chime');
-          setTimeout(next,650);
+          miniLater(next,round%5===0?1400:650);
         }else{
           b.classList.add('wrong');
           if(hint)hint.textContent='Not that one - look again.';
