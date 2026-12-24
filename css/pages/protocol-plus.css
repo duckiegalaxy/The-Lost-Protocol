@@ -1666,14 +1666,14 @@ body.ly-dragging * {
 
 /* ---- Fit the whole workspace on screen while playing ---- */
 @media (min-width: 901px) {
-  body:has(#game:not([hidden])) {
+  body:is(.in-game, #_._) {
     min-height: 100dvh;
     height: auto;
     overflow-x: hidden;
     overflow-y: auto;
   }
 
-  body:has(#game:not([hidden])) .wrap {
+  body:is(.in-game, #_._) .wrap {
     display: flex;
     flex-direction: column;
     min-height: 100dvh;
@@ -1681,7 +1681,7 @@ body.ly-dragging * {
     overflow: visible;
   }
 
-  body:has(#game:not([hidden])) #game {
+  body:is(.in-game, #_._) #game {
     flex: 0 0 auto;
     height: auto;
     min-height: 0;
@@ -1694,10 +1694,10 @@ body.ly-dragging * {
     gap: 16px;
   }
 
-  body:has(#game:not([hidden])) #game > .col,
-  body:has(#game:not([hidden])) #game > .col:first-child,
-  body:has(#game:not([hidden])) #game > .col.mid,
-  body:has(#game:not([hidden])) #game > .col:nth-child(3) {
+  body:is(.in-game, #_._) #game > .col,
+  body:is(.in-game, #_._) #game > .col:first-child,
+  body:is(.in-game, #_._) #game > .col.mid,
+  body:is(.in-game, #_._) #game > .col:nth-child(3) {
     grid-area: auto;
     grid-column: auto;
     position: static;
@@ -1709,28 +1709,28 @@ body.ly-dragging * {
     overflow: visible;
   }
 
-  body:has(#game:not([hidden])) #game > .col > .card {
+  body:is(.in-game, #_._) #game > .col > .card {
     height: auto;
     min-height: 0;
     overflow: visible;
   }
 
-  body:has(#game:not([hidden])) #game > .command-deck {
+  body:is(.in-game, #_._) #game > .command-deck {
     grid-area: auto;
     grid-column: 1 / -1;
   }
 
-  body:has(#game:not([hidden])) #learn,
-  body:has(#game:not([hidden])) .game-stage,
-  body:has(#game:not([hidden])) .work {
+  body:is(.in-game, #_._) #learn,
+  body:is(.in-game, #_._) .game-stage,
+  body:is(.in-game, #_._) .work {
     overflow: visible;
   }
 
-  body:has(#game:not([hidden])) .touchnote {
+  body:is(.in-game, #_._) .touchnote {
     display: none;
   }
 
-  body:has(#game:not([hidden])) .command-deck {
+  body:is(.in-game, #_._) .command-deck {
     animation: deckIn .5s cubic-bezier(.2, .9, .3, 1.1) both;
   }
 
@@ -1876,7 +1876,7 @@ body.ly-mode #game > .col > .card.ly-dragging {
   #mem .box,
   #game.level-enter .card,
   #game:not([hidden]),
-  body:has(#game:not([hidden])) .command-deck,
+  body:is(.in-game, #_._) .command-deck,
   #layoutModal.ly-floating .ly-pan,
   #game > .col > .card.ly-dropped {
     animation: none !important;
@@ -3218,17 +3218,17 @@ button.multi-card :is(small, .mc-go) { color: inherit; }
    ========================================================================== */
 @media (min-width: 901px) {
   /* The in-game HUD keeps only what a player needs mid-mission. */
-  body:has(#game:not([hidden])) .top-brand,
-  body:has(#game:not([hidden])) .top > .tools,
-  body:has(#game:not([hidden])) .top > .themetog,
-  body:has(#game:not([hidden])) #arToggle,
-  body:has(#game:not([hidden])) .ui-entry { display: none !important; }
+  body:is(.in-game, #_._) .top-brand,
+  body:is(.in-game, #_._) .top > .tools,
+  body:is(.in-game, #_._) .top > .themetog,
+  body:is(.in-game, #_._) #arToggle,
+  body:is(.in-game, #_._) .ui-entry { display: none !important; }
 
-  body:has(#game:not([hidden])) .top { padding: 6px 10px; gap: 6px; min-height: 0; }
-  body:has(#game:not([hidden])) .hud { flex-wrap: nowrap; gap: 6px; width: 100%; }
+  body:is(.in-game, #_._) .top { padding: 6px 10px; gap: 6px; min-height: 0; }
+  body:is(.in-game, #_._) .hud { flex-wrap: nowrap; gap: 6px; width: 100%; }
 
   /* Columns share the available height instead of overflowing it. */
-  body:has(#game:not([hidden])) #game > .col {
+  body:is(.in-game, #_._) #game > .col {
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -3236,15 +3236,15 @@ button.multi-card :is(small, .mc-go) { color: inherit; }
     overflow: hidden;
   }
 
-  body:has(#game:not([hidden])) #game > .col > .card {
+  body:is(.in-game, #_._) #game > .col > .card {
     flex: 1 1 0;
     min-height: 0;
     overflow: auto;
   }
 
-  body:has(#game:not([hidden])) #game > .col > .game-stage { flex: 2 1 0; }
-  body:has(#game:not([hidden])) #game > .col > .card.ly-h-l { flex: 3 1 0; }
-  body:has(#game:not([hidden])) #game > .col > .card.ly-h-s { flex: .7 1 0; }
+  body:is(.in-game, #_._) #game > .col > .game-stage { flex: 2 1 0; }
+  body:is(.in-game, #_._) #game > .col > .card.ly-h-l { flex: 3 1 0; }
+  body:is(.in-game, #_._) #game > .col > .card.ly-h-s { flex: .7 1 0; }
 
   /* One compact deck row for the companion and message, one for the actions. */
   .command-deck {
@@ -3324,7 +3324,7 @@ body.ly-mode #game > .col > .card.ly-resizable {
 /* ==========================================================================
    Gameplay workspace: let the programming area fill its panel
    ========================================================================== */
-body:has(#game:not([hidden])) #game > .col > .card .work {
+body:is(.in-game, #_._) #game > .col > .card .work {
   display: grid;
   grid-template-columns: minmax(130px, .72fr) minmax(0, 1.28fr);
   align-items: stretch;
@@ -3332,29 +3332,29 @@ body:has(#game:not([hidden])) #game > .col > .card .work {
   min-height: 0;
 }
 
-body:has(#game:not([hidden])) .work > div {
+body:is(.in-game, #_._) .work > div {
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
 }
 
-body:has(#game:not([hidden])) #pal,
-body:has(#game:not([hidden])) #area {
+body:is(.in-game, #_._) #pal,
+body:is(.in-game, #_._) #area {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
 }
 
-body:has(#game:not([hidden])) #area { min-height: 150px; }
+body:is(.in-game, #_._) #area { min-height: 150px; }
 
 @media (max-width: 900px) {
   /* Leave room so the sticky command deck never hides the end of the page. */
-  body:has(#game:not([hidden])) #game { padding-bottom: 150px; }
+  body:is(.in-game, #_._) #game { padding-bottom: 150px; }
 }
 
 /* Clear legacy named-area/sticky placement on the in-game columns. */
-body:has(#game:not([hidden])) #game > .col {
+body:is(.in-game, #_._) #game > .col {
   position: static !important;
   grid-row: auto !important;
   grid-column: auto !important;
@@ -3365,13 +3365,13 @@ body:has(#game:not([hidden])) #game > .col {
    Tablet and phone play: natural flow instead of squeezed viewport rows
    ========================================================================== */
 @media (max-width: 900px) {
-  body:has(#game:not([hidden])) .wrap {
+  body:is(.in-game, #_._) .wrap {
     height: auto !important;
     min-height: 0 !important;
     overflow: visible !important;
   }
 
-  body:has(#game:not([hidden])) #game {
+  body:is(.in-game, #_._) #game {
     flex: none !important;
     height: auto !important;
     min-height: 0 !important;
@@ -3381,22 +3381,22 @@ body:has(#game:not([hidden])) #game > .col {
     padding-bottom: 215px;
   }
 
-  body:has(#game:not([hidden])) #game > .col {
+  body:is(.in-game, #_._) #game > .col {
     height: auto !important;
     max-height: none !important;
     overflow: visible !important;
   }
 
-  body:has(#game:not([hidden])) #game > .col > .card {
+  body:is(.in-game, #_._) #game > .col > .card {
     min-height: 170px;
     overflow: auto;
   }
 
-  body:has(#game:not([hidden])) #game > .col > .game-stage {
+  body:is(.in-game, #_._) #game > .col > .game-stage {
     min-height: 270px;
   }
 
-  body:has(#game:not([hidden])) .command-deck {
+  body:is(.in-game, #_._) .command-deck {
     position: sticky;
     bottom: 0;
   }

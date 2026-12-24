@@ -14,7 +14,7 @@
 #gdBtn:hover { transform: translateY(-2px); }
 #gdBtn:active { transform: scale(.96); }
 /* Missions, stories and live matches need the whole screen and have their own help. */
-body:has(#game:not([hidden]), #cine, #intro, #liveOv, #sc-body) :is(#gdBtn, #gdPanel) { display: none; }
+body:is(.in-game, :has(#cine, #intro, #liveOv, #sc-body)) :is(#gdBtn, #gdPanel) { display: none; }
 
 #gdPanel {
   position: fixed; z-index: 66; left: max(14px, env(safe-area-inset-left)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 58px);

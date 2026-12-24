@@ -426,13 +426,13 @@ footer .wrap { max-width: 1200px; padding-inline: clamp(18px, 3vw, 36px); }
 }
 
 
-body:has(#game:not([hidden])) .track:not(.maze) .chip {
+body:is(.in-game, #_._) .track:not(.maze) .chip {
   bottom: 12px; z-index: 3; min-height: 96px; display: flex; flex-direction: column;
   justify-content: flex-end; align-items: center; gap: 3px; padding: 0 2px;
   overflow: visible; background: none; border-radius: 0;
   filter: drop-shadow(0 0 15px color-mix(in srgb, var(--b) 75%, transparent));
 }
-body:has(#game:not([hidden])) .track:not(.maze) .chip::before {
+body:is(.in-game, #_._) .track:not(.maze) .chip::before {
   content: ""; position: absolute; z-index: -1; left: 50%; bottom: 34px; width: 3px; height: 112px;
   transform: translateX(-50%); border-radius: 99px;
   background: linear-gradient(to top, color-mix(in srgb, var(--b) 88%, white), color-mix(in srgb, var(--b) 35%, transparent), transparent);
@@ -443,7 +443,7 @@ body:has(#game:not([hidden])) .track:not(.maze) .chip::before {
 .goal-marker::before, .goal-marker::after { content: ""; position: absolute; inset: 8%; z-index: -1; border-radius: 50%; pointer-events: none; }
 .goal-marker::before { background: radial-gradient(circle, color-mix(in srgb, var(--b) 55%, transparent), transparent 70%); filter: blur(7px); animation: goalHalo 1.8s ease-in-out infinite; }
 .goal-marker::after { inset: -12%; border: 2px solid transparent; border-top-color: #fff; border-right-color: var(--b); opacity: .9; animation: goalOrbit 2.7s linear infinite; }
-body:has(#game:not([hidden])) .track:not(.maze) .chip small { position: relative; z-index: 1; margin: 0; padding: 4px 8px; border: 1px solid color-mix(in srgb, var(--b) 72%, white); border-radius: 999px; color: #fff; background: color-mix(in srgb, #07111d 88%, var(--b)); font: 900 13px/1 var(--sans); letter-spacing: .17em; text-shadow: 0 1px 3px #000; box-shadow: 0 0 16px color-mix(in srgb, var(--b) 50%, transparent), inset 0 1px #ffffff45; }
+body:is(.in-game, #_._) .track:not(.maze) .chip small { position: relative; z-index: 1; margin: 0; padding: 4px 8px; border: 1px solid color-mix(in srgb, var(--b) 72%, white); border-radius: 999px; color: #fff; background: color-mix(in srgb, #07111d 88%, var(--b)); font: 900 13px/1 var(--sans); letter-spacing: .17em; text-shadow: 0 1px 3px #000; box-shadow: 0 0 16px color-mix(in srgb, var(--b) 50%, transparent), inset 0 1px #ffffff45; }
 .track.goal-found { animation: goalFoundTrack .95s ease-out 1; }
 .track.goal-found .goal-marker { animation: goalFoundMarker .8s cubic-bezier(.15,1.5,.35,1) 1; }
 .track.goal-found .chip small { animation: goalFoundLabel .65s ease-out 1; }

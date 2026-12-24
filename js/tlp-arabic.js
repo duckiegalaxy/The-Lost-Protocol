@@ -2267,12 +2267,12 @@
       '.tlp-ar-on .chip>.ar-line{display:block;width:100%;max-width:100%;margin:1px 0 0;padding:0;font-size:10px;font-weight:800;line-height:1.25;letter-spacing:0;text-align:center;color:var(--a)}',
       '.tlp-ar-on .chip small{font-size:9px;letter-spacing:.04em}',
       '@media(max-width:560px){',
-      '.tlp-ar-on body:has(#game:not([hidden])) .track:not(.maze) .chip{width:calc(100%/9 + 8px);min-width:0;margin-left:-4px;padding-inline:2px}',
-      '.tlp-ar-on body:has(#game:not([hidden])) .track:not(.maze) .chip::before{display:none}',
-      '.tlp-ar-on body:has(#game:not([hidden])) .track:not(.maze) .goal-marker{width:1em;height:1em;font-size:26px;animation:goalMarkerPulse 1.8s ease-in-out infinite}',
-      '.tlp-ar-on body:has(#game:not([hidden])) .track:not(.maze) .goal-marker::after{display:none}',
-      '.tlp-ar-on body:has(#game:not([hidden])) .track:not(.maze) .chip small{padding:3px 4px;font-size:8px;letter-spacing:.02em}',
-      '.tlp-ar-on body:has(#game:not([hidden])) .track:not(.maze) .chip>.ar-line{font-size:9px;line-height:1.2}',
+      '.tlp-ar-on body:is(.in-game, #_._) .track:not(.maze) .chip{width:calc(100%/9 + 8px);min-width:0;margin-left:-4px;padding-inline:2px}',
+      '.tlp-ar-on body:is(.in-game, #_._) .track:not(.maze) .chip::before{display:none}',
+      '.tlp-ar-on body:is(.in-game, #_._) .track:not(.maze) .goal-marker{width:1em;height:1em;font-size:26px;animation:goalMarkerPulse 1.8s ease-in-out infinite}',
+      '.tlp-ar-on body:is(.in-game, #_._) .track:not(.maze) .goal-marker::after{display:none}',
+      '.tlp-ar-on body:is(.in-game, #_._) .track:not(.maze) .chip small{padding:3px 4px;font-size:8px;letter-spacing:.02em}',
+      '.tlp-ar-on body:is(.in-game, #_._) .track:not(.maze) .chip>.ar-line{font-size:9px;line-height:1.2}',
       '}',
       '.tlp-ar-on .acct label.l{letter-spacing:.04em;text-transform:none}',
       '.tlp-ar-on .acct label.l .ar-btn{justify-content:flex-start;text-align:start;font-size:12px;line-height:1.5;margin-top:4px;color:var(--fg)}',
@@ -2426,7 +2426,7 @@
     var tag = document.createElement('span');
     tag.className = inline ? (loose ? 'ar-btn ar-in' : 'ar-btn') : 'ar-line';
     // Under centred English the Arabic is centred too.
-    if (!inline && getComputedStyle(el).textAlign === 'center') { tag.style.textAlign = 'center'; tag.style.marginInline = 'auto'; }
+    if (!inline) centred.push([el, tag]);
     tag.setAttribute('dir', 'rtl');
     tag.setAttribute('lang', 'ar');
     tag.textContent = ar;
@@ -2434,12 +2434,22 @@
     requestAnimationFrame(function () { tag.classList.add('show'); });
   }
 
+  var DECORATE_SEL = CONTROL_SEL + ',' + PROSE_SEL + ',option,[aria-label],[title],[placeholder],[alt]';
+  // Reading a style right after a change makes the browser redo the page each time,
+  // so all the reading happens once, after everything has been added.
+  var centred = [];
+  function alignCentred() {
+    var list = centred; centred = [];
+    list.filter(function (x) { return x[1].isConnected && getComputedStyle(x[0]).textAlign === 'center'; })
+      .forEach(function (x) { x[1].style.textAlign = 'center'; x[1].style.marginInline = 'auto'; });
+  }
+
   // Traverses a DOM subtree to translate matching controls, prose, and attributes.
   function decorate(root) {
     if (!active || !root || root.nodeType !== 1) return;
     decorateAttributes(root);
     decorateElement(root);
-    root.querySelectorAll(CONTROL_SEL + ',' + PROSE_SEL + ',option,[aria-label],[title],[placeholder],[alt]').forEach(function (el) {
+    root.querySelectorAll(DECORATE_SEL).forEach(function (el) {
       decorateAttributes(el);
       decorateElement(el);
     });
@@ -2467,6 +2477,7 @@
     if (!active) return;
     decorate(document.body);
     decorateLoose();
+    alignCentred();
   }
 
   function injectChrome() {
@@ -2478,8 +2489,17 @@
   function scheduleChrome() {
     if (!active || decoratorTimer) return;
     decoratorTimer = setTimeout(function () {
-      decoratorTimer = null;
-      injectArabic();
+      // Small slices, so a tap never waits for the translator.
+      var list = document.body.querySelectorAll(DECORATE_SEL), i = 0;
+      (function slice() {
+        if (!active) { decoratorTimer = null; return; }
+        var end = performance.now() + 6;
+        while (i < list.length && performance.now() < end) { if (list[i].isConnected) { decorateAttributes(list[i]); decorateElement(list[i]); } i++; }
+        if (i < list.length) { decoratorTimer = setTimeout(slice, 0); return; }
+        decoratorTimer = null;
+        decorateLoose();
+        alignCentred();
+      })();
     }, 80);
   }
 

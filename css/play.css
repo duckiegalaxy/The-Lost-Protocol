@@ -66,8 +66,8 @@ header nav, .top.top { background: var(--panel) !important; border: 0 !important
 #dock a[aria-current] svg { fill: #1d1048; scale: 1.08; } #dock a[aria-current] svg .c { fill: var(--c); }
 #dock .ar { display: none; font-size: 13px; } .tlp-ar-on #dock .ar { display: block; }
 body.has-dock { padding-bottom: 118px; }
-body:has(#game:not([hidden]), #cine, #intro, #liveOv, #sc-body) #dock { display: none; }
-body:has(#game:not([hidden])) { padding-bottom: 0; }
+body:is(.in-game, :has(#cine, #intro, #liveOv, #sc-body)) #dock { display: none; }
+body:is(.in-game, #_._) { padding-bottom: 0; }
 body.has-dock :is(#gdBtn) { bottom: max(26px, calc(env(safe-area-inset-bottom) + 14px)); }
 body.has-dock #b3 { bottom: 104px; }
 @media (max-width: 1040px) { body.has-dock #gdBtn { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 92px); } }
@@ -237,7 +237,7 @@ html { background: var(--bg); }
 @media (max-width: 700px) { #b3 { width: 70px; height: 84px; } body.has-dock #b3 { bottom: 88px; } }
 
 /* No grey fog over the toys (missions keep theirs), no slanted letters. */
-body:not(:has(#game:not([hidden]))) #dim { display: none !important; }
+body:not(.in-game, #_._) #dim { display: none !important; }
 body:not(.page-archives):not(.page-history) :is(h1, h2, h3, .logo, .dhead b, .sec h2, .wotd-word) { font-style: normal !important; }
 body:not(.page-archives):not(.page-history):not(.goblet-page) :is(.btn.primary, .btn.big, .tlpm-btn.pri, #contBtn, #ch-submit, .tc-go):not(.ghost) { background: linear-gradient(#ffd257, #ffc21f 55%) !important; border-color: #ffe08a !important; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .6), 0 7px 0 #b26a00 !important; }
 .home-day { grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }
@@ -348,3 +348,42 @@ html[data-theme="light"] .mini-pan > .mini-stage { background: color-mix(in srgb
   .mini-pan > .mini-stage { grid-column: 1; grid-row: 1 / -1; }
   .mini-pan > .mini-help { overflow: auto; }
 }
+
+/* ---- Speed ----
+   Moving a background, a shadow or a filter repaints that area on every frame, and frosted
+   glass is worked out again whenever anything behind it moves. These stay still; the robots,
+   the sky and the button presses keep moving, because the graphics card handles those alone. */
+*, *::before, *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+#game.game, #game.game::before, #game.game::after, .hero-grid, #msg, .blk.pal, #enterFacility, .ex .chip, .ex-el::after, .card.ch::after { animation: none !important; }
+/* The flat board under the 3D one is invisible, so nothing in it needs to move. */
+.stage3d .track, .stage3d .track::before, .stage3d .track::after, .stage3d .track :not(.bub), .stage3d .track *::before, .stage3d .track *::after { animation: none !important; }
+/* Tiny endless loops keep the whole page redrawing, which delays every tap. */
+#run#run:not(:disabled), #ghXpFill::after, .gamebar .av-svg, .gamebar .av-svg *, .command-deck .av-svg, .command-deck .av-svg *, .db-eye, .coach .eye, .coach .ant::after, .lab::before { animation: none !important; }
+
+/* ---- Base looks like the home page: the robot stands in the open world, with no box around it ---- */
+#homeView .hero.hero-cinematic.hero-cinematic { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 10px 40px; min-height: min(620px, calc(100vh - 230px)); margin: 0 !important; padding: 0 10px !important; border: 0 !important; background: none !important; box-shadow: none !important; overflow: visible; overflow-x: clip; }
+#homeView .hero-cinematic::before, #homeView .hero-cinematic::after, #homeView .hero-grid { display: none; }
+#homeView .hero-stage { height: clamp(300px, 56vh, 480px); min-height: 0; }
+#homeView .hero-cinematic h1 { margin: 0 0 12px; font-size: clamp(50px, 7.2vw, 100px); line-height: .98; text-shadow: 0 6px 0 rgba(10, 8, 60, .35); }
+#homeView .hero-cinematic h1 em { display: block; }
+#homeView .hero-copy > p { max-width: 36ch; margin: 0 0 10px; color: var(--fg); font-size: clamp(17px, 1.7vw, 22px); line-height: 1.4; text-shadow: 0 0 6px var(--sky1), 0 0 12px var(--sky1), 0 0 20px var(--sky1); }
+#homeView .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 16px; }
+#homeView #enterFacility { min-width: 230px; min-height: 84px; margin: 0; padding: 10px 40px !important; border-radius: 28px !important; font-size: 38px !important; }
+#homeView .hero-actions .go-2 { min-height: 62px; padding: 10px 26px !important; border-radius: 22px !important; font-size: 20px !important; text-decoration: none; }
+[data-theme="light"] #homeView .hero-cinematic h1 { text-shadow: 0 5px 0 #fff; }
+[data-theme="light"] #homeView .hero-copy > p { text-shadow: 0 0 6px #fff, 0 0 12px #fff, 0 0 20px #fff; }
+@media (min-width: 761px) and (max-height: 760px) {
+  #homeView .hero-cinematic h1 { font-size: clamp(46px, 6vw, 80px); }
+  #homeView #enterFacility { min-height: 70px; font-size: 32px !important; }
+}
+@media (max-width: 760px) {
+  #homeView .hero.hero-cinematic.hero-cinematic { grid-template-columns: minmax(0, 1fr); min-height: 0; gap: 4px; padding: 0 !important; text-align: center; }
+  #homeView .hero-cinematic .hero-stage { height: 220px !important; }
+  #homeView .hero-cinematic h1 { font-size: clamp(42px, 13vw, 60px) !important; }
+  #homeView .hero-copy > p { margin-inline: auto; } #homeView .hero-actions { justify-content: center; gap: 12px; }
+  #homeView #enterFacility { min-height: 72px; font-size: 32px !important; }
+}
+.tlp-ar-on #homeView .hero-cinematic h1 .ar-line { margin: 4px 0 0; font-size: .36em; line-height: 1.3; }
+.tlp-ar-on #homeView .hero-copy > p .ar-line { margin: 2px 0 0; }
+.tlp-ar-on #homeView .hero-actions { margin-top: 10px; }
+@media (max-width: 760px), (max-height: 760px) { .tlp-ar-on #homeView :is(.hero-next, .hero-rank) { display: none; } .tlp-ar-on #homeView .hero-cinematic h1 { font-size: clamp(40px, 4.6vw, 62px) !important; } }

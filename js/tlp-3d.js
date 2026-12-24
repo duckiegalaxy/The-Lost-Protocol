@@ -23,14 +23,19 @@ const pointer = { x: innerWidth / 2, y: innerHeight / 2 };
 // Theme colours use color-mix(), which three.js cannot parse, so the browser
 // paints one pixel and the result is read back.
 const px = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+// Each reading makes the browser restyle the page, so answers are kept until the theme or place changes.
+let cssKey = '', cssSeen = {}, probe = null;
 function css(name) {
-  const probe = document.createElement('i');
+  const key = [document.documentElement, document.body].map(e => [...e.attributes].map(a => a.name + a.value).join()).join();
+  if (key !== cssKey) { cssKey = key; cssSeen = {}; }
+  return (cssSeen[name] = cssSeen[name] || readCss(name)).clone();
+}
+function readCss(name) {
+  if (!probe) { probe = document.createElement('i'); probe.hidden = true; document.body.appendChild(probe); }
   probe.style.cssText = 'display:none;color:var(' + name + ')';
-  document.body.appendChild(probe);
   px.clearRect(0, 0, 1, 1);
   px.fillStyle = getComputedStyle(probe).color;
   px.fillRect(0, 0, 1, 1);
-  probe.remove();
   const d = px.getImageData(0, 0, 1, 1).data;
   return new T.Color().setRGB(d[0] / 255, d[1] / 255, d[2] / 255, T.SRGBColorSpace);
 }
@@ -38,12 +43,12 @@ function css(name) {
 /* ---------- Views: one canvas, one scene, drawn only while visible ---------- */
 const views = [];
 // Slow machines (frames that keep arriving late) get a lite version:
-// no 3D world, fewer extra pixels, 15 frames a second.
+// a still world behind the page, fewer extra pixels, 15 frames a second.
 let lite = false, late = 0, lastFrame = 0;
 function goLite() {
   if (lite) return;
   lite = true; document.documentElement.classList.add('b3-lite');
-  views.forEach(v => { v.gap = 62; v.size(); });
+  views.forEach(v => { v.gap = v.canvas.id === 'b3World' ? 1000 : 62; v.size(); });
 }
 function makeView(canvas, fov, tick, maxFps) {
   // Without a real GPU this throws, and the page keeps its 2D interface.
@@ -58,7 +63,7 @@ function makeView(canvas, fov, tick, maxFps) {
     // Character-sized pictures are drawn with extra pixels and scaled down, so their
     // edges stay clean on every screen. Page-sized ones are capped to protect speed.
     const dpr = devicePixelRatio || 1, small = w * h < 6e5;
-    renderer.setPixelRatio(small ? (lite ? Math.max(1.5, Math.min(dpr, 2)) : Math.min(3, Math.max(2, dpr * 1.25)))
+    renderer.setPixelRatio(small ? Math.min(Math.max(dpr, Math.sqrt(1.4e6 / (w * h))), lite ? Math.max(1.5, Math.min(dpr, 2)) : Math.min(3, Math.max(2, dpr * 1.25)))
       : lite ? 1 : Math.min(dpr, maxFps ? 1 : 2, Math.max(1, Math.sqrt(5e6 / (w * h)))));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
@@ -97,6 +102,8 @@ function lights(v) {
   rimA.position.set(-4, 3, -3); rimB.position.set(4, 2, -3);
   v.scene.add(key, rimA, rimB, new T.AmbientLight('#8fa4d8', .5));
 }
+let tapped = 0;
+['pointerdown', 'pointerup', 'keydown'].forEach(n => addEventListener(n, () => { tapped = performance.now(); }, { capture: true, passive: true }));
 function loop(now) {
   requestAnimationFrame(loop);
   const wait = now - lastFrame; lastFrame = now;
@@ -113,6 +120,8 @@ function loop(now) {
     if (v.gone || !v.on || now - v.last < (calm ? 250 : v.gap)) continue;
     const dt = calm ? 0 : Math.min(.05, (now - v.last) / 1000);
     v.last = now; v.t += dt;
+    // A tap comes first: the 3D waits a moment so the button can answer at once.
+    if (now - tapped < 90 && !v.busy) continue;
     if (v.warm && now < v.until && [...v.warm].some(m => { const p = v.renderer.properties.get(m).currentProgram; return p && !p.isReady(); })) continue;
     v.tick(v.t, dt, calm);
     // First picture: the card prepares the scene in the background, so moving between pages stays smooth.
@@ -407,13 +416,16 @@ function makeCharacter(look) {
     faceTex.needsUpdate = true;
   }
   build();
+  let box = null, boxAt = 0;
   return {
     root, build,
     act(name) { if (!still() && ACTS[name]) act = { name, k: 0 }; },
     talk(ms) { talkUntil = performance.now() + ms; },
     // canvas: used to aim the head at the pointer. walk: limbs swing while travelling.
     update(t, dt, canvas, walk) {
-      const r = canvas.getBoundingClientRect(), calm = !dt;
+      // Measuring the page on every picture is slow; four times a second is enough to aim the eyes.
+      if (!box || t - boxAt > .25 || t < boxAt) { box = canvas.getBoundingClientRect(); boxAt = t; }
+      const r = box, calm = !dt;
       const tx = Math.max(-1, Math.min(1, (pointer.x - r.left - r.width / 2) / (innerWidth * .4)));
       const ty = Math.max(-1, Math.min(1, (pointer.y - r.top - r.height * .4) / (innerHeight * .5)));
       lx = calm ? 0 : lerp(lx, tx, Math.min(1, dt * 7)); ly = calm ? 0 : lerp(ly, ty, Math.min(1, dt * 7));
@@ -485,7 +497,7 @@ function heroHost(holder, zoom, look) {
     });
     v.camera.position.x = lerp(v.camera.position.x, (pointer.x / innerWidth - .5) * 1.3, dt * 3);
     v.camera.lookAt(0, 1.38, 0);
-  });
+  }, 30);
   lights(v);
   v.camera.position.set(0, 2.2, 8.5 / zoom);
   const a = css('--a'), b = css('--b');
@@ -506,7 +518,7 @@ function companion(look) {
   box.innerHTML = '<canvas class="b3-canvas" aria-hidden="true"></canvas><button type="button" class="b3-hit" aria-label="Ask your robot for a tip"></button><button type="button" class="b3-x" aria-label="Hide the robot" title="Hide the robot">&times;</button>';
   document.body.appendChild(box);
   const canvas = $('canvas', box), who = makeCharacter(look);
-  const v = makeView(canvas, 30, (t, dt) => who.update(t, dt, canvas));
+  const v = makeView(canvas, 30, (t, dt) => who.update(t, dt, canvas), 30);
   lights(v);
   v.camera.position.set(0, 2.1, 7.8); v.camera.lookAt(0, 1.62, 0);
   v.scene.add(who.root);
@@ -817,7 +829,7 @@ function stage() {
   canvas.className = 'b3-canvas b3-stage'; canvas.setAttribute('aria-hidden', 'true');
   card.insertBefore(canvas, card.firstChild);
   const GAP = 1.16, who = makeCharacter(), up = y => new T.Vector3(0, y, 0);
-  let cells = [], pts = [], sig = '', cur = 0, hop = null, goal = -1, win = 0, seen = '', taken = 0, hurt = 0, dist = 9, shake = 0, due = 0;
+  let cells = [], pts = [], sig = '', shape = '', cur = 0, hop = null, goal = -1, win = 0, seen = '', taken = 0, hurt = 0, dist = 9, shake = 0, due = 0;
   const mid = new T.Vector3(), look = new T.Vector3(), tmp = new T.Vector3();
   const pathGroup = new T.Group(), prize = new T.Group(), foe = new T.Group(), ghost = new T.Group();
   let pal = null, palLook = '', sky = null;
@@ -826,6 +838,8 @@ function stage() {
     if (sky) sky(t, dt, calm);
     if (calm) win = taken = hurt = shake = 0; // time is frozen, so these would never run out
     const walking = !!hop;
+    // Full speed only while something happens; 30 pictures a second are enough for standing still.
+    v.busy = walking || win > 0 || taken > 0 || hurt > 0 || shake > 0; v.gap = lite ? 62 : v.busy ? 0 : 29;
     if (hop) {
       hop.k = calm ? 1 : Math.min(1, hop.k + dt / .56);
       const n = hop.way.length - 1, f = hop.k * n, i = Math.min(n - 1, Math.floor(f)), u = f - i;
@@ -894,6 +908,12 @@ function stage() {
 
   function build(w, h) {
     const maze = track.classList.contains('maze'), kids = $$(':scope > i', track), wide = w / h > 1.9, a = css('--a');
+    // The platforms are made once per level; a new size only moves the camera.
+    const want = [maze, wide, a.getHexString(), kids.map(k => k.style.getPropertyValue('--x') + ':' + k.style.getPropertyValue('--y')), $$('.wall', track).map(k => k.style.cssText)].join('|');
+    if (want !== shape) { shape = want; hop = null; platforms(maze, kids, wide, a); }
+    fit(kids, w, h);
+  }
+  function platforms(maze, kids, wide, a) {
     free(pathGroup); pathGroup.clear(); cells = []; pts = [];
     kids.slice(0, 9).forEach((el, i) => {
       let x, z;
@@ -914,6 +934,8 @@ function stage() {
       add(pathGroup, pillow(.9, .34, .9, 6), toy('#7d2f8f', { metalness: .05 }), x, -.2, z);
       add(pathGroup, new T.ConeGeometry(.2, .34, 4), lamp('#ff4d6d', .7), x, .1, z, 0, Math.PI / 4);
     });
+  }
+  function fit(kids, w, h) {
     new T.Box3().setFromPoints(pts).getCenter(mid); mid.y += .25;
     // Step the camera back until every platform and the robot on it fit.
     const cam = v.camera, probe = [];
@@ -931,7 +953,7 @@ function stage() {
       cells[i].at = [foot[0] - s / 2, crown[1], s];
       put(kids[i], i);
     });
-    who.root.position.copy(pts[cur]);
+    if (!hop) who.root.position.copy(pts[cur]);
   }
   function put(el, i) { if (el && cells[i]) ['--sx', '--sy', '--ss'].forEach((k, j) => { const s = cells[i].at[j].toFixed(1) + 'px'; if (el.style.getPropertyValue(k) !== s) el.style.setProperty(k, s); }); }
 
@@ -940,7 +962,7 @@ function stage() {
     const kids = $$(':scope > i', track), w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h || kids.length < 9) return;
     const s = [w, h, track.classList.contains('maze'), kids.map(k => k.style.getPropertyValue('--x') + ':' + k.style.getPropertyValue('--y')).join('|')].join();
-    if (s !== sig) { sig = s; hop = null; build(w, h); }
+    if (s !== sig) { sig = s; build(w, h); }
     const p = Math.max(0, Math.min(8, +track.style.getPropertyValue('--p') || 0)), g = +track.style.getPropertyValue('--g');
     const from = hop ? hop.way[hop.way.length - 1] : cur;
     if (p !== from) {

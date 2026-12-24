@@ -17,7 +17,7 @@
   -webkit-backdrop-filter: none;
   background: color-mix(in srgb, var(--surface-0) 96%, var(--a) 4%);
 }
-body:has(#game:not([hidden])) .top.gamebar { margin-bottom: 12px; padding: 7px 10px 7px 18px; }
+body:is(.in-game, #_._) .top.gamebar { margin-bottom: 12px; padding: 7px 10px 7px 18px; }
 .top.gamebar .logo { flex: none; font-size: 21px; letter-spacing: -.02em; text-shadow: none; }
 body .gamebar .logo.logo::before, body .gamebar .logo.logo::after { content: none; }
 .gamebar #hud {
@@ -85,10 +85,10 @@ body .gamebar .logo.logo::before, body .gamebar .logo.logo::after { content: non
   .gamebar #gamerHud { flex: none; }
 }
 @media (max-width: 620px) {
-  .top.gamebar, body:has(#game:not([hidden])) .top.gamebar { gap: 10px; min-height: 54px; padding: 6px 8px 8px 12px; }
+  .top.gamebar, body:is(.in-game, #_._) .top.gamebar { gap: 10px; min-height: 54px; padding: 6px 8px 8px 12px; }
   .top.gamebar .logo { font-size: 18px; }
   .gamebar .hud-who { flex: none; }
-  body:has(#menu:not([hidden])) .gamebar #sndg, body:has(#menu:not([hidden])) .gamebar .hud-who { display: none; }
+  body:is(.in-menu, #_._) .gamebar #sndg, body:is(.in-menu, #_._) .gamebar .hud-who { display: none; }
   /* Arabic adds a second label to each button; phones only have room for one. */
   .tlp-ar-on .gamebar #hud :is(#exit, #moreBtn) { font-size: 0 !important; }
   .tlp-ar-on .gamebar #hud :is(#exit, #moreBtn) .ar-btn { margin: 0; font-size: 13px; }
@@ -99,8 +99,8 @@ body .gamebar .logo.logo::before, body .gamebar .logo.logo::after { content: non
   .gamebar .hud-tools { gap: 6px; }
   .gamebar #hud #exit { padding: 0 10px; }
   .gamebar #hud .hud-tools > #moreBtn { padding: 0 10px; }
-  body:has(#menu:not([hidden])) .gamebar .hud-score, body:has(#menu:not([hidden])) .gamebar #gamerHud > :not(.gh-xp),
-  body:has(#game:not([hidden])) .gamebar .gh-rank, body:has(#game:not([hidden])) .gamebar .logo, body:has(#game:not([hidden])) .gamebar #econSlot { display: none; }
+  body:is(.in-menu, #_._) .gamebar .hud-score, body:is(.in-menu, #_._) .gamebar #gamerHud > :not(.gh-xp),
+  body:is(.in-game, #_._) .gamebar .gh-rank, body:is(.in-game, #_._) .gamebar .logo, body:is(.in-game, #_._) .gamebar #econSlot { display: none; }
   .gamebar #hud .hud-more { position: absolute; inset: calc(100% + 8px) 0 auto auto; width: min(340px, calc(100vw - 64px)); }
   .gamebar .hm { padding-inline: 8px; font-size: 13.5px; }
 }
@@ -125,18 +125,18 @@ body .gamebar .logo.logo::before, body .gamebar .logo.logo::after { content: non
 @media (max-width: 1100px) { .gamebar .pc-label { display: none; } }
 @media (max-width: 620px) {
   .gamebar .presence-chip { display: none; }
-  body:has(#menu:not([hidden])) .gamebar .presence-chip { display: block; }
+  body:is(.in-menu, #_._) .gamebar .presence-chip { display: block; }
 }
 
 /* ---- Mission: everything fits the window, panels scroll inside ---- */
-body:has(#game:not([hidden])) #boss { position: static; flex: none; width: 100%; margin: 0 auto 12px !important; padding: 8px 18px !important; }
-#boss[hidden], body:has(#menu:not([hidden])) #boss { display: none !important; }
+body:is(.in-game, #_._) #boss { position: static; flex: none; width: 100%; margin: 0 auto 12px !important; padding: 8px 18px !important; }
+#boss[hidden], body:is(.in-menu, #_._) #boss { display: none !important; }
 
 @media (min-width: 901px) {
-  body:has(#game:not([hidden])) { height: 100dvh !important; min-height: 0 !important; overflow: hidden !important; }
-  body:has(#game:not([hidden])) > .wrap { height: 100dvh !important; min-height: 0 !important; padding: 8px 18px 12px !important; overflow: hidden !important; }
-  body:has(#game:not([hidden])) .back-site { display: none; }
-  body:has(#game:not([hidden])) #game.game {
+  body:is(.in-game, #_._) { height: 100dvh !important; min-height: 0 !important; overflow: hidden !important; }
+  body:is(.in-game, #_._) > .wrap { height: 100dvh !important; min-height: 0 !important; padding: 8px 18px 12px !important; overflow: hidden !important; }
+  body:is(.in-game, #_._) .back-site { display: none; }
+  body:is(.in-game, #_._) #game.game {
     flex: 1 1 0 !important;
     width: 100%;
     max-width: none;
@@ -151,21 +151,21 @@ body:has(#game:not([hidden])) #boss { position: static; flex: none; width: 100%;
     gap: 12px !important;
     overflow: visible !important;
   }
-  body:has(#game:not([hidden])) #game > .col {
+  body:is(.in-game, #_._) #game > .col {
     align-self: stretch !important;
     height: auto !important;
     min-height: 0 !important;
     gap: 12px !important;
     overflow: hidden !important;
   }
-  body:has(#game:not([hidden])) #game > .col > .card { min-height: 0 !important; padding: 14px 16px !important; overflow: auto !important; }
-  body:has(#game:not([hidden])) #game > .col > .game-stage { padding: 14px 16px !important; }
-  body:has(#game:not([hidden])) #game > .col > .card[hidden] { display: none !important; }
-  body:has(#game:not([hidden])) #game .card.learn { display: block !important; flex: 1 1 0 !important; }
-  body:has(#game:not([hidden])) #game .work { flex: 1 1 0; height: auto; min-height: 0; }
-  body:has(#game:not([hidden])) #game :is(#pal, #area) { min-height: 0; overflow: auto !important; }
+  body:is(.in-game, #_._) #game > .col > .card { min-height: 0 !important; padding: 14px 16px !important; overflow: auto !important; }
+  body:is(.in-game, #_._) #game > .col > .game-stage { padding: 14px 16px !important; }
+  body:is(.in-game, #_._) #game > .col > .card[hidden] { display: none !important; }
+  body:is(.in-game, #_._) #game .card.learn { display: block !important; flex: 1 1 0 !important; }
+  body:is(.in-game, #_._) #game .work { flex: 1 1 0; height: auto; min-height: 0; }
+  body:is(.in-game, #_._) #game :is(#pal, #area) { min-height: 0; overflow: auto !important; }
 
-  body:has(#game:not([hidden])) #game > .command-deck {
+  body:is(.in-game, #_._) #game > .command-deck {
     position: static !important;
     grid-column: 1 / -1 !important;
     grid-row: 2 !important;
@@ -176,20 +176,20 @@ body:has(#game:not([hidden])) #boss { position: static; flex: none; width: 100%;
     margin: 0 !important;
     padding: 10px 14px !important;
   }
-  body:has(#game:not([hidden])) .command-deck .bar-top { grid-row: 1; grid-column: 1; margin: 0; padding: 0; border: 0; }
-  body:has(#game:not([hidden])) .command-deck #msg { grid-row: 1; grid-column: 2; max-height: 60px; min-height: 0; padding: 8px 12px; overflow: auto; }
-  body:has(#game:not([hidden])) .command-deck .deck-buddy { grid-row: 1; grid-column: 3; max-width: 260px; }
-  body:has(#game:not([hidden])) .command-deck .bar-top .btn { min-height: 42px !important; padding: 0 14px !important; font-size: 13px !important; letter-spacing: .02em !important; }
-  body:has(#game:not([hidden])) .command-deck .bar-top #run { min-width: 104px; }
+  body:is(.in-game, #_._) .command-deck .bar-top { grid-row: 1; grid-column: 1; margin: 0; padding: 0; border: 0; }
+  body:is(.in-game, #_._) .command-deck #msg { grid-row: 1; grid-column: 2; max-height: 60px; min-height: 0; padding: 8px 12px; overflow: auto; }
+  body:is(.in-game, #_._) .command-deck .deck-buddy { grid-row: 1; grid-column: 3; max-width: 260px; }
+  body:is(.in-game, #_._) .command-deck .bar-top .btn { min-height: 42px !important; padding: 0 14px !important; font-size: 13px !important; letter-spacing: .02em !important; }
+  body:is(.in-game, #_._) .command-deck .bar-top #run { min-width: 104px; }
 }
 @media (min-width: 901px) and (max-width: 1240px) {
-  body:has(#game:not([hidden])) #game > .command-deck { grid-template-columns: auto minmax(0, 1fr) !important; }
-  body:has(#game:not([hidden])) .command-deck .deck-buddy { display: none; }
+  body:is(.in-game, #_._) #game > .command-deck { grid-template-columns: auto minmax(0, 1fr) !important; }
+  body:is(.in-game, #_._) .command-deck .deck-buddy { display: none; }
 }
-@media (min-width: 901px) and (max-height: 820px) { body:has(#game:not([hidden])) .card.learn .sec-art { display: none; } }
+@media (min-width: 901px) and (max-height: 820px) { body:is(.in-game, #_._) .card.learn .sec-art { display: none; } }
 
 /* ---- Coach sits under the lesson instead of over the board ---- */
-body:has(#game:not([hidden])) #game .coach {
+body:is(.in-game, #_._) #game .coach {
   position: static !important;
   flex: 0 1 auto;
   width: auto !important;
@@ -200,26 +200,26 @@ body:has(#game:not([hidden])) #game .coach {
   padding: 12px !important;
   overflow: auto;
 }
-body:has(#game:not([hidden])) #game .coach .cbody { min-width: 0; }
-body:has(#game:not([hidden])) #game .coach .csteps { margin: 6px 0 10px; padding-left: 18px; font-size: 13px; }
-body:has(#game:not([hidden])) #game .coach .btn { min-width: 0; min-height: 36px; padding: 0 12px !important; font-size: 13px !important; white-space: normal; }
+body:is(.in-game, #_._) #game .coach .cbody { min-width: 0; }
+body:is(.in-game, #_._) #game .coach .csteps { margin: 6px 0 10px; padding-left: 18px; font-size: 13px; }
+body:is(.in-game, #_._) #game .coach .btn { min-width: 0; min-height: 36px; padding: 0 12px !important; font-size: 13px !important; white-space: normal; }
 
 @media (max-width: 900px) {
-  body:has(#game:not([hidden])) #game .coach { max-height: none; }
-  body:has(#game:not([hidden])) #game > .col > .card { min-height: 0 !important; overflow: visible !important; }
-  body:has(#game:not([hidden])) #game .game-stage { min-height: 0 !important; }
+  body:is(.in-game, #_._) #game .coach { max-height: none; }
+  body:is(.in-game, #_._) #game > .col > .card { min-height: 0 !important; overflow: visible !important; }
+  body:is(.in-game, #_._) #game .game-stage { min-height: 0 !important; }
 }
 
 /* Story scenes stay dark in the light theme, so their buttons must too. */
 html[data-theme="light"] body #cine#cine .btn.ghost { color: #f3efe8 !important; background: rgba(255,255,255,.1) !important; border-color: rgba(255,255,255,.35) !important; }
 
 /* ---- Board: straight track and maze ---- */
-body:has(#game:not([hidden])) #game .card:has(> #mem) { display: none !important; }
-body:has(#game:not([hidden])) .game-stage { align-items: stretch !important; gap: 14px; }
-body:has(#game:not([hidden])) .game-stage .trk-ctl { flex: none; align-self: stretch; margin: 0 !important; padding: 0; border: 0; background: none; }
-body:has(#game:not([hidden])) .game-stage .track:not(.maze) { flex: 0 1 220px; height: auto !important; min-height: 130px; margin: 0 !important; padding: 0 !important; }
-body:has(#game:not([hidden])) .game-stage .track:not(.maze) i { height: 82% !important; margin: 0 2px !important; }
-body:has(#game:not([hidden])) .game-stage .track.maze {
+body:is(.in-game, #_._) #game .card:has(> #mem) { display: none !important; }
+body:is(.in-game, #_._) .game-stage { align-items: stretch !important; gap: 14px; }
+body:is(.in-game, #_._) .game-stage .trk-ctl { flex: none; align-self: stretch; margin: 0 !important; padding: 0; border: 0; background: none; }
+body:is(.in-game, #_._) .game-stage .track:not(.maze) { flex: 0 1 220px; height: auto !important; min-height: 130px; margin: 0 !important; padding: 0 !important; }
+body:is(.in-game, #_._) .game-stage .track:not(.maze) i { height: 82% !important; margin: 0 2px !important; }
+body:is(.in-game, #_._) .game-stage .track.maze {
   display: block !important;
   flex: none;
   width: 100% !important;
@@ -229,25 +229,25 @@ body:has(#game:not([hidden])) .game-stage .track.maze {
   margin: 0 auto !important;
   padding: 0 !important;
 }
-body:has(#game:not([hidden])) .game-stage .track.maze i { height: calc(100% / var(--rows)) !important; margin: 0 !important; border-radius: 4px !important; }
-body:has(#game:not([hidden])) .game-stage .track.maze .bot { width: calc(100% / var(--cols)) !important; height: calc(100% / var(--rows)) !important; }
-body:has(#game:not([hidden])) .game-stage .bd.av-skin { background: none !important; box-shadow: none !important; }
-body:has(#game:not([hidden])) .game-stage .track:not(.maze) .bd.av-skin { flex: none; width: 58px !important; height: 58px !important; }
-body:has(#game:not([hidden])) .game-stage .track.maze .bd.av-skin { width: min(84%, 70px) !important; height: auto !important; aspect-ratio: 1; }
+body:is(.in-game, #_._) .game-stage .track.maze i { height: calc(100% / var(--rows)) !important; margin: 0 !important; border-radius: 4px !important; }
+body:is(.in-game, #_._) .game-stage .track.maze .bot { width: calc(100% / var(--cols)) !important; height: calc(100% / var(--rows)) !important; }
+body:is(.in-game, #_._) .game-stage .bd.av-skin { background: none !important; box-shadow: none !important; }
+body:is(.in-game, #_._) .game-stage .track:not(.maze) .bd.av-skin { flex: none; width: 58px !important; height: 58px !important; }
+body:is(.in-game, #_._) .game-stage .track.maze .bd.av-skin { width: min(84%, 70px) !important; height: auto !important; aspect-ratio: 1; }
 
 /* ---- Blocks: dark text on the light block colours ---- */
 body:not(.blks-outline):not(.blks-neon) .blk { color: #0b0f14; text-shadow: none; }
-body:has(#game:not([hidden])) #game .blk { padding: 7px 11px; margin: 5px 0; }
-body:has(#game:not([hidden])) #game .blk :is(input, select) { min-height: 30px; padding: 2px 7px; }
-body:has(#game:not([hidden])) #game .blk input[type="number"] { width: 50px; }
-body:has(#game:not([hidden])) #game #pal { align-content: start; align-items: flex-start; }
-body:has(#game:not([hidden])) #game #pal .blk { flex: none; }
+body:is(.in-game, #_._) #game .blk { padding: 7px 11px; margin: 5px 0; }
+body:is(.in-game, #_._) #game .blk :is(input, select) { min-height: 30px; padding: 2px 7px; }
+body:is(.in-game, #_._) #game .blk input[type="number"] { width: 50px; }
+body:is(.in-game, #_._) #game #pal { align-content: start; align-items: flex-start; }
+body:is(.in-game, #_._) #game #pal .blk { flex: none; }
 
 /* ---- Small controls ---- */
 .gamebar #hud .hud-tools > #sndg#sndg { flex: none; width: 40px; min-width: 40px; padding: 0 !important; }
 .coach .coach-off.coach-off { min-width: 0; min-height: 30px; padding: 0 8px !important; border: 0 !important; background: none !important; box-shadow: none !important; color: var(--mut) !important; font-weight: 600 !important; text-decoration: underline; }
-body:has(#game:not([hidden])) #game .coach { flex-direction: row !important; align-items: flex-start !important; gap: 10px !important; text-align: start; }
-body:has(#game:not([hidden])) #game .coach .coach-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+body:is(.in-game, #_._) #game .coach { flex-direction: row !important; align-items: flex-start !important; gap: 10px !important; text-align: start; }
+body:is(.in-game, #_._) #game .coach .coach-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
 .gamebar ~ #menu h1 em { padding-right: .08em; }
 
 @media (max-width: 620px) {
@@ -262,21 +262,21 @@ body:has(#game:not([hidden])) #game .coach .coach-btns { display: flex; flex-wra
   .gamebar #hud .econbtn, .gamebar .presence-chip .pc-btn { padding: 0 5px !important; }
 }
 @media (max-width: 600px) {
-  body:has(#game:not([hidden])) #game .work { grid-template-columns: minmax(0, 1fr) !important; height: auto !important; }
-  body:has(#game:not([hidden])) #game #pal { display: flex; flex-flow: row wrap; gap: 6px; min-height: 0; }
-  body:has(#game:not([hidden])) #game #pal .blk { margin: 0; }
-  body:has(#game:not([hidden])) #game #area { min-height: 200px; }
-  body:has(#game:not([hidden])) .command-deck { padding: 6px 8px calc(6px + env(safe-area-inset-bottom)) !important; margin-top: 0 !important; gap: 5px !important; }
-  body:has(#game:not([hidden])) .command-deck #msg { min-height: 0; max-height: 34px; padding: 5px 10px; }
-  body:has(#game:not([hidden])) .command-deck .bar-top { margin: 0; padding: 0; border: 0; gap: 6px !important; background: none; }
-  body:has(#game:not([hidden])) .command-deck .bar-top .btn { min-height: 38px !important; padding: 0 4px !important; font-size: 13px !important; letter-spacing: 0 !important; box-shadow: none !important; }
+  body:is(.in-game, #_._) #game .work { grid-template-columns: minmax(0, 1fr) !important; height: auto !important; }
+  body:is(.in-game, #_._) #game #pal { display: flex; flex-flow: row wrap; gap: 6px; min-height: 0; }
+  body:is(.in-game, #_._) #game #pal .blk { margin: 0; }
+  body:is(.in-game, #_._) #game #area { min-height: 200px; }
+  body:is(.in-game, #_._) .command-deck { padding: 6px 8px calc(6px + env(safe-area-inset-bottom)) !important; margin-top: 0 !important; gap: 5px !important; }
+  body:is(.in-game, #_._) .command-deck #msg { min-height: 0; max-height: 34px; padding: 5px 10px; }
+  body:is(.in-game, #_._) .command-deck .bar-top { margin: 0; padding: 0; border: 0; gap: 6px !important; background: none; }
+  body:is(.in-game, #_._) .command-deck .bar-top .btn { min-height: 38px !important; padding: 0 4px !important; font-size: 13px !important; letter-spacing: 0 !important; box-shadow: none !important; }
 }
 
-body:has(#game:not([hidden])) .game-stage .track:not(.maze) .bot { display: grid; justify-content: center; }
-body:has(#game:not([hidden])) #game:not([hidden])::before { inset: 0; }
-body:has(#game:not([hidden])) #game :is(#nar, #lessonExpand) { margin: 4px 6px 4px 0; }
-@media (max-width: 1240px) { body:has(#game:not([hidden])) .game-stage .track:not(.maze) i::before { font-size: 13px !important; } }
-@media (max-width: 900px) { body:has(#game:not([hidden])) #game.game { padding-bottom: 12px !important; } }
+body:is(.in-game, #_._) .game-stage .track:not(.maze) .bot { display: grid; justify-content: center; }
+body:is(.in-game, #_._) #game:not([hidden])::before { inset: 0; }
+body:is(.in-game, #_._) #game :is(#nar, #lessonExpand) { margin: 4px 6px 4px 0; }
+@media (max-width: 1240px) { body:is(.in-game, #_._) .game-stage .track:not(.maze) i::before { font-size: 13px !important; } }
+@media (max-width: 900px) { body:is(.in-game, #_._) #game.game { padding-bottom: 12px !important; } }
 
 .gamebar .top-prefs #siteBgMenu { flex: 1 1 100%; margin: 0; }
 .gamebar .top-prefs #siteBgBtn { min-height: 34px; padding: 0 12px !important; box-shadow: none !important; }
@@ -291,14 +291,14 @@ body:has(#game:not([hidden])) #game :is(#nar, #lessonExpand) { margin: 4px 6px 4
 
 @media (min-width: 621px) and (max-width: 840px) { .gamebar #hud .hud-who > #pn { display: none; } }
 .tlp-ar-on .command-deck #msg#msg#msg { max-height: none; }
-html[data-theme="light"] body:has(#game:not([hidden])) .command-deck { background: color-mix(in srgb, var(--card, #fff) 94%, transparent) !important; }
+html[data-theme="light"] body:is(.in-game, #_._) .command-deck { background: color-mix(in srgb, var(--card, #fff) 94%, transparent) !important; }
 html[data-theme="light"] .command-deck #deckBuddy, html[data-theme="light"] .command-deck #deckBuddy * { color: var(--mut) !important; }
 
 /* Layout studio: when other panels share the board's column, the column scrolls and the board keeps its size. */
 @media (min-width: 901px) {
-  body:has(#game:not([hidden])) #game > .col:has(> .game-stage):has(> #learn) { overflow-y: auto !important; }
-  body:has(#game:not([hidden])) #game > .col:has(> .game-stage):has(> #learn) > .game-stage { flex: 0 0 auto !important; min-height: 280px !important; }
-  body:has(#game:not([hidden])) #game > .col:has(> .game-stage):has(> #learn) > :is(#learn, .coach) { flex: 0 0 auto !important; max-height: none !important; }
+  body:is(.in-game, #_._) #game > .col:has(> .game-stage):has(> #learn) { overflow-y: auto !important; }
+  body:is(.in-game, #_._) #game > .col:has(> .game-stage):has(> #learn) > .game-stage { flex: 0 0 auto !important; min-height: 280px !important; }
+  body:is(.in-game, #_._) #game > .col:has(> .game-stage):has(> #learn) > :is(#learn, .coach) { flex: 0 0 auto !important; max-height: none !important; }
 }
 #modeTut .tut-pan { position: relative; }
 #modeTut .tut-close.tut-close { position: absolute !important; top: 14px !important; right: 14px !important; left: auto !important; margin: 0 !important; }
@@ -316,18 +316,18 @@ html[data-theme="light"] .command-deck #deckBuddy, html[data-theme="light"] .com
   .gamebar #hud #moreBtn { padding-inline: 8px !important; }
 }
 @media (max-width: 350px) { .gamebar #hud #sndg { display: none; } }
-@media (min-width: 621px) and (max-width: 800px) { body:has(#game:not([hidden])) .gamebar > .logo { display: none; } }
+@media (min-width: 621px) and (max-width: 800px) { body:is(.in-game, #_._) .gamebar > .logo { display: none; } }
 
 /* Laptops: extras leave the bar in order so the combo never lands on the score. */
 @media (min-width: 941px) and (max-width: 1680px) {
   .gamebar .gh-combo small, .gamebar .gh-grade, .gamebar .gh-rank small, .gamebar .gh-league { display: none !important; }
   .gamebar .gh-combo { min-width: 0 !important; padding-inline: 10px !important; }
 }
-@media (min-width: 941px) and (max-width: 1500px) { body:has(#game:not([hidden])) .gamebar #hud #pathBadge { display: none !important; } }
-@media (min-width: 941px) and (max-width: 1240px) { body:has(#game:not([hidden])) .gamebar > .logo, .gamebar #hud .hud-score > span { display: none; } }
+@media (min-width: 941px) and (max-width: 1500px) { body:is(.in-game, #_._) .gamebar #hud #pathBadge { display: none !important; } }
+@media (min-width: 941px) and (max-width: 1240px) { body:is(.in-game, #_._) .gamebar > .logo, .gamebar #hud .hud-score > span { display: none; } }
 /* Arabic adds a second label to every button, so the bar drops its extras earlier. */
 @media (min-width: 941px) and (max-width: 1340px) {
-  .tlp-ar-on.tlp-ar-on:has(#game:not([hidden])) .gamebar > .logo, .tlp-ar-on .gamebar #hud .hud-score > span { display: none; }
+  .tlp-ar-on body:is(.in-game, #_._) .gamebar > .logo, .tlp-ar-on .gamebar #hud .hud-score > span { display: none; }
 }
 @media (min-width: 941px) and (max-width: 1180px) {
   .tlp-ar-on .gamebar #hud #exit#exit { flex: none; width: 40px; min-width: 40px; padding: 0 !important; font-size: 0 !important; }

@@ -803,7 +803,7 @@ function initAmbientBackground() {
   function frame(){
     ctx.clearRect(0,0,canvas.width,canvas.height);
     const body=document.body,bg=body.dataset.bgfx||'auto';
-    const active=['auto','griddrift','stars','rain','nebula','bokeh'].includes(bg)&&!document.documentElement.classList.contains('reduce-fx');
+    const active=['auto','griddrift','stars','rain','nebula','bokeh'].includes(bg)&&!document.documentElement.classList.contains('reduce-fx')&&!(bg==='auto'&&document.documentElement.classList.contains('has-3d'));
     if(active){
       if(bg==='auto'||bg==='griddrift'){nodes.forEach(n=>{n.x+=n.vx;n.y+=n.vy;n.ph+=.02;if(n.y<-30||n.x<-30||n.x>canvas.width+30)Object.assign(n,spawn(false));});if(bg==='auto')drawNodes();else drawGridDrift()}
       else if(bg==='stars')stars.forEach(s=>{s.ph+=.015});
@@ -811,7 +811,7 @@ function initAmbientBackground() {
       else if(bg==='nebula'){nebul.forEach(n=>{n.x+=n.vx;n.y+=n.vy;n.ph+=.008;if(n.x<-n.r)n.x=canvas.width+n.r;if(n.x>canvas.width+n.r)n.x=-n.r;if(n.y<-n.r)n.y=canvas.height+n.r;if(n.y>canvas.height+n.r)n.y=-n.r});drawNebula()}
       else if(bg==='bokeh'){bok.forEach(b=>{b.x+=b.vx;b.y+=b.vy;b.ph+=.03;if(b.y<-40){b.y=canvas.height+40;b.x=Math.random()*canvas.width}if(b.x<-40)b.x=canvas.width+40;if(b.x>canvas.width+40)b.x=-40});drawBokeh()}
       if(bg!=='griddrift'&&bg!=='nebula'&&bg!=='bokeh')drawStars();if(bg==='rain')drawRain();
-      requestAnimationFrame(frame);
+      setTimeout(()=>requestAnimationFrame(frame),24);
     }else setTimeout(()=>requestAnimationFrame(frame),500);
   }
   requestAnimationFrame(frame);
@@ -4050,7 +4050,7 @@ function lyInit(){
   const tg=$('#lyTutGo');
   if(tg)tg.onclick=()=>{const tut=$('#lyTut');if(tut)tut.hidden=true;try{localStorage.setItem('tlp-layout-tut','1')}catch(e){};lyRenderPanel()};
   // Width only: a phone keyboard changes the height, and moving the panels then would close it.
-  let lyWide=innerWidth;window.addEventListener('resize',()=>{if(innerWidth!==lyWide){lyWide=innerWidth;lyApply()}lyPlaceSplitters()});
+  const lyW=()=>document.documentElement.clientWidth;let lyWide=lyW();window.addEventListener('resize',()=>{if(lyW()!==lyWide){lyWide=lyW();lyApply()}lyPlaceSplitters()});
   window.addEventListener('storage',e=>{
     if(e.key!==lyKey())return;
     LY=lyLoad();lyApply();lyRenderPanel();
@@ -4249,6 +4249,10 @@ function initHub(){
 }
 initHub();
 
+// The styles ask "is a mission open?" through these two classes. Asking with :has() made the
+// browser restyle the whole page after every small change.
+{const mark=()=>{document.body.classList.toggle("in-game",!$("#game").hidden);document.body.classList.toggle("in-menu",!$("#menu").hidden)};
+ const see=new MutationObserver(mark);for(const id of ["#game","#menu"])see.observe($(id),{attributes:true,attributeFilter:["hidden"]});mark()}
 /* ==== Standalone mini-games ==== */
 // Three short games that do not use the programming engine. Best scores are
 // stored per device; each game is fully playable and restartable.
