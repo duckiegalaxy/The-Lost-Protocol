@@ -70,7 +70,7 @@ window.TLP_AR_MORE = Object.assign(window.TLP_AR_MORE || {}, {
   "OpenAI and many other labs": "OpenAI ومختبرات أخرى كثيرة",
   "Large language models started explaining code, writing hints and answering questions in plain language. The tutor in this game is one of them - with a strict programming-only rule.": "بدأت نماذج اللغة الكبيرة تشرح الكود وتكتب التلميحات وتجيب بلغة بسيطة. والمعلم في هذه اللعبة واحد منها، مع قاعدة صارمة: البرمجة فقط.",
   "Team The Divine Protocol - Joumana, Raghad and Maryam": "فريق The Divine Protocol - جمانة ورغد ومريم",
-  "A browser game with a bilingual robot tutor, seeded puzzles, a time-travel debugger and co-op modes. Built as a final-year project at the Faculty of Computer Studies.": "لعبة على المتصفح فيها روبوت معلم ثنائي اللغة، وألغاز مولّدة من seed، وdebugger يعود بالزمن، وأوضاع لعب تعاونية. صُنعت كمشروع تخرج في كلية دراسات الحاسوب.",
+  "A browser game with a bilingual robot tutor, seeded puzzles, a time-travel debugger and co-op modes.": "لعبة على المتصفح فيها روبوت معلم ثنائي اللغة، وألغاز مولّدة من seed، وdebugger يعود بالزمن، وأوضاع لعب تعاونية.",
   "The next entry is written in code you write.": "المدخل التالي سيُكتب بكود تكتبه أنت.",
   "Open The Lost Protocol, solve a mission and come back to teach Unison Jr what you learned.": "افتح The Lost Protocol، وحل مهمة، ثم عد لتعلّم Unison Jr ما تعلمته.",
   "Play a mission": "العب مهمة",

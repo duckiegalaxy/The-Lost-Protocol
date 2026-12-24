@@ -87,7 +87,7 @@
       text: 'Large language models started explaining code, writing hints and answering questions in plain language. The tutor in this game is one of them - with a strict programming-only rule.',
       pop: 'Beyoncé\'s "Renaissance"; Taylor Swift\'s "Midnights".' },
     { year: 2026, era: 'ai', tag: 'You are here', title: 'The Lost Protocol', by: 'Team The Divine Protocol - Joumana, Raghad and Maryam',
-      text: 'A browser game with a bilingual robot tutor, seeded puzzles, a time-travel debugger and co-op modes. Built as a final-year project at the Faculty of Computer Studies.',
+      text: 'A browser game with a bilingual robot tutor, seeded puzzles, a time-travel debugger and co-op modes.',
       pop: 'You are reading this now. That makes you part of the timeline too.' }
   ];
 
