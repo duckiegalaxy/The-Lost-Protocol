@@ -1054,6 +1054,8 @@ if((e.key==='ArrowUp'||e.key==='ArrowDown')&&e.altKey){
 // Handle edit logic.
 function edit(e){const t=e.target;if(!t.dataset.k)return;const f=find(+t.dataset.id);if(!f)return;f.b[t.dataset.k]=t.value;if(e.type==='change'&&(t.dataset.k==='src'||t.dataset.k==='idx'||t.dataset.k==='j'||t.dataset.k==='rv'||t.dataset.k==='rv2'))render()}
 $('#area').addEventListener('input',edit);$('#area').addEventListener('change',edit);
+// Typing replaces the old number, so nobody has to delete it on a phone.
+$('#area').addEventListener('focusin',e=>{if(e.target.matches('input'))setTimeout(()=>{if(document.activeElement===e.target)e.target.select()},60)});
 
 
 
@@ -1653,7 +1655,7 @@ const learnedHTML=c=>`<div class="learned"><b>What you learned in ${CH[c].t.repl
 function stopSay(){narrating=false;try{TLP.Voice.stop()}catch(e){}if(au){try{au.pause()}catch(e){}au=null}narrationLabel()}
 // Handle say learned logic.
 function sayLearned(c){stopSay();try{if(NARRATION['ch'+c]){au=new Audio(NARRATION['ch'+c]);au.play().catch(()=>{});return}
- TLP.Voice.speakSteps(['Congratulations '+S.name+'!','You finished '+CH[c].n+', '+CH[c].t.replace('Boss: ','')+'.','Here is what you learned.',...LEARN[c]])}catch(e){}}
+ TLP.Voice.speakSteps(['Congratulations!','You finished '+CH[c].n+', '+CH[c].t.replace('Boss: ','')+'.','Here is what you learned.',...LEARN[c]])}catch(e){}}
 // Handle confetti logic.
 function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches||still)return;for(let i=0;i<140;i++){const e=document.createElement('span');e.className='spark';e.style.cssText=`left:${Math.random()*innerWidth}px;top:-14px;width:${6+Math.random()*7}px;height:${10+Math.random()*8}px;background:hsl(${Math.random()*360} 85% 62%)`;document.body.appendChild(e);e.animate([{transform:'translate(0,0) rotate(0)'},{transform:`translate(${(Math.random()-.5)*240}px,${innerHeight+40}px) rotate(${Math.random()*900}deg)`}],{duration:2200+Math.random()*2200,delay:Math.random()*900,easing:'cubic-bezier(.2,.6,.4,1)',fill:'backwards'}).onfinish=()=>e.remove()}}
 // Handle confetti burst logic.
@@ -4047,7 +4049,8 @@ function lyInit(){
   const lr=$('#lyReset');if(lr)lr.onclick=lyReset;
   const tg=$('#lyTutGo');
   if(tg)tg.onclick=()=>{const tut=$('#lyTut');if(tut)tut.hidden=true;try{localStorage.setItem('tlp-layout-tut','1')}catch(e){};lyRenderPanel()};
-  window.addEventListener('resize',()=>{lyApply();lyPlaceSplitters()});
+  // Width only: a phone keyboard changes the height, and moving the panels then would close it.
+  let lyWide=innerWidth;window.addEventListener('resize',()=>{if(innerWidth!==lyWide){lyWide=innerWidth;lyApply()}lyPlaceSplitters()});
   window.addEventListener('storage',e=>{
     if(e.key!==lyKey())return;
     LY=lyLoad();lyApply();lyRenderPanel();

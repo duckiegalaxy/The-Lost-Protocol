@@ -288,3 +288,7 @@ body:is(.blks-ghost, .blks-outline) #game .blk.blk.blk::before { display: none; 
 /* ---- Mission colours: dark calm shelves, bright living sky ---- */
 #game .game-stage.game-stage { background: linear-gradient(#160a47, #5a2bb0 58%, #e0609f) !important; } [data-theme="light"] #game .game-stage.game-stage { background: linear-gradient(#4aa8f0, #a4dcff 60%, #ffe0ef) !important; }
 #game #pal, #game #area { background: #15103f !important; } #game #pal { padding: 12px 10px !important; border-radius: 20px !important; } [data-theme="light"] #game :is(#pal, #area) { background: #3b3485 !important; } [data-theme="light"] #game #area:not(:has(.blk)) { color: #fff !important; } #game #area.zone { border-color: #6d63d6 !important; }
+
+/* While a phone keyboard is open, the Run bar steps aside so the box being typed in stays visible. */
+#area input { scroll-margin: 90px; }
+@media (hover: none) and (max-width: 1100px) { body:has(#area input:not([type="checkbox"]):focus) #game#game > .command-deck { position: static !important; } }

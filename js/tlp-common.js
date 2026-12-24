@@ -659,7 +659,7 @@
         '<button type="button" id="tlpIdleBtn">I am here</button>' +
         '<button type="button" class="jd-off" id="tlpAfkOff">Turn this surprise off</button>';
       jumpSting();
-      sayIdle('Are you still here, ' + (n || 'Player') + '? Hello?');
+      sayIdle('Are you still here? Hello?');
     } else if (kid) {
       p.className = 'idle-kid';
       p.innerHTML = '<div class="bubble" id="tlpIdleTxt">Are you still here, <b>' + esc(n || 'Player') + '</b>? Hello?</div>' +
@@ -668,7 +668,7 @@
         '<rect x="56" y="142" width="88" height="62" rx="18"/><path d="M56 160l-22 22"/><g class="arm"><path d="M144 160l30-34"/><circle class="fl" cx="177" cy="122" r="7"/></g></svg>' +
         '<button type="button" id="tlpIdleBtn">Yes, I am here!</button>';
       kidSting();
-      sayIdle('Are you still here, ' + (n || 'Player') + '? Hello?');
+      sayIdle('Are you still here? Hello?');
     } else {
       p.innerHTML = '<div class="bubble" id="tlpIdleTxt">' + (n ? 'Are you still here, <b>' + esc(n) + '</b>? Hello?' : 'Are you still here? Hello?') + '</div>' +
         '<svg class="rb" viewBox="0 0 200 220" aria-hidden="true"><g class="ant"><line x1="100" y1="14" x2="100" y2="48"/><circle class="fl" cx="100" cy="12" r="8"/></g>' +

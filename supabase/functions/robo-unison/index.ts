@@ -98,6 +98,14 @@ function chatAllowed(key: string) {
   return true;
 }
 
+// Each Groq model has its own daily allowance, so when one is used up (429) or
+// down, the next one answers. Low reasoning keeps the allowance for the answer.
+const MODELS = [
+  { model: "openai/gpt-oss-20b", reasoning_effort: "low", include_reasoning: false },
+  { model: "openai/gpt-oss-120b", reasoning_effort: "low", include_reasoning: false },
+  { model: "qwen/qwen3.8-27b", reasoning_effort: "none" },
+];
+
 // Request pipeline: answer CORS preflight, reject wrong methods, require the
 // server-side Groq key, rate limit the caller, validate and clean the body,
 // build the scoped system prompt, then call Groq with a hard timeout.
@@ -194,43 +202,55 @@ RESPONSE STYLE:
   const timeout = setTimeout(() => controller.abort(), 20000);
 
   try {
-    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${groqKey}`,
-        "Content-Type": "application/json",
-      },
-      signal: controller.signal,
-      body: JSON.stringify({
-        model: "openai/gpt-oss-20b",
-        temperature: 0.35,
-        max_tokens: 900,
-        messages: [
-          { role: "system", content: system },
-          ...history,
-          { role: "user", content: message },
-        ],
-      }),
-    });
-
-    const result = await response.json();
-    if (!response.ok) {
-      const providerError = result?.error;
-      console.error(
-        "Groq error",
-        response.status,
-        clean(providerError?.code, 80),
-        clean(providerError?.type, 80),
-        clean(providerError?.message, 240),
-      );
-      return json({ error: "RoboUnison is temporarily unable to answer. Please try again." }, 502);
-    }
-
     // Raw reply is kept for quiz parsing and a cleaned copy is used for normal
     // chat so control characters never reach the page.
-    const rawReply = String(result?.choices?.[0]?.message?.content ?? "");
-    const reply = cleanReply(rawReply, 6000);
-    if (!reply) return json({ error: "RoboUnison returned an empty answer." }, 502);
+    let rawReply = "", reply = "", refused = false;
+    for (const choice of MODELS) {
+      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${groqKey}`,
+          "Content-Type": "application/json",
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          ...choice,
+          temperature: 0.35,
+          max_tokens: 900,
+          messages: [
+            { role: "system", content: system },
+            ...history,
+            { role: "user", content: message },
+          ],
+        }),
+      });
+
+      const result = await response.json().catch(() => null);
+      if (!response.ok) {
+        const providerError = result?.error;
+        console.error(
+          "Groq error",
+          choice.model,
+          response.status,
+          clean(providerError?.code, 80),
+          clean(providerError?.type, 80),
+          clean(providerError?.message, 240),
+        );
+        refused = true;
+        if (response.status === 401 || response.status === 403) break; // the key itself is refused
+        continue;
+      }
+      rawReply = String(result?.choices?.[0]?.message?.content ?? "");
+      reply = cleanReply(rawReply, 6000);
+      if (reply) break;
+    }
+    if (!reply) {
+      return json({
+        error: refused
+          ? "RoboUnison is temporarily unable to answer. Please try again."
+          : "RoboUnison returned an empty answer.",
+      }, 502);
+    }
     if (quizMode) {
       const quiz = parseQuizContent(rawReply);
       if (quiz) return json({ reply: "", mode: "ai", quiz });

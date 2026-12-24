@@ -1211,6 +1211,21 @@
     };
   }
 
+  // The answer when the AI cannot be reached: a built-in lesson, clearly marked
+  // as one. `mode` is the button pressed under the previous answer, if any.
+  var AR_TERMS = [[/حلق|loop/, 'loop'], [/متغي/, 'variable'], [/ثابت|ثوابت/, 'constant'], [/دال[ةه]|دوال/, 'function'], [/شرط|إذا|اذا/, 'if else condition'], [/مصفوف/, 'array'], [/نص|سلسل/, 'string'], [/ثنائي/, 'binary'], [/تصحيح|خطأ|أخطاء/, 'debugging'], [/خوارزم/, 'algorithm'], [/استدعاء ذاتي|تكرار ذاتي/, 'recursion'], [/قواعد البيانات|قاعد[ةه] بيانات/, 'sql'], [/كائن/, 'object']];
+  function lessonReply(question, mode) {
+    var asked = mode ? ({ deep: 'deeper', code: 'code example' }[mode] || mode)
+      : question + AR_TERMS.map(function (t) { return t[0].test(question) ? ' ' + t[1] : ''; }).join('');
+    var reply = generateReply(asked);
+    if (reply.offtopic) {
+      return { tag: 'AI is busy', actions: false, html: '<p>' + twoLines(say('The AI is busy right now, and I have no lesson of my own about this. Please ask again later.', 'The AI is busy right now, and I have no lesson of my own about this. Please ask again later. | الـ AI مشغول الآن، وليس عندي درس خاص عن هذا. من فضلك اسأل مرة أخرى لاحقاً.')) + '</p>' +
+        '<p>' + twoLines(say('I can still teach you: variables, loops, functions, arrays, binary, debugging.', 'I can still teach you: variables, loops, functions, arrays, binary, debugging. | ما زلت أستطيع أن أعلّمك: variables و loops و functions و arrays و binary و debugging.')) + '</p>' };
+    }
+    reply.html = '<p class="tmsg-tip">' + twoLines(say('The AI is busy right now, so this answer is from my own lessons.', 'The AI is busy right now, so this answer is from my own lessons. | الـ AI مشغول الآن، لذلك هذه الإجابة من دروسي الخاصة.')) + '</p>' + reply.html;
+    return reply;
+  }
+
   // Arabic mode. Like the rest of the site, the chat keeps both languages: easy
   // English first, Arabic under it, so learners pick up the English as they go.
   function inArabic() { return !!(window.TLP_ARABIC && TLP_ARABIC.isActive()); }
@@ -1649,7 +1664,7 @@
             analogy: 'اشرح المفهوم السابق بتشبيه من الحياة',
             deep: 'تعمّق أكثر في المفهوم السابق'
           };
-          askTutor(labels[mode] || 'Explain the previous concept again', { preserveTopic: true, displayText: both(labels[mode], labelsAr[mode]) });
+          askTutor(labels[mode] || 'Explain the previous concept again', { mode: mode, preserveTopic: true, displayText: both(labels[mode], labelsAr[mode]) });
         };
       });
     });
@@ -1675,7 +1690,7 @@
         };
         btn.textContent = level >= 3 ? 'Ladder complete' : 'Need another hint?';
         if (level >= 3) btn.disabled = true;
-        askTutor(prompts[level], { preserveTopic: true, displayText: both('Hint ' + level + ' of 3: ' + (level === 1 ? 'a nudge' : level === 2 ? 'a stronger clue' : 'half the answer') + '.',
+        askTutor(prompts[level], { mode: ['simpler', 'analogy', 'easier'][level - 1], preserveTopic: true, displayText: both('Hint ' + level + ' of 3: ' + (level === 1 ? 'a nudge' : level === 2 ? 'a stronger clue' : 'half the answer') + '.',
           'التلميح ' + level + ' من 3: ' + ['دفعة صغيرة', 'تلميح أقوى', 'نصف الإجابة'][level - 1] + '.') });
       };
     });
@@ -1793,26 +1808,11 @@
           return;
         }
       }
-      var errorCode = error && error.code;
-      var errorTag = 'Service unavailable';
-      var errorHtml = '<p>Sorry ' + esc(ctx.name) + ', RoboUnison\'s AI service is currently unavailable.</p>' +
-        '<p>Please try again later. If it keeps happening, let the site administrator know.</p>';
-      if (errorCode === 'ROBO_UNISON_NOT_DEPLOYED') {
-        errorTag = 'Setup required';
-        errorHtml = '<p>RoboUnison\'s AI service has not been deployed yet.</p>' +
-          '<p>Please let the site administrator know so they can finish setting it up.</p>';
-      } else if (errorCode === 'ROBO_UNISON_NOT_CONFIGURED') {
-        errorTag = 'Setup required';
-        errorHtml = '<p>RoboUnison\'s AI service needs server configuration before it can answer.</p>' +
-          '<p>Please try again later or let the site administrator know.</p>';
-      }
+      // No AI right now: answer from the lessons built into this page, and say so.
       console.error('[RoboUnison] AI request failed:', error && error.message ? error.message : 'Unknown error');
-      appendMessage('bot', {
-        offtopic: true,
-        tag: errorTag,
-        html: errorHtml,
-        actions: false
-      });
+      var own = lessonReply(clean, options.mode);
+      state.history.push({ role: 'user', content: clean.slice(0, 900) });
+      appendMessage('bot', own);
     } finally {
       if (send) send.disabled = false;
     }
