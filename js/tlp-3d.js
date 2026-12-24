@@ -546,7 +546,7 @@ function blockGeo(w) {
 // page's zone in css/play.css, so every place in the game has its own scenery.
 /* ---------- Living sky: star rain, comets and glowing waves ---------- */
 // Hangs from the camera, so it always fills the picture. waveY: height of the waves, -1 to 1.
-// plain: only the waves, so nothing crosses the board behind the tiles.
+// plain: only the waves and a rare comet, so the board stays easy to read.
 function livingSky(v, waveY, plain) {
   const g = new T.Group(), D = 58, TAU = Math.PI * 2, COL = ['#39c8ff', '#ff5fd0', '#8f6bff', '#ffd84d'];
   let made = '', waves = [], comets = [], drops = null, a = 1;
@@ -570,14 +570,14 @@ function livingSky(v, waveY, plain) {
       rgba(geo, col);
       const m = add(g, geo, soft(light ? {} : { blending: T.AdditiveBlending }, light ? .5 : .32), 0, waveY - i * .2, i * .004); m.userData.base = geo.attributes.position.array.slice(); waves.push(m);
     });
-    if (plain) return;
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < (plain ? 2 : 4); i++) {
       const c = new T.Color(light ? ['#ff8a3d', '#ff5fae', '#7a5cff', '#1fa8e0'][i] : COL[i]), geo = new T.BufferGeometry(), p = pivot(g, 0, 0, .02);
       geo.setAttribute('position', new T.BufferAttribute(new Float32Array([0, .026, 0, 0, -.026, 0, .8, 0, 0]), 3));
       rgba(geo, [c.r, c.g, c.b, .95, c.r, c.g, c.b, .95, c.r, c.g, c.b, 0]);
       add(p, geo, soft({}, 1)); add(p, new T.CircleGeometry(.034, 20), new T.MeshBasicMaterial({ color: light ? c : '#ffffff', fog: false }), 0, 0, .001);
       p.rotation.z = .62; comets.push(p);
     }
+    if (plain) return;
     const N = Math.round(14 + 26 * Math.min(2, a)), pos = new Float32Array(N * 3), col = [];
     for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - .5) * 2.2 * a; pos[i * 3 + 1] = Math.random() * 2.2 - 1.1; const c = new T.Color(light ? ['#ffffff', '#ffb52e', '#ff7fc4'][i % 3] : ['#ffffff', '#ffe27a', '#9fe8ff'][i % 3]); col.push(c.r, c.g, c.b); }
     drops = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(pos, 3)).setAttribute('color', new T.BufferAttribute(new Float32Array(col), 3)),
@@ -594,7 +594,7 @@ function livingSky(v, waveY, plain) {
     });
     comets.forEach((c, i) => {
       // One comet every few seconds, each time from another place.
-      const span = 7 + i * 2.3, at = t + i * 3.1, u = at % span / 1.9, seed = Math.sin(Math.floor(at / span) * 12.9 + i * 78.2) * 43758.5, x = seed - Math.floor(seed);
+      const span = plain ? 13 + i * 6 : 7 + i * 2.3, at = t + i * 3.1, u = at % span / 1.9, seed = Math.sin(Math.floor(at / span) * 12.9 + i * 78.2) * 43758.5, x = seed - Math.floor(seed);
       c.visible = !calm && u < 1;
       if (c.visible) { const go = u * 2.9; c.position.x = (x * 1.7 - .3) * a + .5 - go * Math.cos(.62); c.position.y = 1.15 - go * Math.sin(.62); }
     });

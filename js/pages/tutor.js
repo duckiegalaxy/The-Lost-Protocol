@@ -1314,6 +1314,7 @@
   // inline code) so model output can never inject raw HTML.
   function formatInlineMarkdown(text) {
     return esc(text)
+      .replace(/(`[^`]*`)|&lt;br ?\/?&gt;/g, function (m, code) { return code || '<br>'; })
       .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
       .replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, '$1<em>$2</em>')
       .replace(/`([^`]+)`/g, '<code>$1</code>');

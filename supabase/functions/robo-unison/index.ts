@@ -83,6 +83,8 @@ function parseQuizContent(content: string): QuizPayload | null {
 
 // Obvious non-programming subjects are redirected before any AI call is spent.
 const OFF_TOPIC = /\b(celebrity|politics|president|football|soccer|recipe|cooking|weather|horoscope|dating|love life|space travel|astronomy|movie|music|song|lyrics|medicine|doctor|health advice)\b/i;
+// "A music player in Java" or "a football score array" is still a programming question.
+const ABOUT_CODE = /\b(program|programming|code|coding|app|website|web page|python|java|javascript|html|css|sql|database|api|array|list|loop|function|variable|class|object|algorithm|debug|bug|string|json|software)s?\b|c\+\+|[{};]/i;
 // Per-caller timestamps of recent requests. Lives only in this isolate, which is
 // enough to stop runaway loops and scripted abuse of the Groq quota.
 const RATE = new Map<string, number[]>();
@@ -131,7 +133,7 @@ Deno.serve(async (req) => {
 
   const message = clean(body.message, 1800);
   if (!message) return json({ error: "Enter a programming question." }, 400);
-  if (OFF_TOPIC.test(message)) {
+  if (OFF_TOPIC.test(message) && !ABOUT_CODE.test(message)) {
     return json({
       reply: "I’m RoboUnison, and I can only help with programming, algorithms, data structures, web development, databases, and computer science. Try asking me about variables, loops, functions, binary, Big O, debugging, or APIs.",
       mode: "redirect",

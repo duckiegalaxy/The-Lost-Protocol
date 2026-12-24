@@ -1259,7 +1259,7 @@
           error.code = 'ROBO_UNISON_NOT_CONFIGURED';
           throw error;
         }
-        throw new Error(detail || r.error.message || 'Request failed');
+        throw Object.assign(new Error(detail || r.error.message || 'Request failed'), { status: status || 0 });
       }
       if (r.data && r.data.error) throw new Error(r.data.detail || r.data.error);
       return r.data;
@@ -1268,7 +1268,21 @@
     // Send a programming question to the RoboUnison secure server function.
     // The Groq API key is stored as an Edge Function secret, never in browser code.
     async askRoboUnison(body) {
-      return await this._invoke('robo-unison', body);
+      // The server gives up after 20 seconds, so a longer wait means the connection is lost.
+      const once = () => {
+        let timer;
+        return Promise.race([
+          this._invoke('robo-unison', body),
+          new Promise((_, no) => { timer = setTimeout(() => no(new Error('RoboUnison took too long to answer.')), 25000); })
+        ]).finally(() => clearTimeout(timer));
+      };
+      try { return await once(); }
+      catch (e) {
+        // One more try after a dropped connection (0) or a server hiccup (5xx).
+        if (!(e.status === 0 || e.status >= 500) || /empty answer/i.test(e.message)) throw e;
+        await new Promise(r => setTimeout(r, 800));
+        return await once();
+      }
     }
 
     // Invoke the learner admin Edge Function to create a managed learner.
