@@ -190,7 +190,7 @@
 .acct label.l {
   display: block;
   margin: 16px 0 6px;
-  font: 700 11.5px var(--sans);
+  font: 700 13px var(--sans);
   letter-spacing: .09em;
   text-transform: uppercase;
   color: var(--mut);
@@ -492,7 +492,7 @@
 }
 
 .idbox span {
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: .08em;
   text-transform: uppercase;
   color: var(--mut);
@@ -627,7 +627,7 @@
 .pwhint {
   margin: 0 0 14px;
   min-height: 1.2em;
-  font: 500 12.5px/1.45 var(--sans, system-ui, sans-serif);
+  font: 500 13px/1.45 var(--sans, system-ui, sans-serif);
   color: color-mix(in srgb, var(--fg, #f3efe8) 62%, transparent);
 }
 
@@ -790,7 +790,7 @@
 .acct label.l {
   display: block;
   margin: 16px 0 6px;
-  font: 700 11.5px var(--sans);
+  font: 700 13px var(--sans);
   letter-spacing: .09em;
   text-transform: uppercase;
   color: var(--mut);
@@ -1065,7 +1065,7 @@
 }
 
 .idbox span {
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: .08em;
   text-transform: uppercase;
   color: var(--mut);
@@ -1202,7 +1202,7 @@
 .pwhint {
   margin: 0 0 14px;
   min-height: 1.2em;
-  font: 500 12.5px/1.45 var(--sans, system-ui, sans-serif);
+  font: 500 13px/1.45 var(--sans, system-ui, sans-serif);
   color: color-mix(in srgb, var(--fg, #f3efe8) 62%, transparent);
 }
 

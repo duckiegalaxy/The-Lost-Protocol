@@ -1,0 +1,276 @@
+/*
+ * Stylesheet: Toy World
+ * The last layer on every page. The game teaches with code blocks, so the whole
+ * site is built like them: solid colours, thick bottoms, round letters. A body's
+ * data-zone (js/tlp-dock.js) picks the sky, the hills and the main colour.
+ */
+
+/* ---- Places ---- */
+body { --sky1: #171a55; --sky2: #3f3a9e; --hill: #2f9e6e; --zone: #ffc93c; }
+body[data-zone="campaign"] { --sky1: #0d2f5c; --sky2: #14625f; --hill: #3fae4c; --zone: #7be36b; }
+body[data-zone="arcade"] { --sky1: #2a0f5c; --sky2: #7a2380; --hill: #7b3fd6; --zone: #ff9df0; }
+body[data-zone="multi"] { --sky1: #2a1a63; --sky2: #933a3a; --hill: #c0504a; --zone: #ffb066; }
+body[data-zone="learn"] { --sky1: #0c2f63; --sky2: #125f86; --hill: #2389b5; --zone: #7fe3ff; }
+body:is([data-zone="profile"], [data-zone="collections"], [data-zone="rewards"]) { --sky1: #1d1f66; --sky2: #6a3390; --hill: #d08a24; --zone: #ffd35c; }
+[data-theme="light"] body { --sky1: #8fd3ff; --sky2: #e6f6ff; --hill: #58c878; --zone: #a63a00; }
+[data-theme="light"] body[data-zone="campaign"] { --sky1: #8fdcf0; --sky2: #e9fbe6; --hill: #6bcf5b; --zone: #1c6b22; }
+[data-theme="light"] body[data-zone="arcade"] { --sky1: #cdb4ff; --sky2: #ffe8fb; --hill: #a884f2; --zone: #7a1f9e; }
+[data-theme="light"] body[data-zone="multi"] { --sky1: #ffc79a; --sky2: #fff1de; --hill: #f2936b; --zone: #a13208; }
+[data-theme="light"] body[data-zone="learn"] { --sky1: #8fdcff; --sky2: #e4f9ff; --hill: #4fb9dd; --zone: #0a5a86; }
+[data-theme="light"] body:is([data-zone="profile"], [data-zone="collections"], [data-zone="rewards"]) { --sky1: #ffd98a; --sky2: #fff6dd; --hill: #f0b73f; --zone: #8a4b00; }
+
+body:not(.page-archives):not(.page-history):not(.goblet-page) {
+  --surface-0: var(--bg); --surface-1: var(--panel); --surface-2: var(--panel); --surface-3: var(--panel-3); --surface-line: var(--line);
+  --edge2: color-mix(in srgb, var(--panel) 55%, #060729);
+  background: linear-gradient(var(--sky1), var(--sky2)) fixed; font-family: var(--sans); font-weight: 600;
+}
+[data-theme="light"] body:not(.page-archives):not(.page-history):not(.goblet-page) { --edge2: #b3bfee; }
+body:not(.page-archives):not(.page-history)::before, body:not(.page-archives):not(.page-history)::after,
+body:not(.page-archives):not(.page-history) :is(.aurora, #rain, #scan, #ambOrbs, #bgGrid) { display: none !important; }
+:is(h1, h2, h3, .logo, .btn, button, .hub-tab) { letter-spacing: 0 !important; }
+body:not(.page-archives):not(.page-history) :is(h1, h2, h3) { font-family: var(--serif); font-weight: 800; line-height: 1.12; text-wrap: balance; }
+:is(.hf-kicker, .mode-kicker, .kick, .lab, .label, .rw-kick, .pf-kicker, .cp-kicker) { letter-spacing: .01em !important; text-transform: none !important; }
+.hand { font-weight: 700; text-transform: none !important; letter-spacing: 0 !important; }
+.tlp-ar-on :is(.ar-line, .ar-btn) { font-family: 'Baloo Bhaijaan 2', Tahoma, Arial, sans-serif; }
+
+/* ---- Keys ----
+ * Yellow always means "go". Everything else is a blue key. */
+body:not(.page-archives):not(.page-history) :is(button, .btn) { --key: #4a55d6; font-family: 'Baloo Bhaijaan 2', var(--sans) !important; }
+body:not(.page-archives):not(.page-history) :is(.primary, .btn.primary, .btn.big, .tlpm-btn.pri, #enterFacility, #quickPlay, #contBtn, #ch-submit, .tc-go) { --key: #ffc21f; --edge: #b26a00; color: #2b1458 !important; text-shadow: none !important; }
+#run#run { --key: #1fae5c; --edge: #0b5c30; }
+:is(button, .btn):disabled { filter: none; }
+
+/* ---- Cards ---- */
+body:not(.page-archives):not(.page-history):not(.goblet-page) :is(.card, .card2, .psum, .playcard, .todaycard, .pvcard, .profile-card, .mastery-map, .skill-tree, .trophy-room, .fr-hero, .lbhero, .hero-cinematic, .guard, .statusstrip, .sk-node, .cl-card, .rw-card, .mm-node, .stat) {
+  border: 3px solid var(--line) !important; border-radius: 26px; background: var(--panel) !important; box-shadow: 0 8px 0 var(--edge2) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+body:not(.goblet-page) :is(.multi-hub, .mode-hall, .mini-hall, .collection-hub, .rewards-hub) { background: none !important; border: 0 !important; box-shadow: none !important; }
+header nav, .top.top { background: var(--panel) !important; border: 0 !important; border-bottom: 5px solid var(--edge2) !important; box-shadow: none !important; backdrop-filter: none !important; }
+:is(header nav, .top) .logo { font-family: var(--serif) !important; font-style: normal !important; color: var(--fg) !important; background: none !important; -webkit-text-fill-color: currentColor !important; }
+
+/* ---- Dock ---- */
+#dock {
+  position: fixed; z-index: 60; top: auto; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); translate: -50% 0; display: flex; gap: 6px; padding: 8px;
+  border: 3px solid var(--line); border-radius: 28px; background: var(--panel); box-shadow: 0 7px 0 var(--edge2, #14174a), 0 18px 40px rgba(4, 5, 40, .35);
+  --line: #4c55ae; --panel: #2a3080; --edge2: #14174a; color: #fff;
+}
+[data-theme="light"] #dock { --line: #a9b6e8; --panel: #fff; --edge2: #b3bfee; color: #221a52; }
+#dock a { display: grid; justify-items: center; align-content: center; gap: 1px; min-width: 88px; min-height: 58px; padding: 5px 8px; border-radius: 20px; color: inherit; font: 700 14px/1.15 'Baloo Bhaijaan 2', system-ui, sans-serif; text-decoration: none; text-align: center; transition: translate .2s cubic-bezier(.3, 1.8, .5, 1), background .15s; }
+#dock svg { width: 32px; height: 32px; fill: var(--c); transition: scale .25s cubic-bezier(.3, 1.8, .5, 1); }
+#dock svg .c { fill: #fff; }
+#dock [data-id="home"] { --c: #ffc21f; } #dock [data-id="campaign"] { --c: #3fd06a; } #dock [data-id="arcade"] { --c: #b784ff; }
+#dock [data-id="multi"] { --c: #ff8b4a; } #dock [data-id="learn"] { --c: #45c4ff; } #dock [data-id="profile"] { --c: #ff7fbd; }
+#dock a:hover { translate: 0 -4px; } #dock a:hover svg { scale: 1.15; } #dock a:active { translate: 0 2px; }
+#dock a:focus-visible { outline: 3px solid #ffc21f; outline-offset: 2px; }
+#dock a[aria-current] { background: var(--c); color: #1d1048; box-shadow: inset 0 -5px 0 rgba(20, 10, 70, .25); }
+#dock a[aria-current] svg { fill: #1d1048; scale: 1.08; } #dock a[aria-current] svg .c { fill: var(--c); }
+#dock .ar { display: none; font-size: 13px; } .tlp-ar-on #dock .ar { display: block; }
+body.has-dock { padding-bottom: 118px; }
+body:has(#game:not([hidden]), #cine, #intro, #liveOv, #sc-body) #dock { display: none; }
+body:has(#game:not([hidden])) { padding-bottom: 0; }
+body.has-dock :is(#gdBtn) { bottom: max(26px, calc(env(safe-area-inset-bottom) + 14px)); }
+body.has-dock #b3 { bottom: 104px; }
+@media (max-width: 1040px) { body.has-dock #gdBtn { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 92px); } }
+@media (max-width: 640px) {
+  #dock { left: 6px; right: 6px; bottom: max(6px, env(safe-area-inset-bottom)); translate: none; gap: 1px; padding: 5px; border-radius: 22px; }
+  #dock a { flex: 1; min-width: 0; min-height: 54px; padding: 4px 1px; border-radius: 16px; font-size: 12.5px; } #dock svg { width: 27px; height: 27px; } #dock .ar { font-size: 11.5px; }
+  body.has-dock #gdBtn { min-height: 48px; width: 48px; padding: 0; justify-content: center; } body.has-dock #gdBtn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* The dock replaces the tabs; "My stuff" keeps its three shelves. */
+.hub-tabs { display: none !important; }
+body:is([data-zone="profile"], [data-zone="collections"], [data-zone="rewards"]) .hub-tabs { display: flex !important; justify-content: center; gap: 10px; }
+.hub-tabs :is(#tabHome, #tabCampaign, #tabArcade, #tabMulti), .hub-tab-glow { display: none !important; }
+.hub-tab.hub-tab.hub-tab { --key: #4a55d6; } .hub-tab.on.on.on { --key: #ffc21f; --edge: #b26a00; color: #2b1458 !important; text-shadow: none !important; }
+
+/* ---- Base ---- */
+.hero-next { font-size: 18px; } .hero-next b { color: var(--a); }
+#enterFacility#enterFacility { min-height: 72px; padding: 10px 44px !important; font-size: 32px !important; border-radius: 24px !important; }
+.hero-cinematic.hero-cinematic { background: linear-gradient(100deg, var(--sky1), var(--panel) 60%) !important; }
+.hero-alert, .hero-copy > .hand { display: none !important; }
+.home-features { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 18px !important; margin: 26px 0 !important; }
+@media (max-width: 1180px) { .home-features { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)) !important; } }
+.home-feat.home-feat { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 18px !important; border: 0 !important; border-radius: 26px; background: var(--c) !important; box-shadow: 0 8px 0 color-mix(in srgb, var(--c) 55%, #0a0a2e) !important; color: #fff; transition: translate .2s cubic-bezier(.3, 1.8, .5, 1); }
+.home-feat:hover { translate: 0 -6px; }
+.home-feat :is(h2, p) { margin: 0 !important; color: #fff !important; } .home-feat h2 { font-size: 23px !important; } .home-feat p { font-size: 15px !important; }
+.home-feat .btn { margin-top: auto; --key: #fff !important; --edge: rgba(10, 8, 50, .45); background: #fff !important; color: #221a52 !important; text-shadow: none !important; min-width: 0; padding: 10px 16px !important; font-size: 16px !important; text-decoration: none; }
+.hf-ico { font-size: 40px; line-height: 1.1; } .hf-meter { width: 100%; height: 12px !important; border-radius: 6px; background: rgba(0, 0, 0, .3) !important; } .hf-row { display: flex; gap: 8px; margin-top: auto; }
+
+/* ---- Mission trail ---- */
+#pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; margin-top: 26px; }
+.guard.guard { display: none; }
+.cont { justify-content: center; }
+.hs-nav.hs-nav { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 6px 0 16px; }
+.hs-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.hs-dots.hs-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.hs-dots button { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 18px 4px 6px !important; }
+.hs-dots button i { display: grid; place-items: center; width: 34px !important; height: 34px !important; margin: 0; border-radius: 50%; background: rgba(0, 0, 0, .25) !important; font: 800 18px 'Baloo Bhaijaan 2', sans-serif; box-shadow: none !important; }
+.hs-dots button.on.on { --key: #ffc21f; --edge: #b26a00; color: #2b1458 !important; text-shadow: none !important; }
+#chs .sec { margin-top: 0; } #chs .sec h2 { font-size: clamp(28px, 4vw, 40px); text-align: center; } #chs .sec .sd { text-align: center; font-size: 17px; color: var(--fg); }
+#chs .sec h2 .hand { color: var(--zone); }
+#chs .chs { display: flex; flex-direction: column; gap: 34px; width: min(1060px, 100%); margin: 22px auto 30px; padding: 0 4px 12px; box-sizing: border-box; }
+#chs .ch.ch { --c: #1f8a48; position: relative; display: grid; grid-template-columns: minmax(200px, 270px) minmax(0, 1fr); gap: 16px 28px; align-items: center; padding: 22px 26px !important; border: 0 !important; border-radius: 30px; background: var(--c) !important; box-shadow: 0 10px 0 color-mix(in srgb, var(--c) 55%, #07072a) !important; color: #fff; overflow: visible; animation: none !important; transform: none !important; opacity: 1 !important; filter: none !important; }
+#chs .ch:nth-child(5n+2) { --c: #1a6fc9; } #chs .ch:nth-child(5n+3) { --c: #7a42dc; } #chs .ch:nth-child(5n+4) { --c: #bb3a86; } #chs .ch:nth-child(5n) { --c: #b4510f; }
+#chs .ch.bossc { --c: #a81e33; }
+#chs .ch::before { display: none !important; }
+/* Stepping stones between two lands. */
+#chs .ch:not(:last-child)::after { content: '' !important; position: absolute; inset: auto auto -30px 50%; width: 12px; height: 26px; margin: 0; background: radial-gradient(circle, #ffe08a 0 5px, transparent 6px) 0 0 / 12px 13px !important; opacity: 1; border: 0; z-index: 1; }
+#chs .ch :is(h3, p, .hand) { margin: 0; color: #fff !important; } #chs .ch h3 { font-size: 28px; } #chs .ch h3::after { display: none; } #chs .ch p { font-size: 15.5px; line-height: 1.4; } #chs .ch .hand { font-size: 15px; }
+#chs .lvls { display: flex; flex-wrap: wrap; gap: 14px 8px; }
+#chs .lb.lb.lb { display: grid; justify-items: center; align-content: start; gap: 3px; width: 104px; min-height: 0; margin: 0; padding: 0 !important; border: 0 !important; border-radius: 16px !important; background: none !important; box-shadow: none !important; color: #fff !important; font-size: 14px !important; line-height: 1.15; text-align: center; white-space: normal; opacity: 1; filter: none; transform: none !important; }
+#chs .lb .lb-n { display: grid; place-items: center; width: 62px; height: 58px; border-radius: 50%; background: #fff; color: #221a52; font: 800 26px/1 'Baloo Bhaijaan 2', sans-serif; box-shadow: 0 7px 0 rgba(8, 6, 48, .42); }
+#chs .lb small { margin: 0; color: #fff !important; font-size: 13px !important; font-weight: 700; }
+#chs .lb.got .lb-n { background: #ffc21f; } #chs .lb.got small { color: #ffe27a !important; font-size: 17px !important; letter-spacing: 1px; }
+#chs .lb.now .lb-n { background: #3df08b; outline: 5px solid rgba(255, 255, 255, .55); animation: plHop 1.4s ease-in-out infinite; }
+#chs .lb:disabled { cursor: default; } #chs .lb:disabled .lb-n { background: rgba(8, 6, 48, .38); color: #fff; box-shadow: none; } #chs .lb:disabled small { display: none; }
+#chs .lb:focus-visible { outline: 4px solid #ffe27a !important; outline-offset: 4px; }
+@keyframes plHop { 50% { translate: 0 -7px; } }
+/* A locked land folds up until the path reaches it. */
+#chs .ch.lock { padding: 14px 26px !important; background: color-mix(in srgb, var(--c) 45%, #1a1c4e) !important; grid-template-columns: minmax(0, 1fr); } #chs .ch.lock .lvls, #chs .ch.lock p { display: none; }
+#chs .ch.lock h3 { font-size: 22px; } #chs .ch.lock h3::before { content: '🔒 '; font-size: 18px; }
+@media (max-width: 700px) { #chs .ch.ch { grid-template-columns: minmax(0, 1fr); padding: 18px 14px !important; } #chs .lvls { justify-content: center; } #chs .lb.lb.lb { width: 96px; } .hs-dots button span { display: none; } .hs-dots button { padding: 4px 6px !important; } }
+
+/* ---- Page change: the next page pops up from below ---- */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) { animation: plOut .18s ease-in both; } ::view-transition-new(root) { animation: plIn .34s cubic-bezier(.2, 1.2, .4, 1) both; }
+  @keyframes plOut { to { opacity: 0; scale: .97; } } @keyframes plIn { from { opacity: 0; translate: 0 40px; } }
+}
+@media (prefers-reduced-motion: reduce) { #chs .lb.now .lb-n { animation: none; } #dock a, #dock svg, .home-feat { transition: none; } }
+
+/* ---- Arcade and Compete: every game is its own solid toy box ---- */
+:is(.mode-card, .mini-card, .multi-card).mode-card.mode-card, body .mini-card.mini-card, body .multi-card.multi-card {
+  --mut: #fff; padding: 20px !important; border: 0 !important; border-radius: 26px !important; background: var(--c, #4a55d6) !important; color: #fff !important; box-shadow: 0 9px 0 color-mix(in srgb, var(--c, #4a55d6) 55%, #07072a) !important; text-shadow: none !important;
+}
+.mode-grid > :nth-child(6n+1), .mini-grid > :nth-child(6n+2), .multi-grid > :nth-child(6n+1) { --c: #c2440e; }
+.mode-grid > :nth-child(6n+2), .mini-grid > :nth-child(6n+3), .multi-grid > :nth-child(6n+3) { --c: #0f6fc4; }
+.mode-grid > :nth-child(6n+3), .mini-grid > :nth-child(6n+4), .multi-grid > :nth-child(6n+5) { --c: #8a5a00; }
+.mode-grid > :nth-child(6n+4), .mini-grid > :nth-child(6n+5), .multi-grid > :nth-child(6n+2) { --c: #7a3fe0; }
+.mode-grid > :nth-child(6n+5), .mini-grid > :nth-child(6n), .multi-grid > :nth-child(6n+4) { --c: #1f8a48; }
+.mode-grid > :nth-child(6n), .mini-grid > :nth-child(6n+1), .multi-grid > :nth-child(6n) { --c: #c02a78; }
+.mode-card.mode-card :is(b, small, .mode-kicker, .mode-icon, .mode-commands *), .mini-card.mini-card :is(b, small, span), .multi-card.multi-card :is(b, small, .mc-go) { color: #fff !important; text-shadow: none !important; }
+:is(.mode-card, .mini-card, .multi-card) b { font: 800 24px/1.1 var(--serif) !important; } :is(.mode-card, .mini-card, .multi-card) small { font-size: 15px !important; line-height: 1.4 !important; font-weight: 600 !important; }
+:is(.mode-icon, .mini-ico, .mc-ico) { display: grid !important; place-items: center; width: 56px !important; height: 56px !important; border: 0 !important; border-radius: 18px !important; background: rgba(255, 255, 255, .22) !important; font-size: 32px !important; box-shadow: none !important; }
+.mode-card .mode-commands *, .mode-card .mode-commands { background: rgba(10, 6, 50, .28); border: 0 !important; } .mode-card .mode-commands { background: none; }
+.mode-card::before, .mode-card::after, .arcade-marquee, .mode-reset { display: none !important; }
+.mode-grid { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)) !important; gap: 24px 18px !important; } .mode-grid > * { grid-column: auto !important; grid-row: auto !important; min-height: 0 !important; }
+.mini-grid { gap: 24px 18px !important; } .multi-grid { gap: 24px 18px !important; }
+.multi-card.mc-goblet { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 20px; } .mc-goblet .mc-ico { grid-row: span 2; width: 84px !important; height: 84px !important; font-size: 50px !important; } .mc-goblet b { font-size: 34px !important; } .mc-goblet small { grid-column: 2; }
+.mc-go { width: fit-content; margin-top: 8px; padding: 8px 16px; border-radius: 14px; background: rgba(10, 6, 50, .28); font: 700 16px 'Baloo Bhaijaan 2', sans-serif !important; letter-spacing: 0 !important; text-transform: none !important; }
+.mc-goblet .mc-go { grid-area: 1 / 3 / span 2; background: #ffc21f; color: #2b1458 !important; font-size: 20px !important; }
+@media (max-width: 760px) { .multi-grid { grid-template-columns: minmax(0, 1fr) !important; } .multi-card.mc-goblet { grid-template-columns: auto 1fr; } .mc-goblet .mc-go { grid-area: auto; grid-column: 1 / -1; } .mc-goblet .mc-ico { grid-row: auto; } .mc-goblet small { grid-column: 1 / -1; } }
+:is(.mode-hall, .mini-hall, .multi-hub).mode-hall, .mini-hall.mini-hall, .multi-hub.multi-hub { padding-inline: 0 !important; } :is(.mode-hall-head, .mini-head, .multi-head) { justify-content: center !important; text-align: center; } :is(.mode-hall-head, .mini-head, .multi-head) .hand { display: none; } :is(.mode-hall-head, .mini-head, .multi-head) h2 { font-size: clamp(32px, 5vw, 48px) !important; } :is(.mode-hall-head, .mini-head, .multi-head) p { font-size: 17px !important; color: var(--fg) !important; }
+
+/* Boxes inside boxes stay quiet: one frame is enough. */
+body:not(.goblet-page) :is(.pf-stats, .mastery-map, .skill-tree, .collection-hub, .trophy-room, .rewards-hub) :is(.stat, .mm-node, .sk-node, .cl-card, .rw-card, [class*="pf-st"]) { border: 0 !important; border-radius: 18px !important; background: var(--panel-3) !important; box-shadow: none !important; }
+
+/* ---- Tutor: the chat ends above the dock ---- */
+.page-tutor.has-dock { padding-bottom: 0; } .page-tutor.has-dock > .wrap { height: calc(100dvh - 98px); }
+.page-tutor .tutor-head .btn, .page-tutor .tq-btn { min-height: 44px; }
+@media (max-width: 760px) {
+  .page-tutor.has-dock > .wrap { height: calc(100dvh - 82px); gap: 8px; padding: 6px 8px 8px; }
+  .page-tutor .tutor-profile, .page-tutor .tutor-side .lab, .page-tutor .tutor-status, .page-tutor .tq-btn .ar-btn, .page-tutor.has-dock :is(#gdBtn, #b3), body.page-tutor.has-dock > :is(#gdBtn, #b3) { display: none !important; }
+  .page-tutor .tutor-side { padding: 8px 10px !important; } .page-tutor .top { min-height: 56px; padding: 4px 10px; }
+}
+
+/* ---- Level test answers ---- */
+#plBox .pick { min-height: 76px; } #plBox .pick b { font-size: 20px; }
+
+.hub-tab, .navmenu-btn, header .navlink { text-transform: none !important; font-size: 16px !important; }
+
+/* ---- Front door: robot, title, one yellow button ---- */
+.page-home #home .home-top { display: block; padding: 18px 0 0; }
+.page-home #home .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; gap: 10px 40px; min-height: min(620px, calc(100vh - 230px)); }
+.page-home .b3-home { height: clamp(300px, 56vh, 480px); margin: 0; }
+.hero-txt:only-child { grid-column: 1 / -1; text-align: center; justify-self: center; }
+.page-home #home .hero h1 { margin: 0 0 14px; font-size: clamp(52px, 7.6vw, 104px); line-height: .98; text-shadow: 0 6px 0 rgba(10, 8, 60, .35); }
+#home .hero h1 em, .hero-cinematic h1 em { font-style: normal !important; background: none !important; color: var(--a) !important; -webkit-text-fill-color: currentColor; }
+[data-theme="light"] .page-home #home .hero h1 { text-shadow: 0 5px 0 #fff; }
+.page-home #home .hero p.lead { max-width: 34ch; margin: 0 0 24px; color: var(--fg); font-size: clamp(18px, 1.8vw, 23px); line-height: 1.4; }
+.hero-txt:only-child p.lead { margin-inline: auto !important; }
+.go-row { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
+.page-home #home .btn.tc-go { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 14px; width: auto; min-width: 230px; min-height: 84px; margin: 0; padding: 10px 40px !important; border-radius: 28px; font-size: 38px !important; text-decoration: none; }
+.page-home #home .btn.tc-go i { font-style: normal; font-size: .7em; transform: none; }
+.page-home #home .go-2 { min-height: 62px; padding: 10px 26px !important; border-radius: 22px; font-size: 20px !important; text-decoration: none; }
+.page-home .home-who { margin: 20px 0 0; font-size: 15px; }
+.home-day { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px; align-items: stretch; margin-top: 26px; }
+.home-day > * { margin: 0 !important; min-width: 0; } .home-day > :empty { display: none; }
+.home-day :is(.wotd-card, .lf-card, .life) { height: 100%; box-sizing: border-box; }
+.home-h { margin: 64px 0 22px; font-size: clamp(30px, 4vw, 44px); text-align: center; }
+.page-home #home .pvrow { gap: 22px; }
+.page-home #home .pvcard.pvcard { padding: 20px; border: 0 !important; background: var(--c) !important; box-shadow: 0 9px 0 color-mix(in srgb, var(--c) 55%, #07072a) !important; color: #fff; }
+.page-home .pvcard :is(b, p) { color: #fff !important; } .page-home .pvcard > b { font: 800 26px/1.1 var(--serif); } .page-home .pvcard p { font-size: 16.5px; }
+.page-home #home .pvart { display: flex; min-height: 150px; border: 0; border-radius: 20px; background: rgba(8, 6, 48, .32); box-shadow: none; }
+.page-home #home .pvart:not(.pvb-blocks) { flex-direction: row; align-items: center; justify-content: center; gap: 18px; }
+.pv-em { font-size: 76px; line-height: 1; } .pv-run { display: grid; place-items: center; width: 70px; height: 70px; border-radius: 50%; background: #ffc21f; color: #2b1458; font-size: 30px; box-shadow: 0 6px 0 #b26a00; }
+.page-home #home .pvb-blk { padding: 9px 16px; border: 0; border-radius: 12px; background: #c2440e; color: #fff; font: 700 16px var(--serif); box-shadow: 0 4px 0 #6d2405; } .page-home #home .pvb-blk.b { background: #4a55d6; box-shadow: 0 4px 0 #262d85; } .page-home #home .pvb-blk.c { background: #1f8a48; box-shadow: 0 4px 0 #0f4c27; }
+.page-home #home .guards-stage { margin: 64px 0 0; padding: 30px 20px; border: 0; border-radius: 30px; background: #1b1450; box-shadow: 0 9px 0 #0c0830; }
+.page-home #home .guards { justify-content: center; } .page-home .gnode span { color: #fff; font: 700 17px var(--serif); text-transform: none; letter-spacing: 0; }
+.page-home #home .guards-stage p { margin: 18px auto 0; max-width: 60ch; color: #fff; font-size: 18px; text-align: center; } .page-home #home .guards-stage p.tally { margin-top: 8px; font-size: 15px; color: #d6d3f5; } .page-home .tally:empty { display: none; }
+.page-home #home .chipsrow { justify-content: center; } .page-home #home .cchip { padding: 9px 18px; border: 0; background: var(--panel); color: var(--fg); font: 700 16px var(--serif); box-shadow: 0 4px 0 var(--edge2); }
+.page-home #home .cchip:nth-child(4n+1) { background: #7a3fe0; color: #fff; box-shadow: 0 4px 0 #3d1c78; } .page-home #home .cchip:nth-child(4n+2) { background: #0f6fc4; color: #fff; box-shadow: 0 4px 0 #073b6b; } .page-home #home .cchip:nth-child(4n+3) { background: #1f8a48; color: #fff; box-shadow: 0 4px 0 #0f4c27; } .page-home #home .cchip:nth-child(4n) { background: #c02a78; color: #fff; box-shadow: 0 4px 0 #68123e; }
+@media (max-width: 760px) {
+  .page-home #home .hero { grid-template-columns: minmax(0, 1fr); gap: 4px; min-height: 0; text-align: center; } .page-home .b3-home { height: 220px; } .go-row { justify-content: center; }
+  .page-home #home .hero h1 { font-size: clamp(44px, 14vw, 64px); } .page-home #home .hero p.lead { margin: 0 auto 16px; } .page-home #home .btn.tc-go { min-height: 72px; font-size: 32px !important; }
+}
+
+/* ---- Base, below the tiles: today's little jobs ---- */
+#homeView:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; } #homeView > * { grid-column: 1 / -1; margin: 0 !important; min-width: 0; } #homeView > :is(#tlp-memory, #tlp-challenge) { grid-column: auto; } #homeView > :empty, #homeView > :is(#econBar, #statusStrip) { display: none !important; }
+#homeView :is(.tstreak, .daily, .mem-card, .ch-card) { height: 100%; box-sizing: border-box; margin: 0; padding: 20px !important; border: 0 !important; border-radius: 26px !important; background: var(--panel) !important; box-shadow: 0 8px 0 var(--edge2) !important; }
+#homeView .dashrow { grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr); gap: 20px; align-items: stretch; }
+#homeView :is(.dhead b, .tscopy b, .mem-label, .ch-label) { color: var(--fg); font: 800 22px/1.2 var(--serif) !important; letter-spacing: 0; text-transform: none; }
+#homeView :is(.mem-q, .ch-desc) { font-size: 18px; line-height: 1.4; } #homeView .ch-title { font: 700 18px var(--serif); font-style: normal; color: var(--a); }
+#homeView .dmi { border: 0; border-radius: 16px; background: var(--panel-3); } #homeView .dmt b { font-size: 17px; } #homeView .dbar { height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--fg) 16%, transparent); } #homeView .dbar i { background: #3fd06a; }
+#homeView .mem-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } #homeView .mem-opt { min-height: 60px; font-size: 16px !important; white-space: normal; } #homeView .ch-hint-btn { width: auto; min-height: 44px; margin-top: 10px; padding: 8px 18px !important; font-size: 15px !important; }
+@media (max-width: 760px) { #homeView:not([hidden]), #homeView .dashrow { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- Hub hero on a phone: PLAY stays on the first screen ---- */
+@media (max-width: 760px) {
+  .hero-cinematic .hero-stage { min-height: 0 !important; height: 170px !important; } .hero-cinematic .hero-copy { padding: 0 14px 18px !important; } .hero-cinematic h1 { font-size: 34px !important; margin: 0 !important; } .hero-cinematic .hero-copy > p { margin: 4px 0 !important; } .hero-cinematic .hero-rank { display: none; }
+}
+#enterFacility.enter-facility { display: inline-flex !important; flex-flow: row wrap; align-items: center; justify-content: center; gap: 2px 12px; line-height: 1.1; } #enterFacility :is(.ar-btn, .ar-line) { font-size: 20px !important; color: inherit !important; }
+.btn.primary .ar-btn, #contBtn .ar-btn, .btn.big .ar-btn, .tc-go .ar-btn { color: #2b1458 !important; opacity: 1 !important; }
+html { background: var(--bg); }
+
+/* A secondary button in the front door stays blue, so only one thing says "go". */
+.page-home #home .btn.go-2 { --key: #4a55d6; --edge: #20277a; background: #4a55d6 !important; color: #fff !important; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .3), 0 6px 0 #20277a !important; } .go-2 .ar-btn { color: #fff !important; }
+.page-home .view { animation: none !important; }
+@media (max-width: 700px) { #b3 { width: 70px; height: 84px; } body.has-dock #b3 { bottom: 88px; } }
+
+/* No grey fog over the toys (missions keep theirs), no slanted letters. */
+body:not(:has(#game:not([hidden]))) #dim { display: none !important; }
+body:not(.page-archives):not(.page-history) :is(h1, h2, h3, .logo, .dhead b, .sec h2, .wotd-word) { font-style: normal !important; }
+body:not(.page-archives):not(.page-history):not(.goblet-page) :is(.btn.primary, .btn.big, .tlpm-btn.pri, #contBtn, #ch-submit, .tc-go):not(.ghost) { background: linear-gradient(#ffd257, #ffc21f 55%) !important; border-color: #ffe08a !important; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .6), 0 7px 0 #b26a00 !important; }
+.home-day { grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }
+.home-day > #home-wotd { grid-column: span 1; } .home-day :is(#homeLife, .wotd-card) { border: 3px solid var(--line) !important; border-radius: 26px; background: var(--panel) !important; box-shadow: 0 8px 0 var(--edge2) !important; } .home-day #homeLife { padding: 18px 20px; }
+.home-day :is(.lf-title, .tc-head > span, .wotd-label, .wotd-kicker) { color: var(--fg) !important; font: 800 20px/1.2 var(--serif) !important; letter-spacing: 0 !important; text-transform: none !important; } .home-day .lf-sub { text-transform: none; letter-spacing: 0; font-size: 14px; }
+/* Text that sits on the scenery gets a halo of the sky's own colour. */
+.page-home .hero :is(.lead, .home-who), #chs .sec .sd, #contName { text-shadow: 0 0 6px var(--sky1), 0 0 12px var(--sky1), 0 0 20px var(--sky1); }
+[data-theme="light"] :is(.page-home .hero :is(.lead, .home-who), #chs .sec .sd, #contName) { text-shadow: 0 0 6px #fff, 0 0 12px #fff, 0 0 20px #fff; }
+.pf-stats :is(small, span, .lab), .prof-stat span { text-transform: none !important; letter-spacing: 0 !important; }
+
+/* ---- Missions: a bright board and real snap-together blocks ---- */
+#dim { display: none !important; }
+#game .game-stage.game-stage { border: 3px solid var(--line) !important; border-radius: 26px !important; background: linear-gradient(#1b1f6e, #4a43b0 70%, #6a55c9) !important; box-shadow: 0 8px 0 var(--edge2) !important; }
+.game-stage .trk-ctl { color: #fff; } .game-stage .trk-ctl :is(span, small, b, .hand) { color: #fff !important; text-transform: none !important; letter-spacing: 0 !important; font: 700 16px var(--serif) !important; }
+[data-theme="light"] #game .game-stage.game-stage { background: linear-gradient(#5cb8f5, #a9e0ff 75%) !important; } [data-theme="light"] .game-stage .trk-ctl :is(span, small, b, .hand) { color: #12305c !important; }
+#game .blk.blk.blk { position: relative; min-height: 52px; margin: 0 0 9px; padding: 13px 14px 12px !important; border: 0 !important; border-radius: 14px !important; color: #170f45; font: 800 17px/1.25 'Baloo Bhaijaan 2', var(--sans) !important; letter-spacing: 0; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .55), inset 0 -5px 0 rgba(10, 6, 60, .22) !important; }
+#game .blk.blk.blk::before { content: '' !important; position: absolute; top: 0; left: 22px; width: 30px; height: 8px; margin: 0; padding: 0; border: 0; border-radius: 0 0 8px 8px; background: rgba(12, 8, 60, .42); box-shadow: none; transform: none; opacity: 1; }
+#game .blk.blk.blk::after { content: '' !important; position: absolute; z-index: 1; bottom: -7px; left: 23px; top: auto; right: auto; width: 28px; height: 8px; border: 0; border-radius: 0 0 8px 8px; background: inherit; filter: brightness(.82); transform: none; opacity: 1; pointer-events: none; }
+#game #area > .blk { margin-bottom: 1px; } #game .zone .zone > .blk { margin-bottom: 1px; }
+#game .blk:hover { filter: brightness(1.06); } #game .blk :is(select, input) { min-height: 38px; padding: 4px 10px; border: 0 !important; border-radius: 12px !important; background: #fff !important; color: #221a52 !important; font: 700 16px 'Nunito', var(--sans) !important; box-shadow: inset 0 -2px 0 rgba(10, 6, 60, .18) !important; }
+#game #pal { border: 0; } #game #pal .blk { margin-bottom: 14px; }
+#game .zone { border: 3px dashed var(--line) !important; border-radius: 20px !important; background: color-mix(in srgb, var(--bg) 45%, transparent); padding: 12px !important; } #game .zone .zone { border-width: 2px !important; border-color: rgba(12, 8, 60, .35) !important; background: rgba(12, 8, 60, .14) !important; }
+#run#run { min-width: 132px; min-height: 58px; border-radius: 20px !important; font-size: 23px !important; color: #fff !important; }
+#run#run:not(:disabled) { animation: plRun 2.6s ease-in-out infinite; } @keyframes plRun { 0%, 80%, 100% { translate: 0 0; } 88% { translate: 0 -5px; } 94% { translate: 0 0; } 97% { translate: 0 -2px; } }
+@media (prefers-reduced-motion: reduce) { #run#run:not(:disabled) { animation: none; } } html.reduce-fx #run#run { animation: none; }
+.home-feat :is(.ar-line, .ar-btn):not(.btn *) { color: #fff !important; }
+[data-theme="light"] #homeView .tspill { color: #3d3a6b !important; border-color: #8f95c9 !important; }
+.multi-card.multi-card.mc-goblet .mc-go.mc-go, .multi-card.multi-card.mc-goblet .mc-go .ar-line { color: #2b1458 !important; }
+[data-theme="light"] :is(.mm-pct, .sk-badge) { color: var(--fg) !important; }
+
+/* ---- Tutor: yellow Ask button, clean bubbles, robot beside the dock ---- */
+.page-tutor #tutorSend { background: linear-gradient(#ffd257, #ffc21f 55%) !important; border-color: #ffe08a !important; color: #2b1458 !important; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .6), 0 5px 0 #b26a00 !important; font-size: 18px !important; }
+body.page-tutor.has-dock #b3 { bottom: 0; right: 10px; width: 84px; height: 96px; }
+.page-tutor .tmsg .tmsg-body { border: 0 !important; border-radius: 22px; background: var(--panel-3) !important; box-shadow: 0 5px 0 var(--edge2) !important; }
+[data-theme="light"] :is(.rw-kick, .tr-group .tr-rar):not(.x):not(.y) { color: #5a2d91 !important; }
+.tr-rar, .rw-kick { text-transform: none !important; letter-spacing: 0 !important; font-size: 16px !important; }

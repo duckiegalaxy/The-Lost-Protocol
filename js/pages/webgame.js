@@ -364,9 +364,10 @@ function buddySay(text,mood){
   void face.offsetWidth;
   face.classList.add('talk');
 }
-function gamerPop(text){  const box=document.createElement('div');
+function gamerPop(text){  if(GAMER.combo<2)return; // the result card already says the mission is complete
+  const box=document.createElement('div');
   box.className='combo-callout';
-  box.innerHTML='<b>'+(GAMER.combo>=2?'COMBO x'+GAMER.combo:'MISSION CLEAR')+'</b><span>'+text+'</span>';
+  box.innerHTML='<b>COMBO x'+GAMER.combo+'</b><span>'+text+'</span>';
   document.body.appendChild(box);
   setTimeout(()=>box.classList.add('out'),1500);
   setTimeout(()=>box.remove(),1950);
@@ -2072,7 +2073,7 @@ function goalFx(){
 // Handle set light logic.
 function setLight(){try{const k=mainSecs().filter(s=>done(s.boss)).length;document.documentElement.style.setProperty('--dim',[.5,.42,.34,.26,.18,0][k])}catch(e){}}
 // Handle ch card logic.
-function chCard(ci){const c=CH[ci],open=isOpen(ci);return `<div class="card ch ${c.L[0].boss?'bossc ':''}${open?'':'lock'}"><span class="hand">${c.n}${open?'':' · locked'}</span><h3>${c.t}</h3><p>${c.d}</p><div class="lvls">${c.L.map((l,li)=>`<button class="lb" data-c="${ci}" data-l="${li}" ${open&&(window.__adminPreview||li===0||S.prog[key(ci,li-1)])?'':'disabled'}>${li+1}. ${l.t}<small>${'★'.repeat(S.prog[key(ci,li)]||0)||l.df}</small></button>`).join('')}</div></div>`}
+function chCard(ci){const c=CH[ci],open=isOpen(ci);const next=open?c.L.findIndex((l,li)=>!S.prog[key(ci,li)]):-1;return `<div class="card ch ${c.L[0].boss?'bossc ':''}${open?next<0?'full':'':'lock'}"><div class="ch-h"><span class="hand">${c.n}${open?'':' · locked'}</span><h3>${c.t}</h3><p>${c.d}</p></div><div class="lvls">${c.L.map((l,li)=>{const st=S.prog[key(ci,li)]||0;return `<button class="lb${st?' got':li===next?' now':''}" data-c="${ci}" data-l="${li}" ${open&&(window.__adminPreview||li===0||S.prog[key(ci,li-1)])?'':'disabled'}><i class="lb-n" aria-hidden="true">${li+1}</i><span>${l.t}</span><small>${'★'.repeat(st)||l.df}</small></button>`}).join('')}</div></div>`}
 
 
 // Handle render streak logic.
@@ -3333,7 +3334,7 @@ function renderContinue(){
 // Handle render pick logic.
 function renderPick(){const el=$('#pick');if(!el)return;
  const pc=PATHS_CFG[PATH]||{n:'',age:'',d:''};
- el.innerHTML=`<div class="lab">Your learning path</div><div class="psum"><b>${pc.n}</b><span>${pc.age} · ${pc.d}</span></div><div class="lab" style="margin-top:14px">Your difficulty</div><div class="psum"><b>${DIFFS[DIFF].n}</b><span>${DIFFS[DIFF].d}</span><button class="btn ghost sm" id="chDiff" type="button">Difficulty settings</button></div>`;
+ el.innerHTML=`<div class="psum"><b>${pc.n}</b><span>${pc.age} · ${pc.d}</span></div><div class="psum"><b>${DIFFS[DIFF].n}</b><span>${DIFFS[DIFF].d}</span><button class="btn ghost sm" id="chDiff" type="button">Difficulty settings</button></div>`;
  const b=$('#chDiff');if(b)b.onclick=openDiffSettings}
 const ladderOk=l=>{const dn=(l&&l.completed_diffs)||[],st=(l&&(l.start_diff))||DIFF;return d=>d===st||dn.includes(d)||(d==='int'&&dn.includes('beg'))||(d==='pro'&&dn.includes('int'))||dn.includes('pro')};
 // Handle open diff settings logic.
@@ -3661,13 +3662,13 @@ initGameSession();
  function build(){if(busy)return;const secs=[...chs.querySelectorAll(':scope>.sec')];if(secs.length<2||chs.querySelector('.hs-track'))return;busy=true;
   const track=document.createElement('div');track.className='hs-track';track.tabIndex=0;track.setAttribute('role','region');track.setAttribute('aria-label','Game sections. Use the arrow keys or swipe.');
   secs[0].before(track);secs.forEach(x=>track.appendChild(x));
-  const nav=document.createElement('div');nav.className='hs-nav';nav.innerHTML='<button type="button" class="hs-prev" aria-label="Previous section">←</button><span class="hs-lbl" aria-live="polite"></span><span class="hs-dots" aria-hidden="true">'+secs.map(()=>'<i></i>').join('')+'</span><button type="button" class="hs-next" aria-label="Next section">→</button>';
+  const nav=document.createElement('div');nav.className='hs-nav';nav.innerHTML='<button type="button" class="hs-prev" aria-label="Previous section">←</button><span class="hs-lbl" aria-live="polite"></span><span class="hs-dots">'+secs.map((s,k)=>'<button type="button"><i>'+(k+1)+'</i><span>'+s.querySelector('h2').lastChild.textContent.trim()+'</span></button>').join('')+'</span><button type="button" class="hs-next" aria-label="Next section">→</button>';
   track.before(nav);
-  const prev=nav.querySelector('.hs-prev'),next=nav.querySelector('.hs-next'),dots=[...nav.querySelectorAll('.hs-dots i')],lbl=nav.querySelector('.hs-lbl');
+  const prev=nav.querySelector('.hs-prev'),next=nav.querySelector('.hs-next'),dots=[...nav.querySelectorAll('.hs-dots button')],lbl=nav.querySelector('.hs-lbl');
   const idx=()=>Math.max(0,Math.min(secs.length-1,Math.round(track.scrollLeft/Math.max(1,track.clientWidth+16))));
-  const upd=()=>{const i=idx();dots.forEach((d,k)=>d.classList.toggle('on',k===i));prev.disabled=i===0;next.disabled=i===secs.length-1;lbl.textContent='Section '+(i+1)+' of '+secs.length};
+  const upd=()=>{const i=idx();dots.forEach((d,k)=>{d.classList.toggle('on',k===i);d.setAttribute('aria-pressed',String(k===i))});prev.disabled=i===0;next.disabled=i===secs.length-1;lbl.textContent='Section '+(i+1)+' of '+secs.length};
   const go=i=>{i=Math.max(0,Math.min(secs.length-1,i));track.scrollTo({left:i*(track.clientWidth+16),behavior:document.documentElement.classList.contains('reduce-fx')?'auto':'smooth'})};
-  prev.onclick=()=>go(idx()-1);next.onclick=()=>go(idx()+1);
+  dots.forEach((d,k)=>{d.onclick=()=>go(k)});prev.onclick=()=>go(idx()-1);next.onclick=()=>go(idx()+1);
   track.addEventListener('scroll',()=>{clearTimeout(track._t);track._t=setTimeout(upd,60)},{passive:true});
   track.addEventListener('keydown',e=>{if(e.target!==track)return;if(e.key==='ArrowLeft'){e.preventDefault();go(idx()-1)}else if(e.key==='ArrowRight'){e.preventDefault();go(idx()+1)}});
   nav.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){go(idx()-1)}else if(e.key==='ArrowRight'){go(idx()+1)}});
@@ -4069,7 +4070,7 @@ var HUB_TABS=[
 ];
 function setHubTab(name,quiet){
   if(!HUB_TABS.some(x=>x.id===name))name='home';
-  hubTab=name;
+  hubTab=name;document.body.dataset.zone=name;
   HUB_TABS.forEach(function(x){
     const t=document.getElementById(x.tab),v=document.getElementById(x.view),on=x.id===name;
     if(t){t.classList.toggle('on',on);t.setAttribute('aria-selected',String(on))}
@@ -4231,7 +4232,7 @@ function initHub(){
   const hfd=$('#hfDaily');if(hfd)hfd.onclick=()=>startMode('daily',false);
   const hfco=$('#hfCoop');if(hfco)hfco.onclick=()=>startMode('coop',false,null,{partner:'Player 2'});
   const hfdu=$('#hfDuel');if(hfdu)hfdu.onclick=()=>startMode('duel',false);
-  const hfr=$('#hfRewards');if(hfr)hfr.onclick=()=>{if(window.TLP_ECONOMY)TLP_ECONOMY.open('wheel')};
+  const hfs=$('#hfShop');if(hfs)hfs.onclick=()=>{if(window.TLP_ECONOMY)TLP_ECONOMY.open('shop')};const hfr=$('#hfRewards');if(hfr)hfr.onclick=()=>{if(window.TLP_ECONOMY)TLP_ECONOMY.open('wheel')};
   document.addEventListener('keydown',e=>{
     if(!document.activeElement||!document.activeElement.classList.contains('hub-tab'))return;
     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){

@@ -40,9 +40,9 @@ body .gamebar .logo.logo::before, body .gamebar .logo.logo::after { content: non
 .gamebar #gamerHud { flex: 0 1 300px; flex-wrap: nowrap; gap: 10px; width: auto; min-width: 0; margin: 0; padding: 0; border: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .gamebar .gh-rank { flex: none; }
 .gamebar .gh-rank b { font: 700 13px var(--sans); white-space: nowrap; }
-.gamebar .gh-rank small { font: 500 12px var(--sans); letter-spacing: 0; text-transform: none; }
+.gamebar .gh-rank small { font: 500 13px var(--sans); letter-spacing: 0; text-transform: none; }
 .gamebar .gh-xp { flex: 1 1 90px; height: 18px; min-width: 70px; }
-.gamebar .gh-xp em { font-size: 11px; letter-spacing: 0; }
+.gamebar .gh-xp em { font-size: 13px; letter-spacing: 0; }
 .gamebar .gh-combo { flex: none; }
 .gamebar .gh-combo:not(.hot):not(.pop):not(.broke), .gamebar .gh-grade:empty { display: none; }
 .gamebar .hud-score { flex: none; align-items: center; margin-left: auto; padding: 0; border: 0; background: none; }
@@ -91,7 +91,7 @@ body .gamebar .logo.logo::before, body .gamebar .logo.logo::after { content: non
   body:has(#menu:not([hidden])) .gamebar #sndg, body:has(#menu:not([hidden])) .gamebar .hud-who { display: none; }
   /* Arabic adds a second label to each button; phones only have room for one. */
   .tlp-ar-on .gamebar #hud :is(#exit, #moreBtn) { font-size: 0 !important; }
-  .tlp-ar-on .gamebar #hud :is(#exit, #moreBtn) .ar-btn { margin: 0; font-size: 11.5px; }
+  .tlp-ar-on .gamebar #hud :is(#exit, #moreBtn) .ar-btn { margin: 0; font-size: 13px; }
   .tlp-ar-on .gamebar #hud :is(#exit, #moreBtn) { padding-inline: 7px; }
   .gamebar #hud { gap: 6px; }
   .gamebar .hud-who b, .gamebar .hud-score span { display: none; }
@@ -269,13 +269,13 @@ body:has(#game:not([hidden])) #game .coach .coach-btns { display: flex; flex-wra
   body:has(#game:not([hidden])) .command-deck { padding: 6px 8px calc(6px + env(safe-area-inset-bottom)) !important; margin-top: 0 !important; gap: 5px !important; }
   body:has(#game:not([hidden])) .command-deck #msg { min-height: 0; max-height: 34px; padding: 5px 10px; }
   body:has(#game:not([hidden])) .command-deck .bar-top { margin: 0; padding: 0; border: 0; gap: 6px !important; background: none; }
-  body:has(#game:not([hidden])) .command-deck .bar-top .btn { min-height: 38px !important; padding: 0 4px !important; font-size: 12.5px !important; letter-spacing: 0 !important; box-shadow: none !important; }
+  body:has(#game:not([hidden])) .command-deck .bar-top .btn { min-height: 38px !important; padding: 0 4px !important; font-size: 13px !important; letter-spacing: 0 !important; box-shadow: none !important; }
 }
 
 body:has(#game:not([hidden])) .game-stage .track:not(.maze) .bot { display: grid; justify-content: center; }
 body:has(#game:not([hidden])) #game:not([hidden])::before { inset: 0; }
 body:has(#game:not([hidden])) #game :is(#nar, #lessonExpand) { margin: 4px 6px 4px 0; }
-@media (max-width: 1240px) { body:has(#game:not([hidden])) .game-stage .track:not(.maze) i::before { font-size: 12px !important; } }
+@media (max-width: 1240px) { body:has(#game:not([hidden])) .game-stage .track:not(.maze) i::before { font-size: 13px !important; } }
 @media (max-width: 900px) { body:has(#game:not([hidden])) #game.game { padding-bottom: 12px !important; } }
 
 .gamebar .top-prefs #siteBgMenu { flex: 1 1 100%; margin: 0; }

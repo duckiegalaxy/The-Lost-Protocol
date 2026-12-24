@@ -1,7 +1,7 @@
 /*
  * Module: 3D World, Character and Mission Stage
  * Draws the player's avatar as a live 3D character that watches the pointer,
- * reacts to clicks and explains the interface. It also draws the neon world
+ * reacts to clicks and explains the interface. It also draws the toy world
  * behind the page and mirrors the mission track as floating 3D platforms.
  * The mission engine is never modified from here: the stage only reads the
  * classes and CSS variables that pages/webgame.js already writes on #track.
@@ -509,51 +509,74 @@ function companion(look) {
 }
 
 /* ---------- World behind the page ---------- */
+// The outline of a code block: a notch on top and a matching tab below.
+function blockGeo(w) {
+  const s = new T.Shape(), h = .62, n = -w / 2 + .42;
+  s.moveTo(-w / 2, -h / 2); s.lineTo(n, -h / 2); s.lineTo(n + .1, -h / 2 - .16); s.lineTo(n + .42, -h / 2 - .16); s.lineTo(n + .52, -h / 2);
+  s.lineTo(w / 2, -h / 2); s.lineTo(w / 2, h / 2); s.lineTo(n + .52, h / 2); s.lineTo(n + .42, h / 2 - .16); s.lineTo(n + .1, h / 2 - .16); s.lineTo(n, h / 2); s.lineTo(-w / 2, h / 2);
+  return new T.ExtrudeGeometry(s, { depth: .4, bevelEnabled: true, bevelSize: .07, bevelThickness: .07, bevelSegments: 3 }).center();
+}
+// Hills, clouds, floating islands and loose code blocks. Colours come from the
+// page's zone in css/play.css, so every place in the game has its own scenery.
 function world() {
   const canvas = document.createElement('canvas');
   canvas.id = 'b3World'; canvas.setAttribute('aria-hidden', 'true');
   document.body.insertBefore(canvas, document.body.firstChild);
-  const bits = [];
-  let grid, dust, gate, paint;
-  const v = makeView(canvas, 60, (t, dt) => {
-    grid.position.z = (t * 1.2) % 2;
-    bits.forEach(b => {
-      b.position.z += dt * b.userData.v; if (b.position.z > 6) b.position.z = -44;
-      b.rotation.x += dt * .3; b.rotation.y += dt * .4;
-    });
-    dust.rotation.y = t * .012;
-    gate.rotation.z = t * .1;
-    const k = Math.min(1, dt * 2.5);
-    v.camera.position.x = lerp(v.camera.position.x, (pointer.x / innerWidth - .5) * 2.4, k);
-    v.camera.position.y = lerp(v.camera.position.y, 1.6 - (pointer.y / innerHeight - .5) * 1.1 - Math.min(1.4, scrollY / 1600), k);
-    v.camera.lookAt(0, 1.6, -20);
+  const TOYS = ['#ffb91f', '#ff6b5e', '#38c976', '#3aa7ff', '#a26bff', '#ff6fb5'];
+  let bits = [], clouds = [], isles = [], stars, orb, paint;
+  const v = makeView(canvas, 50, (t, dt) => {
+    bits.forEach((b, i) => { b.position.y = b.userData.y + Math.sin(t * .6 + i) * .35; b.rotation.y = Math.sin(t * .3 + i * 2) * .6; b.rotation.z = b.userData.r + Math.sin(t * .4 + i) * .14; });
+    clouds.forEach(c => { c.position.x += dt * c.userData.v; if (c.position.x > 34) c.position.x = -34; });
+    isles.forEach((o, i) => { o.position.y = o.userData.y + Math.sin(t * .35 + i * 2) * .3; o.rotation.y = t * .06 + i; });
+    if (stars) stars.rotation.z = t * .004;
+    const k = Math.min(1, dt * 2.5), c = v.camera.position;
+    c.x = lerp(c.x, (pointer.x / innerWidth - .5) * 1.8, k);
+    c.y = lerp(c.y, 2.2 - (pointer.y / innerHeight - .5) * .7 - Math.min(1.6, scrollY / 1400), k);
+    v.camera.lookAt(0, 2.4, -20);
   }, 30);
-  v.camera.position.set(0, 1.6, 6);
+  v.camera.position.set(0, 2.2, 8);
   function make() {
-    free(v.scene); v.scene.clear(); bits.length = 0;
-    const a = css('--a'), b = css('--b'), light = document.documentElement.dataset.theme === 'light', op = light ? .22 : .32;
-    v.scene.fog = new T.Fog(css('--bg'), 8, 46);
-    grid = new T.GridHelper(120, 60, a, a);
-    grid.material.transparent = true; grid.material.opacity = light ? .22 : .32; grid.position.y = -2.4;
-    v.scene.add(grid);
-    gate = pivot(v.scene, 0, 3.4, -34);
-    [[9, .12, a, 6], [10.6, .05, b, 64], [7.6, .04, b, 6]].forEach(r => add(gate, new T.TorusGeometry(r[0], r[1], 8, r[3]), new T.MeshBasicMaterial({ color: r[2], transparent: true, opacity: op, fog: false })));
-    const shapes = [new T.BoxGeometry(1, 1, 1), new T.OctahedronGeometry(.8), new T.IcosahedronGeometry(.7), new T.TorusGeometry(.6, .16, 6, 6)].map(g => new T.EdgesGeometry(g));
-    for (let i = 0; i < 26; i++) {
-      const m = new T.LineSegments(shapes[i % 4], new T.LineBasicMaterial({ color: i % 2 ? a : b, transparent: true, opacity: op }));
-      m.position.set((i % 2 ? 1 : -1) * (4.5 + Math.random() * 13), -1 + Math.random() * 9, -44 + Math.random() * 48);
-      m.scale.setScalar(.5 + Math.random() * 1.1); m.userData.v = .5 + Math.random();
-      bits.push(m); v.scene.add(m);
+    free(v.scene); v.scene.clear(); bits = []; clouds = []; isles = []; stars = null;
+    const light = document.documentElement.dataset.theme === 'light', hill = css('--hill'), sky = css('--sky2'), mat = c => new T.MeshLambertMaterial({ color: c }), wide = Math.min(1.25, Math.max(.42, v.camera.aspect / 1.7));
+    v.scene.fog = new T.Fog(sky, 16, 62);
+    v.scene.add(new T.HemisphereLight(light ? '#ffffff' : '#c9d2ff', hill, light ? 2.6 : 1.7));
+    const sun = new T.DirectionalLight(light ? '#fff3d0' : '#dfe4ff', light ? 1.8 : 1.5); sun.position.set(-6, 9, 8); v.scene.add(sun);
+    orb = add(v.scene, new T.SphereGeometry(2.2, 32, 24), new T.MeshBasicMaterial({ color: light ? '#ffdf6b' : '#fff1c4', fog: false }), 20 * wide, 14.5, -38);
+    // Three rows of hills; far rows fade into the sky.
+    const round = new T.SphereGeometry(1, 40, 20), ink = new T.Color(light ? '#ffffff' : '#0c0f3a');
+    [[-34, -7, 15, 9, .34], [-22, -7.4, 12, 7.4, .16], [-11, -7.6, 9, 5.6, 0]].forEach(([z, y, w, h, mix], row) => {
+      for (let i = -2; i <= 2; i++) { const m = add(v.scene, round, mat(hill.clone().lerp(ink, mix + (i & 1 ? .08 : 0))), i * w * 1.05 + row * 3, y, z); m.scale.set(w, h * (i & 1 ? 1 : .82), w * .6); }
+    });
+    const puff = new T.SphereGeometry(1, 20, 14), white = mat(light ? '#ffffff' : '#8b93e6');
+    for (let i = 0; i < 6; i++) {
+      const c = pivot(v.scene, -30 + i * 11, 7.5 + (i % 3) * 2.4, -30 + (i % 2) * 6);
+      [[0, 0, 1.5], [1.5, -.2, 1.1], [-1.5, -.3, 1], [.6, .7, 1]].forEach(([x, y, r]) => add(c, puff, white, x, y).scale.set(r * 1.25, r * .8, r * .8));
+      c.userData.v = .22 + i % 3 * .1; clouds.push(c);
     }
-    const p = new Float32Array(900);
-    for (let i = 0; i < 900; i += 3) { p[i] = (Math.random() - .5) * 60; p[i + 1] = Math.random() * 26 - 3; p[i + 2] = (Math.random() - .5) * 70; }
-    dust = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(p, 3)), new T.PointsMaterial({ color: light ? a : '#ffffff', size: .07, transparent: true, opacity: .6 }));
-    v.scene.add(dust);
+    // Small islands made of the same blocks the player programs with.
+    [[-10.5, 4.4, -17], [11, 3.2, -19], [-15, 9.2, -30]].forEach(([x, y, z], i) => {
+      const o = pivot(v.scene, x * wide, y, z); o.userData.y = y;
+      add(o, new T.CylinderGeometry(1.9, 1.7, .5, 9), mat('#4fce63')); add(o, new T.ConeGeometry(1.7, 2.4, 9), mat('#9a6a4a'), 0, -1.42, 0, Math.PI);
+      add(o, new T.CylinderGeometry(.14, .18, .7, 8), mat('#7a4f35'), -.6, .55, .2); add(o, new T.IcosahedronGeometry(.62, 1), mat(TOYS[i * 2]), -.6, 1.25, .2);
+      add(o, blockGeo(1.3), mat(TOYS[i + 1]), .55, .72, .1); add(o, blockGeo(1.3), mat(TOYS[(i + 4) % 6]), .55, 1.36, .1);
+      isles.push(o);
+    });
+    for (let i = 0; i < 12; i++) {
+      const b = add(v.scene, blockGeo(1.5 + i % 3 * .5), mat(TOYS[i % 6]), (i % 2 ? 1 : -1) * (5.8 + (i * 1.7) % 5.5) * wide, 0, -4 - (i * 3.1) % 15);
+      b.userData.y = -.6 + (i * 2.3) % 7.5; b.userData.r = (i % 5 - 2) * .16; b.scale.setScalar(.62 + i % 4 * .12); bits.push(b);
+    }
+    if (!light) {
+      const p = new Float32Array(660);
+      for (let i = 0; i < 660; i += 3) { p[i] = (Math.random() - .5) * 90; p[i + 1] = Math.random() * 34; p[i + 2] = -44; }
+      stars = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(p, 3)), new T.PointsMaterial({ color: '#fff6d8', size: .2, transparent: true, opacity: .85, fog: false }));
+      v.scene.add(stars);
+    }
   }
   make();
   const remake = () => { clearTimeout(paint); paint = setTimeout(make, 80); };
-  addEventListener('tlp-mood-change', remake);
-  new MutationObserver(remake).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-mood'] });
+  new MutationObserver(remake).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(remake).observe(document.body, { attributes: true, attributeFilter: ['data-zone'] });
+  let wasTall = innerWidth < innerHeight; addEventListener('resize', () => { const t = innerWidth < innerHeight; if (t !== wasTall) { wasTall = t; remake(); } });
 }
 
 /* ---------- Intro: the crew wakes up inside the network ---------- */
@@ -796,7 +819,7 @@ function stage() {
       else { const r = Math.floor(i / 3), k = i % 3; x = r % 2 ? 2 - k : k; z = 2 - r; }
       const y = maze ? 0 : i * (wide ? .03 : .09);
       const g = pivot(pathGroup, x * GAP, y, z * GAP), tile = pivot(g, 0, 0, 0);
-      add(tile, pillow(1.02, .26, 1.02, 7), toy('#1b2440', { metalness: .45, roughness: .4 }), 0, -.15, 0);
+      add(tile, pillow(1.02, .3, 1.02, 7), toy('#2c8f57', { metalness: .05, roughness: .6 }), 0, -.15, 0);
       const edge = add(tile, new T.TorusGeometry(.64, .022, 6, 4), new T.MeshStandardMaterial({ color: a, emissive: a, emissiveIntensity: .8 }), 0, 0, 0, Math.PI / 2, 0, Math.PI / 4);
       add(tile, new T.PlaneGeometry(.36, .36), new T.MeshBasicMaterial({ map: label(String(i)), transparent: true, opacity: .9 }), .28, .012, .27, -Math.PI / 2);
       cells.push({ tile, edge, col: a.clone(), lit: .8, g });
@@ -805,7 +828,7 @@ function stage() {
     });
     if (maze) $$('.wall', track).forEach(el => {
       const x = +el.style.getPropertyValue('--x') * GAP, z = +el.style.getPropertyValue('--y') * GAP;
-      add(pathGroup, pillow(.8, .34, .8, 6), toy('#3a1626', { metalness: .4 }), x, -.2, z);
+      add(pathGroup, pillow(.9, .34, .9, 6), toy('#7d2f8f', { metalness: .05 }), x, -.2, z);
       add(pathGroup, new T.ConeGeometry(.2, .34, 4), lamp('#ff4d6d', .7), x, .1, z, 0, Math.PI / 4);
     });
     new T.Box3().setFromPoints(pts).getCenter(mid); mid.y += .25;

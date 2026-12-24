@@ -303,8 +303,10 @@
       hole.style.cssText = r ? 'left:' + (r.left - 8) + 'px;top:' + (r.top - 8) + 'px;width:' + (r.width + 16) + 'px;height:' + (r.height + 16) + 'px' : '';
       var top = r ? r.bottom + 14 : (innerHeight - h) / 2;
       if (r && top + h > innerHeight - 10) top = r.top - h - 14;
+      var beside = r && top < 10 && (r.right + w + 22 < innerWidth ? r.right + 18 : r.left - w - 18 > 8 ? r.left - w - 18 : 0);
+      if (beside) top = r.top + r.height / 2 - h / 2;
       card.style.top = Math.min(Math.max(10, top), Math.max(10, innerHeight - h - 10)) + 'px';
-      card.style.left = Math.min(Math.max(8, r ? r.left + r.width / 2 - w / 2 : (innerWidth - w) / 2), innerWidth - w - 8) + 'px';
+      card.style.left = Math.min(Math.max(8, beside ? beside : r ? r.left + r.width / 2 - w / 2 : (innerWidth - w) / 2), innerWidth - w - 8) + 'px';
     };
     var go = function (n) {
       i = n;
@@ -340,16 +342,16 @@
   var TOURS = {
     index: [
       { t: 'Welcome to The Lost Protocol', ta: 'أهلاً بك في The Lost Protocol', d: 'You will help a robot called R-067 by solving puzzles. Each puzzle teaches you a real programming idea. No experience needed.', da: 'ستساعد روبوتاً اسمه R-067 بحل الألغاز. كل لغز يعلمك فكرة حقيقية في البرمجة. لا تحتاج إلى أي خبرة.' },
-      { sel: '.home-cta a.playcard[href^="webgame"]', t: 'Play here', ta: 'العب من هنا', d: 'This opens the game. Your progress is saved on this device, even without an account.', da: 'يفتح هذا الزر اللعبة. يُحفظ تقدمك على هذا الجهاز حتى بدون حساب.' },
+      { sel: '#tcGo', t: 'Play here', ta: 'العب من هنا', d: 'This opens the game. Your progress is saved on this device, even without an account.', da: 'يفتح هذا الزر اللعبة. يُحفظ تقدمك على هذا الجهاز حتى بدون حساب.' },
       { sel: '#findLevel', t: 'Not sure where to start?', ta: 'لا تعرف من أين تبدأ؟', d: 'Take a short test. The AI looks at your answers and suggests the right level for you.', da: 'أجب عن اختبار قصير. يقرأ الـ AI إجاباتك ويقترح المستوى المناسب لك.' },
       { sel: '#navMenuBtn', t: 'The menu', ta: 'القائمة', d: 'Your AI teacher, the leaderboard and your account are in here.', da: 'هنا المعلم الذكي ولوحة الصدارة وحسابك.' },
       MENU_AR, GUIDE_STEP
     ],
     webgame: [
-      { sel: '.hub-tabs', before: function () { $('#tabHome').click(); scrollTo(0, 0); }, t: 'This is your base', ta: 'هذه قاعدتك', d: 'Every part of the game has a tab here. Home always shows what to do next.', da: 'لكل جزء من اللعبة تبويب هنا. وتعرض لك الرئيسية دائماً الخطوة التالية.' },
+      { sel: '#dock', before: function () { $('#tabHome').click(); scrollTo(0, 0); }, t: 'This is your base', ta: 'هذه قاعدتك', d: 'These six buttons are on every page. Tap one to go there, any time.', da: 'هذه الأزرار الستة موجودة في كل صفحة. اضغط أي زر لتذهب إلى مكانه في أي وقت.' },
       { sel: '#enterFacility', t: 'Your next mission', ta: 'مهمتك التالية', d: 'Press this button any time to carry on with the story.', da: 'اضغط هذا الزر في أي وقت لتكمل القصة.' },
-      { sel: '#tabArcade', t: 'Arcade', ta: 'الأركيد', d: 'Short challenges and mini-games for when you want a break from the story.', da: 'تحديات قصيرة وألعاب صغيرة عندما تريد استراحة من القصة.' },
-      { sel: '#tabMulti', t: 'Play with a friend', ta: 'العب مع صديق', d: 'Race in a duel, win the Robo Goblet, or solve puzzles as a team.', da: 'تنافس في مبارزة، أو اربح كأس الـ Robo Goblet، أو حلّ الألغاز مع فريقك.' },
+      { sel: '#dock [data-id=arcade]', t: 'Arcade', ta: 'الأركيد', d: 'Short challenges and mini-games for when you want a break from the story.', da: 'تحديات قصيرة وألعاب صغيرة عندما تريد استراحة من القصة.' },
+      { sel: '#dock [data-id=multi]', t: 'Play with a friend', ta: 'العب مع صديق', d: 'Race in a duel, win the Robo Goblet, or solve puzzles as a team.', da: 'تنافس في مبارزة، أو اربح كأس الـ Robo Goblet، أو حلّ الألغاز مع فريقك.' },
       { sel: '#econSlot', t: 'Your Sparks', ta: 'رصيدك من الـ Sparks', d: 'You earn Sparks by playing. Tap here to spend them in the shop.', da: 'تكسب الـ Sparks باللعب. اضغط هنا لتنفقها في المتجر.' },
       { sel: '#avSlot', t: 'Your character', ta: 'شخصيتك', d: 'Tap your picture to choose a character and change its look.', da: 'اضغط على صورتك لتختار شخصية وتغيّر شكلها.' },
       { sel: '#moreBtn', t: 'Everything else', ta: 'كل ما تبقى', d: 'Settings, friends, your progress and the library are in this menu.', da: 'الإعدادات والأصدقاء وتقدمك والمكتبة في هذه القائمة.' },
@@ -420,7 +422,9 @@
       query.delete('go');
       history.replaceState(null, '', location.pathname + (query.size ? '?' + query : ''));
       // The game builds its menu after load, so the place is opened a moment later.
-      setTimeout(function () { open(id); }, 700);
+      var wait = setTimeout(function () { open(id); }, 700), dock = $('#dock');
+      // Whatever the player taps in the meantime wins.
+      if (dock) dock.addEventListener('click', function () { clearTimeout(wait); }, { once: true });
     } else if (!query.has('live') && !query.has('comms')) firstVisit();
   }
 

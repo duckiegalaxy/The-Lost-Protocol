@@ -729,7 +729,7 @@ async function renderToday() {
         started = !!(progress && Object.keys(progress).length);
     } catch (e) {
     }
-    $('#tcGoLabel').textContent = started ? 'Continue' : 'Start the first mission';
+    $('#tcGoLabel').textContent = started ? 'Continue' : 'Play';
     card.hidden = false;
 }
 

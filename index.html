@@ -17,14 +17,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,800;1,9..144,500;1,9..144,800&family=DM+Sans:wght@400;500;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
 <script src="js/theme.js?v=62"></script>
-<link rel="stylesheet" href="css/style.css?v=61">
-<link rel="stylesheet" href="css/pages/wheel.css?v=9">
-<link rel="stylesheet" href="css/pages/home.css?v=16">
-<link rel="stylesheet" href="css/pages/about-us.css?v=6">
-<link rel="stylesheet" href="css/premium.css?v=61">
-<link rel="stylesheet" href="css/facility.css?v=62">
+<link rel="stylesheet" href="css/style.css?v=62">
+<link rel="stylesheet" href="css/pages/wheel.css?v=11">
+<link rel="stylesheet" href="css/pages/home.css?v=17">
+<link rel="stylesheet" href="css/pages/about-us.css?v=7">
+<link rel="stylesheet" href="css/premium.css?v=62">
+<link rel="stylesheet" href="css/facility.css?v=63">
 <link rel="stylesheet" href="css/immersive.css?v=3">
-<link rel="stylesheet" href="css/tlp-guide.css?v=1">
+<link rel="stylesheet" href="css/tlp-guide.css?v=2">
+<link rel="stylesheet" href="css/play.css?v=1">
 </head>
 <body class="page-home" data-music="home" data-activity="On the home page">
 <canvas id="rain"></canvas>
@@ -71,57 +72,36 @@
 <div id="home" class="view"><div class="wrap">
   <div class="home-top">
     <div class="hero">
-      <span class="kick">welcome, player</span>
-      <h1 class="glitch" data-text="The Lost Protocol">The Lost <em>Protocol</em></h1>
-      <p class="lead">An interactive educational game that teaches programming through puzzles and missions. Challenges and rewards keep you going, and instant visual feedback shows what every decision does. Open it in your browser and start playing.</p>
-      <div class="facts"><span><b>5</b>sections</span><span><b>20</b>chapters</span><span><b>5</b>guardians</span><span><b>0</b>coding experience needed</span></div>
-      <p class="tally" id="tally"></p>
-      <p class="home-who" id="homeWho"></p>
-    </div>
-    <div class="home-cta">
-      <div id="homeLife"></div>
-      <section class="todaycard" id="today" aria-labelledby="todayTitle" hidden>
-        <div class="tc-head"><span id="todayTitle">Today</span><small id="tcWho"></small></div>
-        <div class="tc-stats">
-          <div class="tc-stat"><b id="tcStreak">0</b><span id="tcStreakNote">day streak</span></div>
-          <div class="tc-stat"><b id="tcDaily">3</b><span id="tcDailyNote">daily goals today</span></div>
+      <div class="hero-txt">
+        <h1>The Lost <em>Protocol</em></h1>
+        <p class="lead">Snap code blocks together, guide a lost robot and learn real programming. No experience needed.</p>
+        <div class="go-row">
+          <a class="btn big tc-go" id="tcGo" href="webgame.html?continue=1"><span id="tcGoLabel">Play</span><i aria-hidden="true">&#9654;</i></a>
+          <a class="btn go-2" id="findLevel" href="placement.html">Find my level</a>
         </div>
-        <a class="tc-go" id="tcGo" href="webgame.html?continue=1"><span id="tcGoLabel">Start the first mission</span><i aria-hidden="true">-></i></a>
-      </section>
-      <div id="home-wotd"></div>
-      <div class="label">Ready to play?</div>
-      <a class="playcard" id="findLevel" href="placement.html">
-        <div class="pc-main"><span class="pill live">AI level test</span><h3>Find your level</h3><p>New here? Answer a few questions and our AI suggests where to start. Three minutes, no account needed.</p></div>
-        <span class="pc-cta"><span class="lbl">Start the test</span><i>-></i></span>
-      </a>
-      <a class="playcard" href="webgame.html">
-        <div class="pc-main"><span class="pill live">Playable now</span><h3 class="glitch" data-text="Play in your browser">Play in your browser</h3><p>Five sections, twenty chapters and five guardians to defeat, plus optional Bonus sections: four Mastery missions and a sixth guardian. Nothing to install: open it, drag the blocks and start solving.</p></div>
-        <span class="pc-cta"><span class="lbl">Play now</span><i>-></i></span>
-      </a>
-    </div>
-  </div>
-  <div class="guards-stage" aria-hidden="true">
-    <div class="guards-beam"></div>
-    <div class="guards">
-      <div class="gnode"><div class="gbot"><b></b><b></b></div><span>01 · Basics</span></div>
-      <div class="gnode"><div class="gbot"><b></b><b></b></div><span>02 · Data</span></div>
-      <div class="gnode"><div class="gbot"><b></b><b></b></div><span>03 · Tools</span></div>
-      <div class="gnode"><div class="gbot"><b></b><b></b></div><span>04 · Structure</span></div>
-      <div class="gnode"><div class="gbot"><b></b><b></b></div><span>05 · Bits &amp; Bytes</span></div>
-    </div>
-  </div>
-  <p class="gcap">Five guardians wait in the dark. Beat them to bring the light back, then meet the sixth in the Bonus sections.</p>
-  <div class="label">See how it plays</div>
-  <div class="pvrow">
-    <article class="pvcard">
-      <div class="pvart pvb-brief" aria-hidden="true">
-        <span class="pvb-k">Mission 03 · The signal</span>
-        <span class="pvb-l"></span><span class="pvb-l s"></span>
+        <p class="home-who" id="homeWho"></p>
       </div>
+    </div>
+  </div>
+  <div class="home-day">
+    <section class="todaycard" id="today" aria-labelledby="todayTitle" hidden>
+      <div class="tc-head"><span id="todayTitle">Today</span><small id="tcWho"></small></div>
+      <div class="tc-stats">
+        <div class="tc-stat"><b id="tcStreak">0</b><span id="tcStreakNote">day streak</span></div>
+        <div class="tc-stat"><b id="tcDaily">3</b><span id="tcDailyNote">daily goals today</span></div>
+      </div>
+    </section>
+    <div id="homeLife"></div>
+    <div id="home-wotd"></div>
+  </div>
+  <h2 class="home-h">How it plays</h2>
+  <div class="pvrow">
+    <article class="pvcard" style="--c:#7a3fe0">
+      <div class="pvart pvb-brief" aria-hidden="true"><span class="pv-em">📜</span></div>
       <b>Read the brief</b>
       <p>A short story message sets the scene and says the one thing that has to happen.</p>
     </article>
-    <article class="pvcard">
+    <article class="pvcard" style="--c:#0f6fc4">
       <div class="pvart pvb-blocks" aria-hidden="true">
         <span class="pvb-blk">when run</span>
         <span class="pvb-blk b">move 3 steps</span>
@@ -130,21 +110,24 @@
       <b>Build the program</b>
       <p>Drag blocks into order and nest them. Nothing is typed, so nothing can break.</p>
     </article>
-    <article class="pvcard">
-      <div class="pvart pvb-run" aria-hidden="true">
-        <span class="pvb-hearts"><i></i><i></i><i></i></span>
-        <span class="pvb-runline">Run <i>></i></span>
-      </div>
+    <article class="pvcard" style="--c:#1f8a48">
+      <div class="pvart pvb-run" aria-hidden="true"><span class="pv-em">🤖</span><span class="pv-run">▶</span></div>
       <b>Run and adjust</b>
       <p>Press run to watch your instructions play out. Miss the goal, change a block, try again.</p>
     </article>
   </div>
-  <div class="pvfoot">
-    <a class="btn big" href="placement.html">Find my level</a>
-    <a class="btn big" href="webgame.html">Try it without an account</a>
-    <p class="pvnote">Guest play saves in this browser. Sign in whenever you want your stars and scores on the leaderboards.</p>
+  <div class="guards-stage">
+    <div class="guards" aria-hidden="true">
+      <div class="gnode"><div class="gbot"><b></b><b></b></div><span>Basics</span></div>
+      <div class="gnode"><div class="gbot"><b></b><b></b></div><span>Data</span></div>
+      <div class="gnode"><div class="gbot"><b></b><b></b></div><span>Tools</span></div>
+      <div class="gnode"><div class="gbot"><b></b><b></b></div><span>Structure</span></div>
+      <div class="gnode"><div class="gbot"><b></b><b></b></div><span>Bits &amp; Bytes</span></div>
+    </div>
+    <p class="gcap">Five guardians wait in the dark. Beat them to bring the light back, then meet the sixth in the Bonus sections.</p>
+    <p class="tally" id="tally"></p>
   </div>
-  <div class="label">What you will learn</div>
+  <h2 class="home-h">What you will learn</h2>
   <div class="chipsrow"><span class="cchip">Programming</span><span class="cchip">Variables</span><span class="cchip">Loops</span><span class="cchip">If statements</span><span class="cchip">Constants</span><span class="cchip">Data types</span><span class="cchip">Type casting</span><span class="cchip">Strings</span><span class="cchip">Operators</span><span class="cchip">Arrays</span><span class="cchip">Input and output</span><span class="cchip">Comments</span><span class="cchip">Functions</span><span class="cchip">Scope</span><span class="cchip">Recursion</span><span class="cchip">Bits and bytes</span><span class="cchip">Binary counting</span><span class="cchip">Binary maths</span><span class="cchip">Bit operations</span><span class="cchip">Debugging</span><span class="cchip">Searching</span><span class="cchip">Finding the biggest</span><span class="cchip">Optimising</span></div>
 
 </div></div>
@@ -206,8 +189,8 @@
 <script src="js/tlp-auth.js?v=22"></script>
 <script src="js/tlp-voice.js?v=1"></script>
 <script src="js/tlp-common.js?v=62"></script>
-<script src="js/ar/site.js?v=2"></script>
-<script src="js/tlp-arabic.js?v=65"></script>
+<script src="js/ar/site.js?v=3"></script>
+<script src="js/tlp-arabic.js?v=66"></script>
 <script src="js/tlp-background.js?v=14"></script>
 <script src="js/tlp-presence.js?v=27"></script>
 <script src="js/tlp-live.js?v=61"></script>
@@ -217,9 +200,10 @@
 <script src="js/tlp-avatar.js?v=34"></script>
 <script src="js/tlp-economy.js?v=61"></script>
 <script src="js/tlp-lifeline.js?v=13"></script>
-<script src="js/script.js?v=61"></script>
+<script src="js/script.js?v=62"></script>
 <script src="js/tlp-look.js?v=60"></script>
-<script src="js/tlp-guide.js?v=2" defer></script>
-<script type="module" src="js/tlp-3d.js?v=5"></script>
+<script src="js/tlp-dock.js?v=1"></script>
+<script src="js/tlp-guide.js?v=3" defer></script>
+<script type="module" src="js/tlp-3d.js?v=6"></script>
 </body>
 </html>

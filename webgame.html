@@ -22,16 +22,17 @@
 <script src="js/tlp-live.js?v=61"></script>
 <script src="js/streak.js?v=14"></script>
 <script src="js/music.js?v=15"></script>
-<link rel="stylesheet" href="css/style.css?v=61">
-<link rel="stylesheet" href="css/pages/wheel.css?v=10">
-<link rel="stylesheet" href="css/pages/webgame.css?v=62">
-<link rel="stylesheet" href="css/pages/explainers.css?v=15">
-<link rel="stylesheet" href="css/premium.css?v=61">
-<link rel="stylesheet" href="css/pages/protocol-plus.css?v=65">
-<link rel="stylesheet" href="css/facility.css?v=62">
-<link rel="stylesheet" href="css/pages/game-layout.css?v=62">
+<link rel="stylesheet" href="css/style.css?v=62">
+<link rel="stylesheet" href="css/pages/wheel.css?v=11">
+<link rel="stylesheet" href="css/pages/webgame.css?v=63">
+<link rel="stylesheet" href="css/pages/explainers.css?v=16">
+<link rel="stylesheet" href="css/premium.css?v=62">
+<link rel="stylesheet" href="css/pages/protocol-plus.css?v=66">
+<link rel="stylesheet" href="css/facility.css?v=63">
+<link rel="stylesheet" href="css/pages/game-layout.css?v=63">
 <link rel="stylesheet" href="css/immersive.css?v=3">
-<link rel="stylesheet" href="css/tlp-guide.css?v=1">
+<link rel="stylesheet" href="css/tlp-guide.css?v=2">
+<link rel="stylesheet" href="css/play.css?v=1">
 </head>
 <body data-music="g710" data-activity="Playing the game">
 <canvas id="ambientCanvas" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0"></canvas>
@@ -120,47 +121,45 @@
         <span class="hand">RoboUnison facility &middot; web edition</span>
         <h1>The Lost <em>Protocol</em></h1>
         <p class="hero-alert"><i aria-hidden="true"></i>The protocol is collapsing.</p>
-        <p>Every mission restores a fragment of the facility. Program R-067, outsmart the guardians and bring the light back.</p>
+        <p>Snap code blocks together, guide R-067 and bring the light back.</p>
+        <p class="hero-next"><span>Next mission</span> <b id="hfContText"></b></p>
         <div class="hero-rank" id="heroRank"><span class="hr-level">Lv 1</span><span class="hr-name">Rookie</span><span class="hr-league">Bronze</span><span class="hr-bar"><i id="heroXpFill"></i></span></div>
         <div class="hero-actions">
-          <button class="btn big enter-facility" id="enterFacility" type="button"><span>Continue campaign</span><i aria-hidden="true">&#9654;</i></button>
-          <button class="btn ghost" id="enterCampaign" type="button">Enter campaign</button>
+          <button class="btn big enter-facility" id="enterFacility" type="button"><span>Play</span><i aria-hidden="true">&#9654;</i></button>
         </div>
       </div>
     </div>
-      <div class="arcade-cta"><button class="btn big" id="quickPlay" type="button">Quick play</button><button class="btn ghost" id="quickDaily" type="button">Daily Protocol</button><a class="btn ghost" href="archives.html">The Archives</a></div>
-    <div class="how"><span>1. Read the short lesson</span><span>2. Drag blocks into your script</span><span>3. Press Run and watch the robot</span></div>
     <div class="home-features">
-      <section class="home-feat hf-continue" aria-labelledby="hfContTitle">
-        <span class="hf-kicker">Continue playing</span>
-        <h2 id="hfContTitle">Next mission</h2>
-        <p id="hfContText">Loading your next mission...</p>
-        <button class="btn" id="hfContinue" type="button">Continue &#8594;</button>
-      </section>
-      <section class="home-feat" aria-labelledby="hfCampTitle">
-        <span class="hf-kicker">Campaign progress</span>
-        <h2 id="hfCampTitle">Restore the facility</h2>
+      <section class="home-feat" style="--c:#2f9e4f" aria-labelledby="hfCampTitle">
+        <span class="hf-ico" aria-hidden="true">🗺️</span>
+        <h2 id="hfCampTitle">Mission map</h2>
         <div class="hf-meter"><i id="hfCampFill"></i></div>
         <p id="hfCampText">0 stars</p>
-        <button class="btn ghost" id="hfCampaign" type="button">Open campaign</button>
+        <button class="btn" id="hfCampaign" type="button">Open the map</button>
       </section>
-      <section class="home-feat" aria-labelledby="hfChalTitle">
-        <span class="hf-kicker">Featured challenge</span>
+      <section class="home-feat" style="--c:#c2440e" aria-labelledby="hfGobTitle">
+        <span class="hf-ico" aria-hidden="true">🏆</span>
+        <h2 id="hfGobTitle">Robo Goblet</h2>
+        <p>Program rescue robots and win the cup.</p>
+        <a class="btn" href="goblet.html">Enter the arena</a>
+      </section>
+      <section class="home-feat" style="--c:#7a3fe0" aria-labelledby="hfChalTitle">
+        <span class="hf-ico" aria-hidden="true">☀️</span>
         <h2 id="hfChalTitle">Daily Protocol</h2>
-        <p id="hfChalText">A new seeded run every UTC day.</p>
-        <button class="btn ghost" id="hfDaily" type="button">Play today's run</button>
+        <p>Three new puzzles, every day.</p>
+        <button class="btn" id="hfDaily" type="button">Play today's run</button>
       </section>
-      <section class="home-feat" aria-labelledby="hfMultiTitle">
-        <span class="hf-kicker">Multiplayer</span>
+      <section class="home-feat" style="--c:#0f6fc4" aria-labelledby="hfMultiTitle">
+        <span class="hf-ico" aria-hidden="true">🤝</span>
         <h2 id="hfMultiTitle">Grab a friend</h2>
-        <p>Co-op or duel, online or on one device.</p>
-        <div class="hf-row"><button class="btn ghost sm" id="hfCoop" type="button">Co-op</button><button class="btn ghost sm" id="hfDuel" type="button">Duel</button></div>
+        <p>Team up, or race each other.</p>
+        <div class="hf-row"><button class="btn" id="hfCoop" type="button">Co-op</button><button class="btn" id="hfDuel" type="button">Duel</button></div>
       </section>
-      <section class="home-feat" aria-labelledby="hfRewTitle">
-        <span class="hf-kicker">Rewards</span>
-        <h2 id="hfRewTitle">Your next prize</h2>
+      <section class="home-feat" style="--c:#c02a78" aria-labelledby="hfRewTitle">
+        <span class="hf-ico" aria-hidden="true">🎡</span>
+        <h2 id="hfRewTitle">Shop and prizes</h2>
         <p id="hfRewText">Sparks and the weekly wheel.</p>
-        <button class="btn ghost" id="hfRewards" type="button">Open rewards</button>
+        <div class="hf-row"><button class="btn" id="hfShop" type="button">Shop</button><button class="btn" id="hfRewards" type="button">Wheel</button></div>
       </section>
     </div>
     <div class="dashrow"><div id="streak"></div><div id="daily"></div></div>
@@ -172,8 +171,8 @@
       <button class="btn" id="contBtn" type="button">Continue</button>
       <span id="contName"></span>
     </div>
+      <div class="chs" id="chs"></div>
       <div id="pick"></div>
-<div class="chs" id="chs"></div>
     </div>
     <div id="arcadeView" class="menu-view" role="tabpanel" aria-labelledby="tabArcade" hidden>
     <section class="mode-hall" aria-labelledby="modeHallTitle">
@@ -374,18 +373,19 @@
 
 <script src="js/explainers.js?v=15"></script>
 <script src="js/tlp-wotd.js?v=17"></script>
-<script src="js/ar/site.js?v=2"></script>
-<script src="js/tlp-arabic.js?v=65"></script>
+<script src="js/ar/site.js?v=3"></script>
+<script src="js/tlp-arabic.js?v=66"></script>
 <script src="js/tlp-avatar.js?v=34"></script>
 <script src="js/tlp-economy.js?v=61"></script>
 <script src="js/tlp-lifeline.js?v=13"></script>
 <script src="js/tlp-extras.js?v=13"></script>
 <script src="js/tlp-seeded.js?v=1"></script>
 <script src="js/tlp-coach.js?v=1"></script>
-<script src="js/pages/webgame.js?v=66"></script>
+<script src="js/pages/webgame.js?v=67"></script>
 <script src="js/tlp-arena.js?v=3"></script>
 <script src="js/pages/live-match.js?v=64"></script>
-<script src="js/tlp-guide.js?v=2" defer></script>
-<script type="module" src="js/tlp-3d.js?v=5"></script>
+<script src="js/tlp-dock.js?v=1"></script>
+<script src="js/tlp-guide.js?v=3" defer></script>
+<script type="module" src="js/tlp-3d.js?v=6"></script>
 </body>
 </html>

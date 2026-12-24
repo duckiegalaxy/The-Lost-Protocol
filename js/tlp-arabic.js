@@ -2932,7 +2932,7 @@
 };
 
   var SITE = {
-  "The Lost Protocol": "The Lost Protocol — البروتوكول المفقود",
+  "The Lost Protocol": "البروتوكول المفقود",
   "You can delete your account from the Account page; a parent or educator can delete a learner profile from the Parent and Educator area. To ask a question or have something corrected, use the Feedback button on the home page.": "يمكنك حذف حسابك من صفحة الحساب؛ ويمكن لولي الأمر أو المعلّم حذف ملف متعلم من منطقة ولي الأمر والمعلّم. لطرح سؤال أو تصحيح شيء، استخدم زر الملاحظات في الصفحة الرئيسية.",
   "Play Game": "اللعبة",
   "No players yet. Pick a level in the game and be the first.": "لا يوجد لاعبون بعد. اختر مستوى في اللعبة وكن الأول.",

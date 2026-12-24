@@ -12,7 +12,7 @@
 .tw{border:1px solid var(--line);border-radius:16px;overflow-x:auto}
 table.t{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
 table.t th,table.t td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
-table.t th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+table.t th{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
 table.t td.rk{font:800 16px var(--serif)}
 .msg3{padding:22px;color:var(--mut)}
 .pg{display:flex;gap:10px;align-items:center;justify-content:center;margin:12px 0}
@@ -40,7 +40,7 @@ table.t td.rk{font:800 16px var(--serif)}
 .lbn[hidden],.myrank[hidden]{display:none!important}
 .myrank{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--a) 45%,transparent);background:color-mix(in srgb,var(--a) 7%,transparent);margin:0 0 12px;font-size:14px}
 .myrank b{font:800 20px var(--serif);color:var(--a)}
-.myrank .mr-lbl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.myrank .mr-lbl{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
 .myrank .mr-avatar{display:inline-flex;align-items:center}
 
 
@@ -57,11 +57,11 @@ table.t td.rk{font:800 16px var(--serif)}
 .kface i:first-child{left:6px}.kface i:last-child{right:6px}
 .kwho{grid-area:who;min-width:0}
 .kwho b{display:block;font:700 15px var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.kwho small{font-size:11px;color:var(--mut)}
+.kwho small{font-size:13px;color:var(--mut)}
 .kscore{grid-area:score;text-align:right}
 .kscore b{display:block;font:800 24px var(--serif);color:var(--a)}
-.kscore span{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
-.kstars{grid-area:stars;font-size:12px;color:var(--mut)}
+.kscore span{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.kstars{grid-area:stars;font-size:13px;color:var(--mut)}
 
 
 
@@ -70,11 +70,11 @@ table.t td.rk{font:800 16px var(--serif)}
 .pcard{position:relative;padding:16px 14px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.05),transparent);text-align:center}
 .pcard.p1{transform:translateY(-10px);border-color:#ffd166;box-shadow:0 14px 34px #ffd16622}
 .pcard.p2{border-color:#c9d4e3}.pcard.p3{border-color:#e2a06a}
-.prank{font:800 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.prank{font:800 13px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
 .pcard b{display:block;font:italic 800 18px var(--serif);margin:4px 0 0}
-.pcard small{color:var(--mut);font-size:11px}
+.pcard small{color:var(--mut);font-size:13px}
 .pcard strong{display:block;font:800 30px var(--serif);color:var(--a);margin:6px 0 0}
-.pcard>span:last-child{font-size:12px;color:var(--mut)}
+.pcard>span:last-child{font-size:13px;color:var(--mut)}
 .lbt td.n{text-align:right;font-variant-numeric:tabular-nums}
 .lbt th:nth-child(n+3){text-align:right}
 .lbt tr.top1 td{background:color-mix(in srgb,#ffd166 9%,transparent)}
@@ -86,24 +86,24 @@ table.t td.rk{font:800 16px var(--serif)}
 
 .lbterm{border:1px solid var(--line);border-radius:14px;overflow:hidden;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:linear-gradient(180deg,rgba(80,220,255,.05),transparent)}
 .lbterm .thead,.lbterm .trow{display:grid;grid-template-columns:52px 1fr 90px 160px;gap:12px;align-items:center;padding:10px 14px}
-.lbterm .thead{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);border-bottom:1px solid var(--line);background:rgba(0,0,0,.18)}
+.lbterm .thead{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);border-bottom:1px solid var(--line);background:rgba(0,0,0,.18)}
 .lbterm .trow{border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
 .lbterm .trow:last-of-type{border-bottom:0}
 .trk{color:var(--mut)}
 .twho b{display:block;font:700 14px var(--sans)}
-.twho small{color:var(--mut);font-size:11px}
+.twho small{color:var(--mut);font-size:13px}
 .tnum{text-align:right;font-weight:700;color:var(--a)}
 .tbar{height:6px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
 .tbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--a),var(--b))}
 .trow.hot .trk{color:var(--b);font-weight:700}
-.tfootline{margin:0;padding:8px 14px;font-size:11px;color:var(--mut);border-top:1px solid var(--line)}
+.tfootline{margin:0;padding:8px 14px;font-size:13px;color:var(--mut);border-top:1px solid var(--line)}
 
 
 
 
 .lbadult{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:linear-gradient(180deg,color-mix(in srgb,var(--a) 5%,var(--bg)),var(--bg) 140px)}
 .ahead,.arow{display:grid;grid-template-columns:56px minmax(0,1fr) minmax(0,226px) 132px;gap:16px;align-items:center}
-.ahead{height:40px;padding:0 18px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.03);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.ahead{height:40px;padding:0 18px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.03);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
 .ahead span:last-child{text-align:right}
 .arow{padding:12px 18px;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
 .arow:last-child{border-bottom:0}
@@ -116,8 +116,8 @@ table.t td.rk{font:800 16px var(--serif)}
 .aav{flex:0 0 auto;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:color-mix(in srgb,var(--a) 16%,transparent);border:1px solid color-mix(in srgb,var(--a) 42%,transparent);color:var(--a);font:800 14px var(--sans)}
 .aname{min-width:0}
 .aname b{display:block;font:700 15px var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.aname small{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ameta{display:flex;gap:14px;color:var(--mut);font-size:12px;white-space:nowrap}
+.aname small{display:block;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ameta{display:flex;gap:14px;color:var(--mut);font-size:13px;white-space:nowrap}
 .ameta b{color:var(--fg);font:700 13px var(--sans);font-variant-numeric:tabular-nums}
 .ascore{text-align:right;font-variant-numeric:tabular-nums}
 .ascore strong{display:block;font:800 23px/1 var(--serif)}
@@ -154,7 +154,7 @@ table.t td.rk{font:800 16px var(--serif)}
 .srrow:hover,.srrow:focus-visible{border-color:var(--a);background:rgba(255,255,255,.05)}
 .srrow .srav{grid-row:1/span 2;grid-column:1;display:inline-flex;align-items:center}
 .srrow b{grid-column:2;font:700 15px var(--sans)}
-.srrow small{grid-column:2;color:var(--mut);font-size:12px}
+.srrow small{grid-column:2;color:var(--mut);font-size:13px}
 .srrow strong{grid-row:1/span 2;grid-column:3;font:800 22px var(--serif);color:var(--a)}
 
 
@@ -198,7 +198,7 @@ table.t td.rk{font:800 16px var(--serif)}
 }
 .lbkick {
   margin: 0 0 8px;
-  font: 800 11px/1 var(--sans);
+  font: 800 13px/1 var(--sans);
   letter-spacing: .18em;
   text-transform: uppercase;
   color: var(--a);
@@ -226,9 +226,9 @@ table.t td.rk{font:800 16px var(--serif)}
   border: 1px solid color-mix(in srgb, var(--a) 28%, var(--line));
   background: color-mix(in srgb, var(--a) 7%, transparent);
   color: var(--mut);
-  font: 700 12px var(--sans);
+  font: 700 13px var(--sans);
 }
-.lbhero-tags span::before { content: '◆'; color: var(--a); font-size: 9px; }
+.lbhero-tags span::before { content: '◆'; color: var(--a); font-size: 13px; }
 .staff-board-link {
   margin-bottom: 14px;
   color: var(--a);
@@ -341,7 +341,7 @@ table.t thead th {
   padding: 12px 14px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 95%, var(--a) 5%), color-mix(in srgb, var(--bg) 88%, transparent));
   color: color-mix(in srgb, var(--mut) 85%, var(--a));
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
   letter-spacing: .1em;
   box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--a) 18%, var(--line));
@@ -496,7 +496,7 @@ table.t tr.top3 td, .lbt tr.top3 td { background: linear-gradient(90deg, color-m
 
 @media (max-width: 700px) {
   .lbhero { padding: 20px 18px 18px; }
-  .lbhero-tags span { font-size: 11px; }
+  .lbhero-tags span { font-size: 13px; }
   table.t { min-width: 520px; }
 }
 
@@ -532,6 +532,6 @@ html.reduce-fx .staff-board-link:hover { transform: none; }
   width: min(1120px, 100%);
   margin: 0 auto 10px;
   color: var(--mut);
-  font: 700 11px var(--sans);
+  font: 700 13px var(--sans);
   letter-spacing: .04em;
 }

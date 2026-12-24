@@ -1,37 +1,38 @@
 /* ==========================================================================
    The Lost Protocol - facility design layer
-   Applied after the base themes. It sets the Lost Protocol palette without
+   Applied after the base themes. It sets the toy world palette without
    deleting the mood system: the mood hue now tints the accents instead of
    rebuilding every colour. Ink and foreground values are chosen so text on
    the accent fills keeps a readable contrast ratio.
    The Archives and History Lab keep their period newspaper identity.
    ========================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;700;800&family=Nunito:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;600&display=swap');
 
 body:not(.page-archives):not(.page-history) {
   /* Surfaces */
-  --bg: #09090D;
-  --fg: #F2F2F5;
-  --mut: #A5A5B2;
-  --line: #30323D;
-  --panel: #1B1D27;
-  --panel-2: #151720;
-  --panel-3: #232633;
+  --bg: #1C2060;
+  --fg: #FFFFFF;
+  --mut: #D3D8F8;
+  --line: #4C55AE;
+  --panel: #2A3080;
+  --panel-2: #232870;
+  --panel-3: #363DA0;
 
-  /* Accents: crimson family with cyan technology */
-  --a: color-mix(in oklab, #E94B5A 88%, hsl(var(--h) 85% 62%));
-  --b: color-mix(in oklab, #27C9D8 84%, hsl(calc(var(--h) + 40) 85% 66%));
-  --ink: #0B0C10;
+  /* Accents: toy block yellow with sky blue */
+  --a: #FFC93C;
+  --b: #6FDDFF;
+  --ink: #2B1458;
 
   /* Status */
-  --ok: #43C98A;
-  --bad: #F05B67;
+  --ok: #4FE39A;
+  --bad: #FF8A94;
   --warn: #F0B64D;
   --info: #66BDEB;
 
   /* Typography */
-  --serif: 'Space Grotesk', 'Rajdhani', system-ui, sans-serif;
-  --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --serif: 'Baloo Bhaijaan 2', 'Nunito', system-ui, sans-serif;
+  --sans: 'Nunito', 'Baloo Bhaijaan 2', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --hand: 'Baloo Bhaijaan 2', system-ui, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
 
   background-color: var(--bg);
@@ -40,15 +41,15 @@ body:not(.page-archives):not(.page-history) {
 
 /* Light theme keeps the same identity with darker accents and white ink. */
 :root[data-theme="light"] body:not(.page-archives):not(.page-history) {
-  --bg: #EEF1F6;
-  --fg: #12141A;
-  --mut: #5A5E6B;
-  --line: rgba(18, 20, 26, .16);
+  --bg: #DDF1FF;
+  --fg: #221A52;
+  --mut: #4B4A7C;
+  --line: #A9B6E8;
   --panel: #FFFFFF;
-  --panel-2: #F6F8FB;
-  --panel-3: #E7EBF2;
-  --a: #B32233;
-  --b: #0E7F8A;
+  --panel-2: #F3F6FF;
+  --panel-3: #E2E9FF;
+  --a: #B03A00;
+  --b: #0A5FB4;
   --ink: #FFFFFF;
 }
 

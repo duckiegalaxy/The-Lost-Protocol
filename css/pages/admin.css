@@ -12,7 +12,7 @@
 .admin-head h1{font-size:clamp(30px,4vw,38px)}
 .admin-head .row-btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:999px;border:1px solid color-mix(in srgb,var(--a,#7ee0ff) 40%,#2a3344);background:color-mix(in srgb,var(--a,#7ee0ff) 10%,transparent);color:var(--a,#7ee0ff);font-weight:700;text-decoration:none;transition:background .2s}
 .admin-head .row-btn:hover{background:color-mix(in srgb,var(--a,#7ee0ff) 18%,transparent)}
-.admin-kick{margin:0 0 6px;font-size:11px;letter-spacing:.15em;color:var(--a,#7ee0ff)}
+.admin-kick{margin:0 0 6px;font-size:12px;letter-spacing:.15em;color:var(--a,#7ee0ff)}
 
 .adm h1 {
   font-size: clamp(32px, 5vw, 48px);
@@ -142,7 +142,7 @@
 }
 
 .panel th {
-  font: 700 11px var(--sans);
+  font: 700 12px var(--sans);
   letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--a);
@@ -201,7 +201,7 @@
 }
 
 .kv span {
-  font: 600 11px var(--sans);
+  font: 600 12px var(--sans);
   letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--mut);
@@ -453,7 +453,7 @@
 
 .stsec summary em {
   margin-left: auto;
-  font: 600 11px var(--sans);
+  font: 600 12px var(--sans);
   letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--a);
@@ -461,7 +461,7 @@
 }
 
 .sttag {
-  font: 700 10px var(--sans);
+  font: 700 12px var(--sans);
   letter-spacing: .12em;
   text-transform: uppercase;
   color: var(--a);
@@ -502,7 +502,7 @@
 
 .stmeta b {
   color: var(--a);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: .1em;
   text-transform: uppercase;
   margin-right: 6px;
@@ -534,7 +534,7 @@
 }
 
 .stobj b {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: .1em;
   text-transform: uppercase;
   margin-right: 6px;
@@ -592,7 +592,7 @@
 
 .msday small {
   display: block;
-  font: 700 9px var(--sans);
+  font: 700 12px var(--sans);
   letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--mut);
@@ -613,7 +613,7 @@
 }
 
 .mstier {
-  font: 700 10px var(--sans);
+  font: 700 12px var(--sans);
   letter-spacing: .08em;
   text-transform: uppercase;
   color: var(--c);
@@ -634,7 +634,7 @@
 
 .msdemo > small {
   display: block;
-  font: 700 10px var(--sans);
+  font: 700 12px var(--sans);
   letter-spacing: .12em;
   text-transform: uppercase;
   color: var(--mut);
@@ -790,3 +790,8 @@
 body:has(#lgWatch) #b3 { display: none; }
 .adm .panel :is(th, .msg) { font-size: 13px; letter-spacing: 0; text-transform: none; }
 @media (max-width: 760px) { .adm .tabs { justify-content: flex-start; } .adm .tabs button { flex: 0 1 auto; padding: 0 14px; } }
+
+/* ---- Sky and hills behind the dashboard (js/tlp-3d.js) ---- */
+body { --sky1: #171a55; --sky2: #3f3a9e; --hill: #2a4a86; }
+[data-theme="light"] body { --sky1: #8fd3ff; --sky2: #e6f6ff; --hill: #a9d8f5; }
+[data-theme="light"] .warn { color: #7a1420; background: #ffe9ec; }

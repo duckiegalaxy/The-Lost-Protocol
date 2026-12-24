@@ -83,7 +83,7 @@
 }
 
 #home .tc-head > span {
-  font: 700 11px var(--sans);
+  font: 700 13px var(--sans);
   letter-spacing: .2em;
   text-transform: uppercase;
   color: var(--a);
@@ -94,7 +94,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--mut);
 }
 
@@ -116,7 +116,7 @@
 }
 
 #home .tc-stat span {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.35;
   color: var(--mut);
 }
@@ -457,7 +457,7 @@ html.reduce-fx #home .guards { animation: none; }
 
 #home .pvb-k {
   color: var(--a);
-  font: 700 10px/1 var(--sans);
+  font: 700 13px/1 var(--sans);
   letter-spacing: .14em;
   text-transform: uppercase;
 }
@@ -478,7 +478,7 @@ html.reduce-fx #home .guards { animation: none; }
   border-left: 3px solid var(--a);
   border-radius: 7px;
   background: color-mix(in srgb, var(--a) 16%, transparent);
-  font: 600 12px var(--sans);
+  font: 600 13px var(--sans);
 }
 
 #home .pvb-blk.b {
@@ -519,7 +519,7 @@ html.reduce-fx #home .guards { animation: none; }
   align-items: center;
   gap: 6px;
   color: var(--mut);
-  font: 700 12px var(--sans);
+  font: 700 13px var(--sans);
   letter-spacing: .08em;
   text-transform: uppercase;
 }
@@ -824,7 +824,7 @@ html.reduce-fx #home .playcard:hover { transform: none; }
 #home .kick {
   font-family: 'Chakra Petch', var(--sans);
   font-weight: 700;
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: .16em;
   text-transform: uppercase;
   color: var(--a);
@@ -845,7 +845,7 @@ html.reduce-fx #home .playcard:hover { transform: none; }
   border-radius: 14px;
   background: linear-gradient(155deg, color-mix(in srgb, var(--a) 9%, transparent), color-mix(in srgb, var(--surface-1) 86%, transparent));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
-  font-size: 12px;
+  font-size: 13px;
   color: var(--mut);
 }
 #home .facts b {
@@ -901,7 +901,7 @@ html.reduce-fx #home .playcard:hover { transform: none; }
 #home .gnode:nth-child(4) .gbot { --ec: #35c9e8; --d: 1.8s; }
 #home .gnode:nth-child(5) .gbot { --ec: #3ddc84; --d: 2.4s; }
 #home .gnode span {
-  font: 700 11px/1 'Chakra Petch', var(--sans);
+  font: 700 13px/1 'Chakra Petch', var(--sans);
   letter-spacing: .08em;
   text-transform: uppercase;
   color: var(--mut);
