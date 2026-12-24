@@ -1211,6 +1211,28 @@
     };
   }
 
+  // Arabic mode. Like the rest of the site, the chat keeps both languages: easy
+  // English first, Arabic under it, so learners pick up the English as they go.
+  function inArabic() { return !!(window.TLP_ARABIC && TLP_ARABIC.isActive()); }
+  function say(en, ar) { return inArabic() ? ar : en; }
+  // A button's question in both languages.
+  function both(en, ar) { return inArabic() && ar && ar !== en ? en + '\n' + ar : en; }
+  var AR_NOTE = ' (I am an Arabic speaker learning English too. Write each sentence in easy English, then the same in Arabic on the next line after "> ". Keep code and technical terms in English. Maximum 6 English sentences and one short code example. End with "### Key words": 3 items like `loop` = حلقة.)';
+  var AR_QUIZ = ' (I am an Arabic speaker learning English. Write the question, each option and the explanation in short, easy English, then " | ", then the same in Modern Standard Arabic, for example "It repeats code | تكرر الكود". Options that are only code need no Arabic. Keep the JSON keys, code and technical terms in English.)';
+  // More Arabic letters than a stray word: the reply really is in Arabic.
+  function isArabicText(t) { return (String(t).match(/[؀-ۿ]/g) || []).length > 20; }
+  function hasArabic(t) { return /[؀-ۿ]/.test(t); }
+  // Both languages are there, not counting code, which is English anyway.
+  function isBothLanguages(t) {
+    var prose = String(t).replace(/```[\s\S]*?(```|$)/g, '').replace(/`[^`]*`/g, '');
+    return isArabicText(prose) && prose.split('\n').some(function (line) { return !hasArabic(line) && /([a-z]+\s+){3}/i.test(line); });
+  }
+  // "English | Arabic" as two lines; anything else stays one line.
+  function twoLines(t) {
+    var m = /^([^؀-ۿ]*[^\s|؀-ۿ])\s*[|\/\n]\s*(.*[؀-ۿ][\s\S]*)$/.exec(String(t).trim());
+    return m ? esc(m[1]) + '<span class="in-ar" dir="rtl" lang="ar">' + esc(m[2]) + '</span>' : esc(t);
+  }
+
   // Appends either a user message or a bot response bubble to the chat feed.
   function appendMessage(role, payload) {
     var feed = $('#tutorMessages');
@@ -1251,7 +1273,14 @@
       }).join('') + '</div>';
     }
 
-    body.innerHTML = whoHtml + '<div class="tmsg-text">' + (payload.html || '<p>' + esc(payload.text) + '</p>') + '</div>' + actsHtml + suggHtml;
+    body.innerHTML = whoHtml + '<div class="tmsg-text">' + (payload.html || '<p>' + twoLines(payload.text) + '</p>') + '</div>' + actsHtml + suggHtml;
+    // AI answers and typed questions are already in the reader's language, so
+    // the Arabic layer skips them and each block picks its own direction.
+    if (payload.ownLanguage || role === 'user') {
+      var text = body.querySelector('.tmsg-text');
+      text.classList.add('ar-bilingual');
+      text.querySelectorAll('p,li,h3,h4,h5,ul,ol,td,th,.tquiz-opt').forEach(function (el) { el.dir = 'auto'; });
+    }
     row.appendChild(av);
     row.appendChild(body);
     var nearBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 140;
@@ -1314,7 +1343,8 @@
     // Emits any buffered prose lines as one paragraph and clears the buffer.
     function flushParagraph() {
       if (!paragraphLines.length) return;
-      html += '<p>' + formatInlineMarkdown(paragraphLines.join(' ')) + '</p>';
+      var prose = paragraphLines.join(' ');
+      html += (hasArabic(prose) && /<\/(p|h3)>$/.test(html) ? '<p class="in-ar">' : '<p>') + formatInlineMarkdown(prose) + '</p>';
       paragraphLines = [];
     }
 
@@ -1322,7 +1352,7 @@
     function flushList() {
       if (!listItems.length) return;
       html += '<' + listTag + '>' + listItems.map(function (item) {
-        return '<li>' + formatInlineMarkdown(item) + '</li>';
+        return '<li>' + item.map(formatInlineMarkdown).join('<span class="in-ar" dir="rtl" lang="ar">') + (item[1] ? '</span>' : '') + '</li>';
       }).join('') + '</' + listTag + '>';
       listTag = '';
       listItems = [];
@@ -1380,7 +1410,16 @@
         continue;
       }
 
-      var heading = line.match(/^#{1,3}\s+(.+)$/);
+      // "> " marks the Arabic under an English line.
+      var marked = /^\s*([-*]|\d+[.)])\s+(?!>)/.test(line);
+      line = line.replace(/^\s*(?:[-*]\s+)?>\s?/, '');
+      var lastItem = listItems[listItems.length - 1];
+      if (lastItem && !lastItem[1] && !marked && hasArabic(line) && !hasArabic(lastItem[0])) {
+        lastItem.push(line.trim());
+        continue;
+      }
+
+      var heading = line.match(/^#{1,4}\s+(.+)$/);
       if (heading) {
         flushText();
         html += '<h3>' + formatInlineMarkdown(heading[1]) + '</h3>';
@@ -1394,16 +1433,17 @@
         var nextTag = unordered ? 'ul' : 'ol';
         if (listTag && listTag !== nextTag) flushList();
         listTag = nextTag;
-        listItems.push((unordered || ordered)[1]);
+        listItems.push([(unordered || ordered)[1]]);
         continue;
       }
 
       if (!line.trim()) {
-        flushText();
+        flushParagraph();
         continue;
       }
 
       flushList();
+      if (paragraphLines.length && hasArabic(line) !== hasArabic(paragraphLines[0])) flushParagraph();
       paragraphLines.push(line.trim());
     }
 
@@ -1479,12 +1519,12 @@
     var cleanQuiz = normalizeQuiz(quiz);
     if (!cleanQuiz) return '';
     return '<div class="tquiz" data-ans="' + cleanQuiz.correctIndex + '" data-why="' + esc(cleanQuiz.explanation) + '">' +
-      '<p class="tquiz-q">' + esc(cleanQuiz.question) + '</p>' +
+      '<p class="tquiz-q">' + twoLines(cleanQuiz.question) + '</p>' +
       '<div class="tquiz-opts" role="group" aria-label="Choose one answer">' +
       cleanQuiz.options.map(function (option, index) {
         return '<button type="button" class="tquiz-opt" data-idx="' + index + '">' +
           '<span class="tquiz-letter" aria-hidden="true">' + String.fromCharCode(65 + index) + '</span>' +
-          '<span>' + esc(option) + '</span></button>';
+          '<span>' + twoLines(option) + '</span></button>';
       }).join('') +
       '</div><p class="tquiz-fb" role="status" aria-live="polite"></p></div>';
   }
@@ -1514,16 +1554,17 @@
   // topic has one, otherwise asks the AI service to generate one.
   function requestQuiz() {
     var topic = findQuizTopic(state.lastUserQuestion);
-    if (topic) {
+    // The built-in quizzes are in English; in Arabic the AI writes the quiz.
+    if (topic && !inArabic()) {
       appendLocalQuiz(topic, 'Give me a multiple-choice quiz about ' + topic.title + '.');
       return;
     }
 
-    var subject = state.lastUserQuestion || 'beginner programming fundamentals';
+    var subject = topic ? topic.title : state.lastUserQuestion || 'beginner programming fundamentals';
     askTutor('Create one multiple-choice quiz about ' + subject + '.', {
       quizMode: true,
       preserveTopic: true,
-      displayText: 'Give me a multiple-choice quiz about ' + subject + '.'
+      displayText: both('Give me a multiple-choice quiz about ' + subject + '.', 'أعطني سؤال اختيار من متعدد عن ' + (topic || state.lastUserQuestion ? subject : 'أساسيات البرمجة') + '.')
     });
   }
 
@@ -1535,7 +1576,7 @@
     var subject = typedSubject || state.lastUserQuestion;
     if (!subject) {
       if (input) {
-        input.value = 'Show me a simple code example for ';
+        input.value = say('Show me a simple code example for ', 'أرني مثال كود بسيطاً عن ');
         input.focus();
         input.dispatchEvent(new Event('input', { bubbles: true }));
       }
@@ -1550,7 +1591,7 @@
     askTutor('Show one simple beginner-friendly code example for ' + subject + '.', {
       simpleExamples: true,
       preserveTopic: true,
-      displayText: 'Show me a simple code example for ' + subject + '.'
+      displayText: both('Show me a simple code example for ' + subject + '.', 'أرني مثال كود بسيطاً عن ' + subject + '.')
     });
   }
 
@@ -1572,7 +1613,9 @@
           });
           if (fb) {
             var name = getLearnerContext().name;
-            fb.textContent = (ok ? 'Spot on, ' + name + '! ' : 'Not quite, ' + name + '. ') + why;
+            var praise = ok ? 'Spot on, ' + name + '! ' : 'Not quite, ' + name + '. ', both = why.split(/\s*\|\s*(?=[^|]*[؀-ۿ])/);
+            fb.classList.toggle('ar-bilingual', !!both[1]);
+            fb.innerHTML = twoLines(praise + (both[1] ? both[0] + ' | ' + (ok ? 'أحسنت يا ' + name + '! ' : 'ليس تماماً يا ' + name + '. ') + both.slice(1).join(' ') : why));
           }
           if (ok && window.TLP_ECONOMY && typeof TLP_ECONOMY.track === 'function') {
             try { TLP_ECONOMY.track('tutor', 1); } catch (e) {}
@@ -1599,7 +1642,14 @@
             analogy: 'Explain the previous concept with a real-life analogy',
             deep: 'Go deeper into the previous programming concept'
           };
-          askTutor(labels[mode] || 'Explain the previous concept again', { preserveTopic: true });
+          var labelsAr = {
+            simpler: 'اشرح إجابتك السابقة بشكل أبسط',
+            easier: 'اشرح إجابتك السابقة بخطوات أسهل',
+            code: 'أرني مثال كود أوضح للمفهوم السابق',
+            analogy: 'اشرح المفهوم السابق بتشبيه من الحياة',
+            deep: 'تعمّق أكثر في المفهوم السابق'
+          };
+          askTutor(labels[mode] || 'Explain the previous concept again', { preserveTopic: true, displayText: both(labels[mode], labelsAr[mode]) });
         };
       });
     });
@@ -1625,7 +1675,8 @@
         };
         btn.textContent = level >= 3 ? 'Ladder complete' : 'Need another hint?';
         if (level >= 3) btn.disabled = true;
-        askTutor(prompts[level], { preserveTopic: true, displayText: 'Hint ' + level + ' of 3: ' + (level === 1 ? 'a nudge' : level === 2 ? 'a stronger clue' : 'half the answer') + '.' });
+        askTutor(prompts[level], { preserveTopic: true, displayText: both('Hint ' + level + ' of 3: ' + (level === 1 ? 'a nudge' : level === 2 ? 'a stronger clue' : 'half the answer') + '.',
+          'التلميح ' + level + ' من 3: ' + ['دفعة صغيرة', 'تلميح أقوى', 'نصف الإجابة'][level - 1] + '.') });
       };
     });
   }
@@ -1633,7 +1684,7 @@
   // Wires the starter suggestion chips shown in the welcome message.
   function wireSuggestions(container) {
     container.querySelectorAll('[data-sugg]').forEach(function (btn) {
-      btn.onclick = function () { askTutor(btn.dataset.sugg || btn.textContent); };
+      btn.onclick = function () { askTutor(btn.dataset.sugg || btn.textContent, { displayText: inArabic() ? both(btn.dataset.sugg, TLP_ARABIC.t(btn.dataset.sugg)) : '' }); };
     });
   }
 
@@ -1665,8 +1716,9 @@
     try {
       var auth = A();
       if (!auth || typeof auth.askRoboUnison !== 'function') throw new Error('AI connection unavailable');
-      var result = await auth.askRoboUnison({
-        message: clean,
+      var arabic = inArabic();
+      var request = {
+        message: arabic ? clean.slice(0, 1500) + (options.quizMode ? AR_QUIZ : AR_NOTE) : clean,
         name: ctx.name,
         pathLabel: ctx.pathLabel,
         diffLabel: ctx.diffLabel,
@@ -1674,7 +1726,20 @@
         quizMode: options.quizMode === true,
         simpleExamples: options.simpleExamples === true,
         history: state.history.slice(-8)
-      });
+      };
+      var result;
+      try { result = await auth.askRoboUnison(request); }
+      catch (e) {
+        // Two languages can use up the answer limit before any text comes out.
+        if (!arabic || !/empty answer/i.test(e && e.message || '')) throw e;
+        request.message = 'Be very brief. ' + request.message;
+        result = await auth.askRoboUnison(request);
+      }
+      // The model sometimes slips into one language only.
+      if (arabic && result && result.mode === 'ai' && !options.quizMode && !isBothLanguages(result.reply)) {
+        request.message = 'Every line in English, then the same line in Arabic (العربية) under it. ' + request.message;
+        try { result = await auth.askRoboUnison(request); } catch (e) {}
+      }
       if (loading && loading.parentNode) loading.remove();
       var quiz = options.quizMode ? normalizeQuiz(result && result.quiz) : null;
       if (quiz) {
@@ -1685,7 +1750,8 @@
         });
         appendMessage('bot', {
           tag: 'Multiple-choice quiz',
-          html: '<p>Choose the best answer:</p>' + renderQuizCard(quiz),
+          ownLanguage: true,
+          html: '<p>' + twoLines(say('Choose the best answer:', 'Choose the best answer: | اختر أفضل إجابة:')) + '</p>' + renderQuizCard(quiz),
           actions: false
         });
         return;
@@ -1708,7 +1774,10 @@
       state.history.push({ role: 'assistant', content: replyText.slice(0, 900) });
       appendMessage('bot', {
         tag: result.mode === 'redirect' ? 'Programming Only' : 'RoboUnison AI',
-        html: formatAiReply(replyText),
+        ownLanguage: true,
+        html: formatAiReply(arabic && result.mode === 'redirect'
+          ? replyText + '\n> أنا RoboUnison، وأساعد فقط في البرمجة والخوارزميات وهياكل البيانات والويب وقواعد البيانات وعلوم الحاسوب. جرّب أن تسألني عن variables أو loops أو functions أو binary أو debugging.'
+          : replyText),
         offtopic: result.mode === 'redirect',
         actions: result.mode === 'ai'
       });
@@ -1890,7 +1959,8 @@
     }
 
     document.querySelectorAll('.tt-chip').forEach(function (chip) {
-      chip.onclick = function () { askTutor(chip.dataset.q || chip.textContent); };
+      var english = chip.dataset.q || chip.textContent;
+      chip.onclick = function () { askTutor(english, { displayText: inArabic() ? both(english, TLP_ARABIC.t(english)) : '' }); };
     });
 
     document.querySelectorAll('.tl-pill').forEach(function (pill) {
@@ -1915,8 +1985,9 @@
           return;
         }
         var prefix = btn.dataset.prefix || '';
+        if (inArabic()) prefix = { 'Explain simply: ': 'اشرح ببساطة: ', 'Step by step easy guide: ': 'خطوة بخطوة: ', 'Show code example for ': 'أرني مثال كود عن ', 'Difference between ': 'ما الفرق بين ' }[prefix] || prefix;
         if (input) {
-          input.value = prefix + input.value.replace(/^(Explain simply: |Step by step easy guide: |Show code example for |Difference between )/i, '');
+          input.value = prefix + input.value.replace(/^(Explain simply: |Step by step easy guide: |Show code example for |Difference between |اشرح ببساطة: |خطوة بخطوة: |أرني مثال كود عن |ما الفرق بين )/i, '');
           input.focus();
           input.dispatchEvent(new Event('input', { bubbles: true }));
         }

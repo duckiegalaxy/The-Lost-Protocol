@@ -68,7 +68,7 @@ html[data-theme="light"] .ar-top { color: #2a2118; }
 
 .ar-tools { display: flex; align-items: center; gap: 7px; margin-left: auto; }
 
-.ar-btn {
+.arc-btn {
   min-height: 36px;
   padding: 0 14px;
   border: 1px solid #b9a67e;
@@ -80,8 +80,8 @@ html[data-theme="light"] .ar-top { color: #2a2118; }
   transition: transform .15s, background .15s, border-color .15s;
 }
 
-.ar-btn:hover { transform: translateY(-1px); background: rgba(239, 230, 210, .16); border-color: #efe6d2; }
-.ar-btn[aria-pressed="true"] { background: rgba(239, 230, 210, .2); }
+.arc-btn:hover { transform: translateY(-1px); background: rgba(239, 230, 210, .16); border-color: #efe6d2; }
+.arc-btn[aria-pressed="true"] { background: rgba(239, 230, 210, .2); }
 
 .ar-primary {
   border-color: var(--ar-red);
@@ -556,7 +556,7 @@ html[data-theme="light"] .ar-top { color: #2a2118; }
   backdrop-filter: blur(10px);
 }
 
-.ar-pager .ar-btn { min-height: 32px; padding: 0 12px; font-size: 10px; }
+.ar-pager .arc-btn { min-height: 32px; padding: 0 12px; font-size: 10px; }
 .ar-dots { display: flex; gap: 5px; }
 
 .ar-dots button {

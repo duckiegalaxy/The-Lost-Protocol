@@ -207,228 +207,8 @@
   };
 
 
-  /*
- * 
- * Voice engine (SpeechSynthesis)
- * 
- * A single speech queue shared by story narration, idle prompts and rewards.
- * Only one utterance is spoken at a time: every new speak() call bumps a
- * generation counter, and callbacks scheduled by an older generation become
- * no ops. That is what makes "stop the old sentence when new text arrives"
- * safe even though the Web Speech API has no reliable cancel acknowledgement.
- */
-  var Voice = (function () {
-    var generation = 0, timers = [], voiceList = [];
-
-    // Voice lists load asynchronously in Chrome/Edge, so this is called on load,
-    // on voiceschanged and a couple of delayed retries. An empty result is
-    // normal until the platform finishes enumerating installed voices.
-    function refreshVoices() {
-      if (!window.speechSynthesis) return [];
-      try { voiceList = speechSynthesis.getVoices() || []; } catch (e) { voiceList = []; }
-      return voiceList;
-    }
-
-    // Ranks English voices so the most natural sounding installed voice wins.
-    // Lower score is better: index in the preference list, with neural/natural
-    // names and en US locales preferred. Unknown voices land at 70 so they are
-    // still usable when nothing better exists.
-    function englishRank(v) {
-      var name = String(v.name || '').toLowerCase();
-      var preferred = [
-        'microsoft aria online', 'microsoft jenny online', 'microsoft michelle online',
-        'microsoft emma online', 'microsoft ava online', 'microsoft ava multilingual online',
-        'google us english', 'samantha', 'serena', 'karen', 'moira', 'tessa',
-        'microsoft ana online', 'microsoft zira', 'microsoft mark', 'microsoft david'
-      ];
-      var score = 70;
-      for (var i = 0; i < preferred.length; i++) {
-        if (name.indexOf(preferred[i]) !== -1) { score = i; break; }
-      }
-      if (score === 70 && /natural|neural/.test(name)) score = 30;
-      if (/^en-us/i.test(v.lang || '')) score -= 1;
-      else if (!/^en-gb/i.test(v.lang || '')) score += 3;
-      return score;
-    }
-    // Guards a callback against a queued ancestor: work belonging to a previous
-    // generation is silently dropped instead of talking over the new text.
-    function active(run) { return run === generation; }
-
-    // setTimeout that remembers its handle and self removes from the tracked
-    // list, so stop() can cancel pending sentence gaps without leaking ids.
-    function later(fn, ms, run) {
-      var id = setTimeout(function () {
-        timers = timers.filter(function (timer) { return timer.id !== id; });
-        if (active(run)) fn();
-      }, ms);
-      timers.push({ id: id });
-    }
-
-    // Splits text into sentences so long passages are fed to the speech engine
-    // in smaller chunks (some browsers truncate or time out on long utterances).
-    // Only sentence final punctuation is a boundary; the decimal point check
-    // stops "3.5" from becoming two fragments. Arabic question marks count too.
-    function splitSentences(text) {
-      var parts = [], start = 0;
-      for (var i = 0; i < text.length; i++) {
-        if (!/[.!?؟]/.test(text[i])) continue;
-        if (text[i] === '.' && /\d/.test(text[i - 1] || '') && /\d/.test(text[i + 1] || '')) continue;
-        parts.push(text.slice(start, i + 1));
-        start = i + 1;
-      }
-      if (start < text.length) parts.push(text.slice(start));
-      return parts;
-    }
-    return {
-    // Starts a new speech run and returns its token. Public because
-    // speakSteps() outside this closure needs the same cancellation semantics.
-    _begin: function () { return ++generation; },
-    _active: active,
-
-    // Younger learners get a slower rate and slightly higher pitch; the path is
-    // read from the body class first (set before auth resolves) and from the
-    // saved path as a fallback.
-    _isKid: function () {
-
-      try {
-        if (document.body && document.body.classList.contains('path-g16')) return true;
-        return (localStorage.getItem('tlp-path') || '') === 'g16';
-      } catch (e) { return false; }
-    },
-    // Strips markup and runs the Arabic translation layer (when the learner has
-    // switched the site to Arabic), returning the text that should be spoken.
-    localize: function (text) {
-      var clean = String(text == null ? '' : text).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-      return window.TLP_ARABIC && window.TLP_ARABIC.isActive() ? window.TLP_ARABIC.t(clean) : clean;
-    },
-
-    // Chooses a voice for the given language. Arabic needs an ar * voice;
-    // anything else is treated as English and sorted by englishRank.
-    // `localOnly` prefers offline voices, used as a fallback when a cloud voice
-    // exists but cannot actually play (common in restricted networks).
-    pick: function (arabic, localOnly) {
-      var vs = refreshVoices();
-      if (arabic) {
-        var ar = vs.filter(function (v) { return /^ar/i.test(v.lang); });
-        return (localOnly ? ar.filter(function (v) { return v.localService; }) : ar)[0] || ar[0] || null;
-      }
-      var en = vs.filter(function (v) { return /^en/i.test(v.lang) && (!localOnly || v.localService); });
-      return en.slice().sort(function (a, b) { return englishRank(a) - englishRank(b); })[0] || null;
-    },
-    /*
- * Speaks a passage sentence by sentence, optionally calling onend when the
- * queue finishes. Side effects: cancels anything already speaking, cancels
- * itself when narration volume is zero or the API is missing (onend still
- * fires so callers are never left waiting), and advances to the next
- * sentence either on utterance end or on error.
- */
-    speak: function (text, onend) {
-      Voice.stop();
-      var clean = Voice.localize(text);
-      if (!clean) { if (onend) onend(); return; }
-      var run = ++generation;
-      if (!window.speechSynthesis || Vol.factor('narr') <= 0) { if (onend) onend(); return; }
-      var parts = splitSentences(clean), i = 0;
-      var next = function () {
-        if (!active(run)) return;
-        if (i >= parts.length) { if (onend) onend(); return; }
-        var t = parts[i++].trim();
-        if (!t) return next();
-        var arabic = /[\u0600-\u06ff]/.test(t), voice = Voice.pick(arabic);
-        var fallback = voice && !voice.localService ? Voice.pick(arabic, true) : null;
-        var usedFallback = false;
-        function speakPart(useFallback) {
-          var selected = useFallback ? fallback : voice;
-          var u = new SpeechSynthesisUtterance(t);
-          if (selected) { u.voice = selected; u.lang = selected.lang; } else { u.lang = arabic ? 'ar-SA' : 'en-US'; }
-          u.rate = Voice._isKid() ? 0.9 : 0.98;
-          u.pitch = Voice._isKid() ? 1.04 : 1;
-          u.volume = Vol.factor('narr');
-          u.onend = function () { later(next, 160, run); };
-          u.onerror = function () {
-            if (!active(run)) return;
-            if (fallback && !usedFallback) { usedFallback = true; speakPart(true); return; }
-            later(next, 0, run);
-          };
-          speechSynthesis.speak(u);
-        }
-        speakPart(false);
-      };
-      next();
-    },
-    // Hard stop: invalidates the current run, clears queued gaps and asks the
-    // platform to cancel speech. Everything is defensive because some browsers
-    // throw when cancel() is called with no active utterance.
-    stop: function () {
-      generation++;
-      timers.forEach(function (timer) { clearTimeout(timer.id); });
-      timers = [];
-      try { speechSynthesis.cancel(); } catch (e) {}
-    }
-  };
-  })();
-
-
-  /*
- * Speaks an array of steps (for example the lines of a tutorial) while telling
- * the caller which step is active, so the UI can highlight each one in turn.
- * @param {string[]} texts Lines to speak, already in display order.
- * @param {function(number):void} [onstep] Called with the index being spoken.
- * @param {function():void} [onend] Called once after the last line.
- * Side effects: stops any previous speech. When speech is unavailable or
- * muted, onstep is still fired on a 2.1s cadence so the visual walkthrough
- * keeps the same timing.
- */
-  Voice.speakSteps = function (texts, onstep, onend) {
-    Voice.stop();
-    var list = (texts || []).map(function (t) { return Voice.localize(t); });
-    var run = Voice._begin();
-    function timed() {
-      list.forEach(function (_, i) { setTimeout(function () { if (Voice._active(run)) { if (onstep) onstep(i); } }, i * 2100); });
-      setTimeout(function () { if (Voice._active(run) && onend) onend(); }, Math.max(600, list.length * 2100));
-    }
-    if (!window.speechSynthesis || Vol.factor('narr') <= 0) { timed(); return; }
-    var i = 0;
-    var next = function () {
-      if (!Voice._active(run)) return;
-      if (i >= list.length) { if (onend) onend(); return; }
-      if (onstep) onstep(i);
-      var t = list[i++];
-      if (!t) return next();
-      var arabic = /[\u0600-\u06ff]/.test(t), voice = Voice.pick(arabic);
-      var fallback = voice && !voice.localService ? Voice.pick(arabic, true) : null;
-      var usedFallback = false;
-      function speakPart(useFallback) {
-        var selected = useFallback ? fallback : voice;
-        var u = new SpeechSynthesisUtterance(t);
-        if (selected) { u.voice = selected; u.lang = selected.lang; } else { u.lang = arabic ? 'ar-SA' : 'en-US'; }
-        u.rate = Voice._isKid() ? 0.92 : 0.99;
-        u.pitch = Voice._isKid() ? 1.04 : 1;
-        u.volume = Vol.factor('narr');
-        u.onend = function () { if (Voice._active(run)) setTimeout(next, 160); };
-        u.onerror = function () {
-          if (!Voice._active(run)) return;
-          if (fallback && !usedFallback) { usedFallback = true; speakPart(true); return; }
-          if (Voice._active(run)) setTimeout(next, 0);
-        };
-        speechSynthesis.speak(u);
-      }
-      speakPart(false);
-    };
-    next();
-  };
-  // Voice enumeration is asynchronous and can arrive late, so it is primed at
-  // load, when the browser reports a change, and again after short delays.
-  function primeVoices() {
-    try { if (window.speechSynthesis) speechSynthesis.getVoices(); } catch (e) {}
-  }
-  primeVoices();
-  if (window.speechSynthesis) {
-    if (typeof speechSynthesis.addEventListener === 'function') speechSynthesis.addEventListener('voiceschanged', primeVoices);
-    else speechSynthesis.onvoiceschanged = primeVoices;
-    setTimeout(primeVoices, 250);
-    setTimeout(primeVoices, 1000);
-  }
+  // Narration lives in tlp-voice.js, which loads before this file.
+  var Voice = window.TLP_VOICE;
 
 
   // Resolves the name to greet the learner with. Prefers the signed in learner
@@ -667,6 +447,7 @@
     '@media(max-width:520px){header nav .wrap.has-menu .themetog{width:34px;height:34px;padding:0;justify-content:center}header nav .wrap.has-menu .themetog span{width:26px;height:26px}header nav .wrap.has-menu .themetog span:not(.on){display:none}}' +
     '@media(max-width:420px){header nav .wrap.has-menu .navmenu-btn{width:40px;padding:0;justify-content:center}header nav .wrap.has-menu .navmenu-btn>span:not(.mbars){display:none}}' +
 
+    '.voiceset{display:grid;gap:8px;margin-top:10px}.voicerow{display:flex;gap:8px;align-items:flex-end}.voicerow label{flex:1;min-width:0;display:grid;gap:4px;font-size:14px}.voicerow select{width:100%;min-height:42px;padding:6px 10px;border-radius:10px;border:1px solid var(--line,#345);background:var(--panel,#111a2e);color:var(--fg,#f3efe8);font:inherit}' +
     '.volset{display:grid;gap:10px;margin:6px 0 2px}' +
     '.volrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px;padding:10px 12px;border:1px solid var(--line,rgba(255,255,255,.2));border-radius:13px;background:color-mix(in srgb,var(--bg,#0b0f14) 55%,transparent)}' +
     '.volrow .volhead{display:grid;gap:1px;grid-column:1;cursor:pointer}' +
@@ -796,7 +577,7 @@
     if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && (a.value || '').length) return false;
     if (a && a.isContentEditable) return false;
     if (window.TLP_BUSY) return false;
-    if ($('#cine') || $('.tlpm:not([hidden])')) return false;
+    if ($('#cine') || $('#liveOv') || $('.tour') || $('.tlpm:not([hidden])')) return false;
     return true;
   }
   function hideIdle() { var p = $('#tlpIdle'); if (p) p.remove(); }
@@ -860,21 +641,8 @@
 
 
 
-  function sayIdle(text, pitch, rate) {
-    if (store.get('tlp-mute') === '1' || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
-    var nv = Vol.factor('narr');
-    if (nv <= 0) return;
-    try {
-      var s = window.speechSynthesis;
-      s.cancel();
-      var spoken = Voice.localize(text);
-      var arabic = /[\u0600-\u06ff]/.test(spoken);
-      var voice = Voice.pick(arabic);
-      var u = new SpeechSynthesisUtterance(spoken);
-      u.pitch = pitch; u.rate = rate; u.volume = .95 * nv;
-      if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = arabic ? 'ar-SA' : 'en-US'; }
-      s.speak(u);
-    } catch (e) {}
+  function sayIdle(text) {
+    if (store.get('tlp-mute') !== '1') Voice.speak(text);
   }
   function kidPlayer() {
     try { return document.body.classList.contains('path-g16') || document.body.classList.contains('kid-fx'); } catch (e) { return false; }
@@ -891,7 +659,7 @@
         '<button type="button" id="tlpIdleBtn">I am here</button>' +
         '<button type="button" class="jd-off" id="tlpAfkOff">Turn this surprise off</button>';
       jumpSting();
-      sayIdle('Are you still here, ' + (n || 'Player') + '? Hello?', .35, .78);
+      sayIdle('Are you still here, ' + (n || 'Player') + '? Hello?');
     } else if (kid) {
       p.className = 'idle-kid';
       p.innerHTML = '<div class="bubble" id="tlpIdleTxt">Are you still here, <b>' + esc(n || 'Player') + '</b>? Hello?</div>' +
@@ -900,7 +668,7 @@
         '<rect x="56" y="142" width="88" height="62" rx="18"/><path d="M56 160l-22 22"/><g class="arm"><path d="M144 160l30-34"/><circle class="fl" cx="177" cy="122" r="7"/></g></svg>' +
         '<button type="button" id="tlpIdleBtn">Yes, I am here!</button>';
       kidSting();
-      sayIdle('Are you still here, ' + (n || 'Player') + '? Hello?', 1, .95);
+      sayIdle('Are you still here, ' + (n || 'Player') + '? Hello?');
     } else {
       p.innerHTML = '<div class="bubble" id="tlpIdleTxt">' + (n ? 'Are you still here, <b>' + esc(n) + '</b>? Hello?' : 'Are you still here? Hello?') + '</div>' +
         '<svg class="rb" viewBox="0 0 200 220" aria-hidden="true"><g class="ant"><line x1="100" y1="14" x2="100" y2="48"/><circle class="fl" cx="100" cy="12" r="8"/></g>' +
@@ -947,11 +715,11 @@
       m.innerHTML = '<div class="tlpm-pan" role="dialog" aria-modal="true" aria-labelledby="tlpVolT">' +
         '<button class="tlpm-x" type="button" id="tlpVolX" aria-label="Close"><i class="ic ic-close"></i></button>' +
         '<h2 id="tlpVolT">Volume</h2><p class="s">Sound levels are saved on this device.</p>' +
-        Vol.ui() +
+        Vol.ui() + '<div id="tlpVoices"></div>' +
         '<div class="tlpm-row"><button class="tlpm-btn" id="tlpVolMute" type="button">Mute everything</button><button class="tlpm-btn pri" id="tlpVolOk" type="button">Done</button></div>' +
         '</div>';
       document.body.appendChild(m);
-      var close = function () { m.hidden = true; };
+      var close = function () { m.hidden = true; Voice.stop(); };
       $('#tlpVolX').onclick = close;
       $('#tlpVolOk').onclick = close;
       m.addEventListener('click', function (e) { if (e.target === m) close(); });
@@ -963,6 +731,8 @@
         else { Vol.set('master', 0); muteBtn.textContent = 'Sound back on'; }
       };
     }
+    // Rebuilt on every opening because the list of voices loads late.
+    var vb = m.querySelector('#tlpVoices'); vb.innerHTML = Voice.ui(); Voice.wire(vb);
     var mb = m.querySelector('#tlpVolMute');
     if (mb) mb.textContent = Vol.get().master === 0 ? 'Sound back on' : 'Mute everything';
     Vol.apply();

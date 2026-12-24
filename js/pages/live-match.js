@@ -9,8 +9,9 @@
  */
 (function () {
   'use strict';
-  const RULES = TLP_ARENA.RULES, pts = TLP_ARENA.pts;
+  const RULES = TLP_ARENA.RULES, pts = TLP_ARENA.pts, goals = TLP_ARENA.goals;
   const NAMES_ = { duel: 'Live duel', coop: 'Live co-op' };
+  const nameOf = M => M.cup ? 'Robot Cup' : NAMES_[M.kind];
   const AWAY = 6000, GONE = 30000, CATCH_UP = 45000;
   const CMD = {
     time_more: '+30 seconds for both of you', time_less: '30 seconds gone. Hurry!', double: 'Double points this round',
@@ -22,16 +23,16 @@
 
   const other = () => L.host ? 'guest' : 'host';
   const curKey = () => TLP_ARENA.key(L.M, L.M.round);
-  const alive = () => !!L.peer && !L.bye && Date.now() - L.seen < AWAY;
+  const alive = () => !!L.bot || !!L.peer && !L.bye && Date.now() - L.seen < AWAY;
   const left = () => L.M.frozen ? L.M.left : Math.max(0, L.end - Date.now());
   const lives = p => TLP_ARENA.lives(L.M, [L.me, L.peer], p);
   const seeds = () => Array.from({ length: 3 }, () => TLP_SEEDED.randomSeed());
-  const newMatch = (kind, game) => ({ kind, game, phase: 'lobby', round: 0, seeds: seeds(), left: 0, frozen: false, paused: false, hb: {}, dbl: {}, fx: {}, lost: 0, cut: '', why: '', guestId: '' });
+  const newMatch = (kind, game, cup) => ({ kind, cup: !!cup, game, phase: 'lobby', round: 0, seeds: seeds(), left: 0, frozen: false, paused: false, hb: {}, dbl: {}, fx: {}, lost: 0, cut: '', why: '', guestId: '' });
 
   /* ---- Session ---- */
   const store = 'tlp-live:';
   function save() {
-    try { sessionStorage.setItem(store + L.code, JSON.stringify({ host: L.host, kind: L.M && L.M.kind, to: L.to, me: L.me, M: L.host ? L.M : null, end: L.end, did: L.did, script: L.stage ? S.script : null })); } catch (e) {}
+    try { sessionStorage.setItem(store + L.code, JSON.stringify({ host: L.host, kind: L.M && L.M.kind, to: L.to, me: L.me, bot: L.bot && L.peer, M: L.host ? L.M : null, end: L.end, did: L.did, script: L.stage ? S.script : null })); } catch (e) {}
   }
   function load(c) { try { return JSON.parse(sessionStorage.getItem(store + c) || 'null'); } catch (e) { return null; } }
 
@@ -43,19 +44,23 @@
     L = {
       code: c, host, to: o.to || (old && old.to) || null, peer: null, seen: Date.now(), bye: false, end: (old && old.end) || 0, stage: '', full: false,
       me: (old && old.me) || { id: TLP_LIVE.code(10), name: '', ready: 0, res: {}, miss: {} },
-      M: host ? ((old && old.M) || newMatch(o.kind, 1)) : null, did: (old && old.did) || {}, resume: old && old.script, sig: '', at: 0, db: null, feed: []
+      M: host ? ((old && old.M) || newMatch(o.kind, 1, o.cup)) : null, bot: null, did: (old && old.did) || {}, resume: old && old.script, sig: '', at: 0, db: null, feed: []
     };
     L.me.look = TLP_ARENA.look(window.TLP_AVATAR && TLP_AVATAR.get());
     L.me.name = String((who && who.name) || S.name || (host ? 'Player 1' : 'Player 2')).slice(0, 24);
     try { history.replaceState(null, '', location.pathname + '?live=' + c); } catch (e) {}
-    if (!sb()) { card('<h2>Live play is offline</h2><p>Could not reach the game server. Check your connection and try again.</p>' + btn('leave', 'Back')); return; }
-    const mine = L;
-    L.ch = sb().channel(PRE + 'match-' + c, { config: { broadcast: { self: false } } });
-    L.ch.on('broadcast', { event: 'm' }, ({ payload }) => { if (L === mine) recv(payload); });
-    L.ch.subscribe(s => { if (L !== mine) return; L.on = s === 'SUBSCRIBED'; if (L.on) { L.sig = ''; if (L.host && L.M.phase === 'lobby' && L.to && !L.peer) ring(); } draw(); });
+    if (host && old && old.bot) playBot(old.bot);
+    if (!sb() && !L.bot) { card('<h2>Live play is offline</h2><p>Could not reach the game server. Check your connection and try again.</p>' + btn('leave', 'Back')); return; }
+    if (!L.bot) connect(c);
     L.tick = setInterval(tick, 200);
     touch(); L.dbTick = setInterval(touch, 15000); L.cmdTick = setInterval(commands, 5000);
     save(); draw();
+  }
+  function connect(c) {
+    const mine = L;
+    L.ch = sb().channel(PRE + 'match-' + c, { config: { broadcast: { self: false } } });
+    L.ch.on('broadcast', { event: 'm' }, ({ payload }) => { if (L === mine && !L.bot) recv(payload); });
+    L.ch.subscribe(s => { if (L !== mine || L.bot) return; L.on = s === 'SUBSCRIBED'; if (L.on) { L.sig = ''; if (L.host && L.M.phase === 'lobby' && L.to && !L.peer) ring(); } draw(); });
   }
   function ring() {
     if (L.inv) L.inv.stop();
@@ -64,13 +69,45 @@
     draw();
   }
   function send(m) { if (L && L.ch && L.on) try { L.ch.send({ type: 'broadcast', event: 'm', payload: m }); } catch (e) {} }
+  // The rival robot: a local opponent, so one person can play. Nothing is sent.
+  function playBot(peer) {
+    if (L.inv) { L.inv.stop(); L.inv = null; }
+    if (L.ch) { send({ t: 'bye', id: L.me.id }); const ch = L.ch; setTimeout(() => { try { sb().removeChannel(ch); } catch (e) {} }, 400); }
+    if (L.db) sb().rpc('live_room_touch', { p_code: L.code, p_kind: L.M.kind, p_name: L.me.name, p_status: 'over' }).then(() => {}, () => {});
+    L.ch = null; L.on = false; L.db = false; L.ringing = ''; L.to = null; L.bot = {};
+    L.peer = peer || { id: 'rival', name: 'Forka', ready: 0, res: {}, miss: {}, look: TLP_ARENA.look({ animal: 'forka', pal: ((window.TLP_AVATAR && TLP_AVATAR.crew || {}).forka || {}).pal }), lines: [], pos: 0, n: 0, run: false };
+    L.M.guestId = L.peer.id;
+  }
+  // ponytail: one difficulty with random timing; scale t by the player's level if it feels unfair.
+  function botStep() {
+    const M = L.M, p = L.peer, k = curKey();
+    p.ready = L.me.ready; L.seen = Date.now();
+    if (M.phase === 'lobby' || M.phase === 'over') { p.pos = p.n = 0; p.run = false; return; }
+    p.at = k;
+    if (M.phase !== 'play' || p.res[k]) { p.run = false; return; }
+    const par = (GENLV && GENLV.par) || 3;
+    if (L.bot.k !== k) L.bot = { k, on: M.cut === k ? 0 : RULES.duel.ms - left(), at: L.seen, t: 45000 + Math.random() * 45000, slip: Math.random() < .4, extra: Math.random() < .5 ? 0 : 1 };
+    // Its own play time: the round clock jumps when the player finishes first.
+    const b = L.bot; if (!M.frozen) b.on += Math.min(1000, L.seen - b.at); b.at = L.seen;
+    const u = b.on / b.t, n = par + b.extra, step = from => Math.max(0, Math.min(8, Math.floor((u - from) / .08 * 9)));
+    p.n = Math.max(0, Math.min(n, Math.ceil(u * 1.2 * n)));
+    if (b.slip && u > .6 && u < .68) { p.run = true; p.pos = Math.min(5, step(.6)); return; }
+    if (b.slip && u >= .68 && !p.miss[k]) p.miss[k] = 1;
+    p.run = u > .92; p.pos = p.run ? step(.92) : 0;
+    if (u >= 1) { p.run = false; p.pos = 8; p.res[k] = award(n, par, 0); }
+  }
+  // Points and goals for a puzzle solved with n blocks.
+  function award(n, par, hints) {
+    const st = n <= par ? 3 : n <= par + 1 ? 2 : 1, secs = Math.round(left() / 1000);
+    return { pts: Math.max(20, Math.max(50, 500 - n * 25 + st * 50) + Math.min(150, secs * 2) - hints * 20), g: n <= par ? 2 : 1, n, left: secs };
+  }
   function leave() {
     if (!L) return;
     const l = L; send({ t: 'bye', id: l.me.id });
     clearInterval(l.tick); clearInterval(l.dbTick); clearInterval(l.cmdTick);
     if (l.inv) l.inv.stop();
     if (l.db) sb().rpc('live_room_touch', { p_code: l.code, p_kind: l.M ? l.M.kind : 'duel', p_name: l.me.name, p_status: 'over' }).then(() => {}, () => {});
-    setTimeout(() => { try { sb().removeChannel(l.ch); } catch (e) {} }, 400);
+    if (l.ch) setTimeout(() => { try { sb().removeChannel(l.ch); } catch (e) {} }, 400);
     try { sessionStorage.removeItem(store + l.code); history.replaceState(null, '', location.pathname); } catch (e) {}
     if (l.view) try { l.view.drop(); } catch (e) {}
     L = null;
@@ -113,7 +150,7 @@
     if (M.phase === 'lobby' || M.phase === 'over') {
       const g = M.phase === 'over' ? M.game + 1 : M.game;
       if (here && L.me.ready === g && L.peer.ready === g) {
-        if (M.phase === 'over') { L.M = Object.assign(newMatch(M.kind, g), { guestId: M.guestId }); }
+        if (M.phase === 'over') { L.M = Object.assign(newMatch(M.kind, g, M.cup), { guestId: M.guestId }); }
         go('count', 3800);
       }
       return;
@@ -149,13 +186,13 @@
     L.stage = k; S.run = false;
     const q = M.seeds.map((s, i) => ({ seedMode: true, gen: TLP_SEEDED.createRun('seed', s, { count: 3 }).stages[i].gen, timeLimitMs: RULES[M.kind].ms }));
     const spot = modeRun ? modeRun.returnSpot : { c: S.ci, l: S.li };
-    modeRun = { live: api, kind: M.kind, seedMode: true, title: NAMES_[M.kind], seed: M.seeds[M.round], queue: q, index: M.round, points: 0, scripts: [], stageLog: [], returnSpot: spot, coop: null, duel: null, modifier: null, rules: { lives: 3, maxLives: 3, timeLimitMs: RULES[M.kind].ms, hintCost: 20, streak: 0, maxStreak: 0, hints: 0, hintsTotal: 0, misses: 0, runT0: Date.now(), totalTimeMs: 0, stageT0: 0 } };
+    modeRun = { live: api, kind: M.kind, seedMode: true, title: nameOf(M), seed: M.seeds[M.round], queue: q, index: M.round, points: 0, scripts: [], stageLog: [], returnSpot: spot, coop: null, duel: null, modifier: null, rules: { lives: 3, maxLives: 3, timeLimitMs: RULES[M.kind].ms, hintCost: 20, streak: 0, maxStreak: 0, hints: 0, hintsTotal: 0, misses: 0, runT0: Date.now(), totalTimeMs: 0, stageT0: 0 } };
     document.querySelectorAll('.modal').forEach(m => { if (m.id !== 'commsModal') m.hidden = true; });
     showModeStage();
     L.fx = ''; L.me.at = k;
     if (L.resume && M.phase !== 'count') { S.script = L.resume; const w = a => a.forEach(b => { S.id = Math.max(S.id, b.id); w(kids(b)); }); w(S.script); render(); }
     L.resume = null;
-    try { TLP_PRESENCE.setActivity('Playing a ' + NAMES_[M.kind].toLowerCase()); } catch (e) {}
+    try { TLP_PRESENCE.setActivity(M.cup ? 'Playing Robot Cup' : 'Playing a ' + NAMES_[M.kind].toLowerCase()); } catch (e) {}
   }
   function effects() {
     const f = L.M.fx[curKey()] || [], sig = f.join();
@@ -169,9 +206,7 @@
     // The robot solved the puzzle with n blocks.
     solved(n) {
       const k = curKey(); if (L.M.phase !== 'play' || L.me.res[k]) return;
-      const par = GENLV.par || n, st = n <= par ? 3 : n <= par + 1 ? 2 : 1, secs = Math.round(left() / 1000);
-      const got = Math.max(20, Math.max(50, 500 - n * 25 + st * 50) + Math.min(150, secs * 2) - (modeRun.rules.hints || 0) * 20);
-      L.me.res[k] = { pts: got, n, left: secs };
+      L.me.res[k] = award(n, GENLV.par || n, modeRun.rules.hints || 0);
       L.sig = ''; try { confetti(); } catch (e) {}
       draw();
     },
@@ -240,11 +275,13 @@
     return Date.now() - L.doneAt > (r.out ? 2500 : 1600) && !!L.peer && !L.peer.res[k];
   }
   const plate = (p, sub, on) => '<span class="cp-player' + (on ? ' on' : '') + '"><b>' + esc(p === L.me ? 'You' : p ? p.name : 'Waiting...') + '</b><small>' + sub + '</small></span>';
+  const blocks = n => (n || 0) + (n === 1 ? ' block' : ' blocks');
+  const score = p => { const g = goals(p, L.M); return L.M.cup ? g + (g === 1 ? ' goal' : ' goals') : pts(p, L.M) + ' points'; };
   function lobby() {
     const M = L.M, here = alive(), f = L.to;
     const mine = L.me.ready === M.game, theirs = here && L.peer.ready === M.game;
-    let h = '<h2>' + NAMES_[M.kind] + '</h2><div class="cp-players">' + plate(L.me, mine ? 'Ready' : 'Here', mine) + plate(here ? L.peer : f ? { name: f.name } : null, here ? (theirs ? 'Ready' : 'Here') : 'Not here yet', theirs) + '</div>';
-    if (here) return h + '<p>' + (M.kind === 'duel' ? 'You both get the same three puzzles at the same time. Most points wins.' : 'Solve the same three puzzles together. You share four hearts, and you can see each other\'s blocks.') + ' The clock starts when you are both ready.</p><div class="live-row">' + (mine ? '<button class="btn" disabled>Waiting for ' + esc(L.peer.name) + '</button>' : btn('ready', "I'm ready")) + btn('leave', 'Leave', 1) + '</div>';
+    let h = '<h2>' + nameOf(M) + '</h2><div class="cp-players">' + plate(L.me, mine ? 'Ready' : 'Here', mine) + plate(here ? L.peer : f ? { name: f.name } : null, here ? (theirs ? 'Ready' : 'Here') : 'Not here yet', theirs) + '</div>';
+    if (here) return h + '<p>' + (M.cup ? 'Same three puzzles for both of you. Solve one to score a goal. Use the fewest blocks and it counts as two.' : M.kind === 'duel' ? 'You both get the same three puzzles at the same time. Most points wins.' : 'Solve the same three puzzles together. You share four hearts, and you can see each other\'s blocks.') + ' The clock starts when you are both ready.</p><div class="live-row">' + (mine ? '<button class="btn" disabled>Waiting for ' + esc(L.peer.name) + '</button>' : btn('ready', "I'm ready")) + btn('leave', 'Leave', 1) + '</div>';
     if (!L.host) return h + '<p>Waiting for the other player to come back.</p>' + btn('leave', 'Leave', 1);
     const R = { ring: 'Calling ' + esc(f && f.name) + '. The game starts once they join.', no: esc(f && f.name) + ' declined.', busy: esc(f && f.name) + ' is busy right now.', none: esc(f && f.name) + ' did not answer.', refused: 'The invite could not be sent. Check that you are still friends.', yes: esc(f && f.name) + ' is joining.' };
     if (f && L.ringing) h += '<p role="status">' + R[L.ringing] + '</p>' + (L.ringing === 'ring' || L.ringing === 'yes' ? '' : btn('again', 'Invite again'));
@@ -252,13 +289,13 @@
       let fr = []; try { fr = TLP_PRESENCE.friends().filter(x => x.online && idOf(x)); } catch (e) {}
       h += '<p>' + (fr.length ? 'Pick a friend who is online, or send the link.' : 'No friends are online right now. Send a friend the link instead.') + '</p><div class="live-friends">' + fr.slice(0, 8).map(x => '<button type="button" class="btn ghost sm" data-live="pick" data-pid="' + esc(x.pid) + '">Invite ' + esc(x.name) + '</button>').join('') + '</div>';
     }
-    return h + '<div class="live-row">' + btn('link', 'Copy invite link', 1) + btn('local', 'Play on one device', 1) + btn('leave', 'Cancel', 1) + '</div>';
+    return h + '<div class="live-row">' + (M.kind === 'duel' ? btn('bot', 'Play against Forka', 1) : '') + btn('link', 'Copy invite link', 1) + (M.cup ? '' : btn('local', 'Play on one device', 1)) + btn('leave', 'Cancel', 1) + '</div>';
   }
   function result() {
-    const M = L.M, a = pts(L.me, M), b = pts(L.peer, M), pn = L.peer ? L.peer.name : 'Your friend';
+    const M = L.M, a = TLP_ARENA.rank(L.me, M), b = TLP_ARENA.rank(L.peer, M), level = M.cup && a !== b && goals(L.me, M) === goals(L.peer, M), pn = L.peer ? L.peer.name : 'Your friend';
     const t = M.why === 'left' ? esc(pn) + ' left the match' : M.why === 'admin' ? 'An admin ended the match' : M.kind === 'coop' ? (M.why === 'lives' ? 'Out of hearts' : 'Co-op complete!') : a === b ? "It's a tie!" : a > b ? 'You win!' : esc(pn) + ' wins!';
     const again = L.me.ready === M.game + 1;
-    return '<h2>' + t + '</h2><div class="cp-players">' + plate(L.me, a + ' points', a >= b) + plate(L.peer, b + ' points', b >= a) + '</div><p>' + (M.kind === 'coop' ? 'Team score: ' + (a + b) + ' points. ' : '') + 'Your campaign progress was not changed.</p><div class="live-row">' + (M.why === 'left' || !alive() ? '' : again ? '<button class="btn" disabled>Waiting for ' + esc(pn) + '</button>' : btn('rematch', 'Rematch')) + btn('leave', 'Leave', 1) + '</div>';
+    return '<h2>' + t + '</h2><div class="cp-players">' + plate(L.me, score(L.me) + (level ? '</small><small>' + pts(L.me, M) + ' points' : ''), a >= b) + plate(L.peer, score(L.peer) + (level ? '</small><small>' + pts(L.peer, M) + ' points' : ''), b >= a) + '</div><p>' + (M.kind === 'coop' ? 'Team score: ' + (a + b) + ' points. ' : level ? 'The goals are level, so points decide. ' : '') + 'Your campaign progress was not changed.</p><div class="live-row">' + (M.why === 'left' || !alive() ? '' : again ? '<button class="btn" disabled>Waiting for ' + esc(pn) + '</button>' : btn('rematch', 'Rematch')) + btn('leave', 'Leave', 1) + '</div>';
   }
   function draw() {
     if (!L) return;
@@ -271,20 +308,20 @@
     if (M.frozen || !alive()) return card(M.paused ? '<h2>Paused</h2><p>An admin paused the match. The clock is stopped for both of you.</p>' : '<h2>Reconnecting</h2><p>Waiting for ' + esc(L.peer ? L.peer.name : 'your friend') + '. The clock is stopped.</p>' + btn('leave', 'Leave', 1));
     if (M.phase === 'count') { const n = Math.ceil(left() / 1000); return card('<p>Round ' + (M.round + 1) + ' of ' + M.seeds.length + '</p><h2 class="live-count" aria-live="assertive">' + (n > 3 ? 'Get ready' : n || 'Go') + '</h2>'); }
     if (M.phase === 'between') {
-      const k = curKey(), a = L.me.res[k], b = L.peer && L.peer.res[k], w = r => r && !r.out ? 'Solved with ' + r.n + ' blocks' : 'Not solved';
-      return card('<h2>Round ' + (M.round + 1) + ' done</h2><div class="cp-players">' + plate(L.me, w(a) + '<br>' + pts(L.me, M) + ' points', a && !a.out) + plate(L.peer, w(b) + '<br>' + pts(L.peer, M) + ' points', b && !b.out) + '</div>');
+      const k = curKey(), a = L.me.res[k], b = L.peer && L.peer.res[k], w = r => M.cup ? (r && r.g === 2 ? 'Two goals! Fewest blocks' : r && r.g ? 'Goal!' : 'No goal') : r && !r.out ? 'Solved with ' + blocks(r.n) : 'Not solved';
+      return card('<h2>Round ' + (M.round + 1) + ' done</h2><div class="cp-players">' + plate(L.me, w(a) + '</small><small>' + score(L.me), a && !a.out) + plate(L.peer, w(b) + '</small><small>' + score(L.peer), b && !b.out) + '</div>');
     }
     if (watching()) {
       const r = L.me.res[curKey()], p = L.peer;
-      return card('<h2>' + (r.out ? 'Out of hearts' : 'Solved!') + '</h2><div class="cp-players">' + plate(L.me, pts(L.me, M) + ' points', !r.out) + plate(p, (p.run ? 'Running' : p.n + ' blocks') + ', ' + lives(p) + ' hearts') + '</div><div class="live-row">' + btn('leave', 'Leave', 1) + '</div>');
+      return card('<h2>' + (r.out ? 'Out of hearts' : 'Solved!') + '</h2><div class="cp-players">' + plate(L.me, score(L.me), !r.out) + plate(p, (p.run ? 'Running' : blocks(p.n)) + ', ' + lives(p) + ' hearts') + '</div><div class="live-row">' + btn('leave', 'Leave', 1) + '</div>');
     }
     card('');
   }
   function bar(el) {
     const M = L.M, k = curKey(), hearts = n => '<span class="mb-lives" aria-label="' + n + ' hearts left">' + '<i class="on" aria-hidden="true">&#9829;</i>'.repeat(n) + (n ? '' : '<i class="off" aria-hidden="true">&#9829;</i>') + '</span>';
-    const who = (p, me) => { const r = p.res[k]; const st = r ? (r.out ? 'out this round' : 'solved') : p.run ? 'running' : (p.n || 0) + ' blocks'; return '<span class="mb-player' + (r && !r.out ? ' on' : '') + '"><b>' + esc(me ? 'You' : p.name) + '</b><small>' + pts(p, M) + ' pts, ' + st + '</small>' + (M.kind === 'duel' ? hearts(lives(p)) : '') + '</span>'; };
+    const who = (p, me) => { const r = p.res[k]; const st = r ? (r.out ? 'out this round' : 'solved') : p.run ? 'running' : blocks(p.n); return '<span class="mb-player' + (r && !r.out ? ' on' : '') + '"><b>' + esc(me ? 'You' : p.name) + '</b><small>' + (M.cup ? score(p) : pts(p, M) + ' pts') + ', ' + st + '</small>' + (M.kind === 'duel' ? hearts(lives(p)) : '') + '</span>'; };
     const fx = (M.fx[k] || []).map(f => ({ fog: 'Fog', mirror: 'Mirror', budget: 'Max ' + (GENLV && GENLV.cap) + ' blocks' }[f])).concat(M.dbl[k] ? 'Double points' : []);
-    const html = '<div class="mb-left"><span class="mb-badge mb-' + M.kind + '">' + NAMES_[M.kind] + '</span><span class="mb-stage">Round <b>' + (M.round + 1) + '</b> / ' + M.seeds.length + '</span>' + (M.kind === 'coop' ? hearts(lives()) : '') + '</div><div class="mb-mid"><span class="mb-coop">' + who(L.me, 1) + (L.peer ? who(L.peer) : '') + '</span></div><div class="mb-right">' + fx.map(x => '<span class="mb-mod">' + x + '</span>').join('') + (L.watched ? '<span class="mb-mod">Admin watching</span>' : '') + '<button type="button" class="mb-share" data-live="voice">' + (L.peer && L.peer.voice && !L.me.voice ? 'Join ' + esc(L.peer.name) + ' in voice' : 'Voice') + '</button><button type="button" class="mb-share" data-live="leave">Leave</button></div>';
+    const html = '<div class="mb-left"><span class="mb-badge mb-' + M.kind + '">' + nameOf(M) + '</span><span class="mb-stage">Round <b>' + (M.round + 1) + '</b> / ' + M.seeds.length + '</span>' + (M.kind === 'coop' ? hearts(lives()) : '') + '</div><div class="mb-mid"><span class="mb-coop">' + who(L.me, 1) + (L.peer ? who(L.peer) : '') + '</span></div><div class="mb-right">' + fx.map(x => '<span class="mb-mod">' + x + '</span>').join('') + (L.watched ? '<span class="mb-mod">Admin watching</span>' : '') + (L.bot ? '' : '<button type="button" class="mb-share" data-live="voice">' + (L.peer && L.peer.voice && !L.me.voice ? 'Join ' + esc(L.peer.name) + ' in voice' : 'Voice') + '</button>') + '<button type="button" class="mb-share" data-live="leave">Leave</button></div>';
     el.hidden = false; el.onclick = click;
     if (el._h !== html || !el.firstChild) { el._h = html; el.innerHTML = html; }
   }
@@ -308,6 +345,7 @@
     // After this page itself froze, give the friend's messages time to arrive.
     if (Date.now() - L.last > 3000) L.seen = Date.now();
     L.last = Date.now();
+    if (L.bot) botStep();
     if (L.host) hostStep();
     const M = L.M, now = Date.now();
     if (M && M.phase !== 'lobby' && M.phase !== 'over' && !L.full) {
@@ -325,6 +363,7 @@
     if (L.host) { M.left = M.frozen ? M.left : Math.max(0, L.end - now); }
     const sig = JSON.stringify([p, M && L.host ? Object.assign({}, M, { left: 0 }) : 0, L.host && M.cut]);
     if (L.on && (sig !== L.sig || now - L.at > 1000)) { L.sig = sig; L.at = now; send(p); if (L.host) send(Object.assign({ t: 'm' }, M)); save(); }
+    else if (L.bot && now - L.at > 1000) { L.at = now; save(); }
     draw();
   }
 
@@ -373,6 +412,7 @@
     else if (a === 'rematch') L.me.ready = L.M.game + 1;
     else if (a === 'leave') { leave(); return; }
     else if (a === 'local') { const k = L.M.kind; leave(); startMode(k, false, null, { partner: 'Player 2' }); return; }
+    else if (a === 'bot') playBot();
     else if (a === 'again') ring();
     else if (a === 'pick') { const f = TLP_PRESENCE.friends().find(x => x.pid === b.dataset.pid); if (f) { L.to = { id: idOf(f), name: f.name }; ring(); } }
     else if (a === 'link') { copyText(location.origin + location.pathname + '?live=' + L.code, 'Invite link copied.'); b.textContent = 'Link copied'; return; }
@@ -384,8 +424,9 @@
   window.addEventListener('pagehide', () => { if (L) save(); });
 
   /* ---- Entry points ---- */
-  const host = kind => open({ host: true, kind });
+  const host = (kind, cup) => open({ host: true, kind, cup });
   [['multiCoop', 'coop'], ['hfCoop', 'coop'], ['multiDuel', 'duel'], ['hfDuel', 'duel']].forEach(([id, k]) => { const b = document.getElementById(id); if (b) b.onclick = () => host(k); });
+  const mc = $('#multiCup'); if (mc) mc.onclick = () => host('duel', true);
   const q = new URLSearchParams(location.search);
   if (q.get('live')) {
     const c = q.get('live').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24), kind = q.get('host');

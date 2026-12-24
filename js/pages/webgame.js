@@ -1589,7 +1589,7 @@ function narrationLabel(){const b=$('#nar');if(!b)return;b.textContent=narrating
 // Handle stop narration logic.
 function stopNarration(){narrating=false;try{TLP.Voice.stop()}catch(e){}if(au){try{au.pause()}catch(e){}au=null}try{if(window.TLP_EXPLAIN)TLP_EXPLAIN.stop()}catch(e){}narrationLabel()}
 // Handle narration text logic.
-function narrationText(){const L=lv(),k=key(S.ci,S.li);if(!GENLV&&PATH==='g16'&&NARRATION[k])return window.TLP_ARABIC&&TLP_ARABIC.isActive()?(NARRATION_AR[k]||TLP_ARABIC.t(NARRATION[k])):NARRATION[k];return String(L.learn||'').replace(/<[^>]+>/g,' ')+' Your mission: '+String(L.mis||'').replace(/<[^>]+>/g,' ')}
+function narrationText(){const L=lv(),k=key(S.ci,S.li);if(!GENLV&&PATH==='g16'&&NARRATION[k])return window.TLP_ARABIC&&TLP_ARABIC.isActive()?(NARRATION_AR[k]||TLP_ARABIC.t(NARRATION[k])):NARRATION[k];const say=x=>TLP.Voice.localize(x||'');return say(L.learn)+' '+say('Your mission')+': '+say(L.mis)}
 // Handle speak narration logic.
 function speakNarration(done){try{if(window.TLP&&TLP.Voice&&TLP.Voice.speak){TLP.Voice.speak(narrationText(),done);return}}catch(e){}done()}
 // Read the active lesson card aloud using the shared speech engine.
@@ -1652,7 +1652,7 @@ const learnedHTML=c=>`<div class="learned"><b>What you learned in ${CH[c].t.repl
 function stopSay(){narrating=false;try{TLP.Voice.stop()}catch(e){}if(au){try{au.pause()}catch(e){}au=null}narrationLabel()}
 // Handle say learned logic.
 function sayLearned(c){stopSay();try{if(NARRATION['ch'+c]){au=new Audio(NARRATION['ch'+c]);au.play().catch(()=>{});return}
- TLP.Voice.speak('Congratulations '+S.name+'! You finished '+CH[c].n+', '+CH[c].t.replace('Boss: ','')+'. Here is what you learned. '+LEARN[c].join(' '))}catch(e){}}
+ TLP.Voice.speakSteps(['Congratulations '+S.name+'!','You finished '+CH[c].n+', '+CH[c].t.replace('Boss: ','')+'.','Here is what you learned.',...LEARN[c]])}catch(e){}}
 // Handle confetti logic.
 function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches||still)return;for(let i=0;i<140;i++){const e=document.createElement('span');e.className='spark';e.style.cssText=`left:${Math.random()*innerWidth}px;top:-14px;width:${6+Math.random()*7}px;height:${10+Math.random()*8}px;background:hsl(${Math.random()*360} 85% 62%)`;document.body.appendChild(e);e.animate([{transform:'translate(0,0) rotate(0)'},{transform:`translate(${(Math.random()-.5)*240}px,${innerHeight+40}px) rotate(${Math.random()*900}deg)`}],{duration:2200+Math.random()*2200,delay:Math.random()*900,easing:'cubic-bezier(.2,.6,.4,1)',fill:'backwards'}).onfinish=()=>e.remove()}}
 // Handle confetti burst logic.
@@ -3497,62 +3497,14 @@ const tourSeen=()=>{try{return localStorage.getItem('tlp-tour')==='1'}catch(e){r
 function runTour(force){
  if(document.querySelector('.tour'))return;
  if(!force&&(tourSeen()||window.__adminPreview||!$('#game')||$('#game').hidden))return;
- if(!$('#pal')||!$('#area')||!$('#run')||!$('#hint'))return;
+ if(!window.TLP_GUIDE||!$('#pal')||!$('#area')||!$('#run')||!$('#hint'))return;
  const steps=[
   {sel:'#pal',t:'Your blocks',d:'These are the moves you can use. Tap one to add it to the end, or hold and drag it where you want it. On a computer you can drag with the mouse too.'},
   {sel:'#area',t:'Your script',d:'Your plan lives here. The robot runs it from top to bottom, one block at a time.'},
   {sel:'#run',t:'Run',d:'Press Run to watch the robot try your plan. If it gets it wrong, change one block and run again. Nothing breaks.'},
   {sel:'#hint',t:'Stuck?',d:'Hint gives you one nudge. The Coach on the left walks you through the steps, one at a time.'}
  ];
- let i=0;
- const last=()=>i===steps.length-1;
- const ov=document.createElement('div');ov.className='tour';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-labelledby','tourT');
- ov.innerHTML='<div class="tour-hole" aria-hidden="true"></div><div class="tour-card"><span class="tk" id="tourK"></span><h3 id="tourT"></h3><p id="tourD"></p><div class="tour-bar"><button class="tour-skip" id="tourSkip" type="button">Skip</button><span class="tour-dots" id="tourDots" aria-hidden="true"></span><span class="tour-btns"><button class="btn ghost sm" id="tourBack" type="button">Back</button><button class="btn sm" id="tourNext" type="button">Next</button></span></div></div>';
- document.body.appendChild(ov);
- const hole=ov.querySelector('.tour-hole'),card=ov.querySelector('.tour-card');
- const measure=()=>{
-  if(!ov.isConnected)return;
-  const st=steps[i],el=$(st.sel);if(!el)return;
-  const r=el.getBoundingClientRect();
-  hole.style.left=(r.left-8)+'px';hole.style.top=(r.top-8)+'px';
-  hole.style.width=(r.width+16)+'px';hole.style.height=(r.height+16)+'px';
-  $('#tourK').textContent='Step '+(i+1)+' of '+steps.length;
-  $('#tourT').textContent=st.t;$('#tourD').textContent=st.d;
-  $('#tourDots').innerHTML=steps.map((_,n)=>'<i class="'+(n===i?'on':'')+'"></i>').join('');
-  $('#tourBack').disabled=i===0;
-  $('#tourNext').textContent=last()?'Start playing':'Next';
-  const h=card.offsetHeight,w=card.offsetWidth;
-  let top=r.bottom+14;
-  if(top+h>innerHeight-10)top=r.top-h-14;
-  top=Math.min(Math.max(10,top),Math.max(10,innerHeight-h-10));
-  card.style.left=Math.min(Math.max(8,r.left+r.width/2-w/2),innerWidth-w-8)+'px';
-  card.style.top=top+'px';
- };
- const show=()=>{
-  if(!ov.isConnected)return;
-  const el=$(steps[i].sel);if(!el)return;
-  if(el.getBoundingClientRect().top<10||el.getBoundingClientRect().bottom>innerHeight-10)el.scrollIntoView({block:'center'});
-  card.style.visibility='hidden';measure();card.style.visibility='';
- };
- const close=()=>{try{localStorage.setItem('tlp-tour','1')}catch(e){}ov.remove();document.removeEventListener('keydown',key);window.removeEventListener('resize',show);window.removeEventListener('scroll',measure)};
- const next=()=>{if(last())close();else{i++;show()}};
- ov.querySelector('#tourNext').onclick=next;
- ov.querySelector('#tourBack').onclick=()=>{if(i>0){i--;show()}};
- ov.querySelector('#tourSkip').onclick=close;
- const key=e=>{
-  if(e.key==='Escape'){e.preventDefault();close();return}
-  if(e.key!=='Tab')return;
-  const f=[...ov.querySelectorAll('button')].filter(b=>!b.disabled);
-  const k=f.indexOf(document.activeElement);
-  e.preventDefault();f[(k+(e.shiftKey?-1:1)+f.length)%f.length].focus();
- };
- // Register global listener to keep UI state synchronized.
- document.addEventListener('keydown',key);
- // Register global listener to keep UI state synchronized.
- window.addEventListener('resize',show);
- // Register global listener to keep UI state synchronized.
- window.addEventListener('scroll',measure,{passive:true});
- show();setTimeout(()=>ov.querySelector('#tourNext').focus(),60);
+ TLP_GUIDE.tour(steps,{end:window.TLP_ARABIC?TLP_ARABIC.t('Start playing'):'Start playing',done:()=>{try{localStorage.setItem('tlp-tour','1')}catch(e){}}});
 }
 puff=function(x,y,n){
   if(still)return;
@@ -3658,7 +3610,7 @@ async function initGameSession(){
     try{history.replaceState(null,'',location.pathname)}catch(e){}
   }
   try{
-    if(params.get('live')||wantComms){contHandled=true}
+    if(params.get('live')||wantComms||params.get('go')){contHandled=true}
     else if(wantWatch){
       contHandled=true;
       try{history.replaceState(null,'',location.pathname)}catch(e){}

@@ -329,7 +329,7 @@
     if (score) {
       score.innerHTML = 'You restored ' + correct + ' of 3 answers. ' +
         (correct === 3 ? 'The archivist approves - the edition is accurate.' : 'Some pages are still blurred. ') +
-        '<button class="ar-btn" id="arQuizRetry" type="button" style="margin-left:8px">Try again</button>';
+        '<button class="arc-btn" id="arQuizRetry" type="button" style="margin-left:8px">Try again</button>';
       var retry = $('#arQuizRetry');
       if (retry) retry.onclick = function () {
         save.quiz = {};
@@ -358,7 +358,7 @@
           if (save.quiz[qi] != null) return;
           save.quiz[qi] = ai;
           persist();
-          sfx(ai === 0 ? 'chime' : 'bad');
+          sfx(ai === qAnswer(qi) ? 'chime' : 'bad');
           q.querySelectorAll('button').forEach(function (x) {
             x.disabled = true;
             if (+x.dataset.a === qAnswer(qi)) x.classList.add('ok');
@@ -462,7 +462,7 @@
     box.innerHTML = '<h3>Arrange the events</h3><p class="ar-task-hint">Oldest first. Drag a card, or use the arrows.</p>' +
       '<ol class="ar-order" id="arOrder">' + shuffled.map(function (x) {
         return '<li class="ar-order-item" draggable="true" data-y="' + x.y + '"><b>' + x.y + '</b><span>' + x.t + '</span><i class="ar-order-grip" aria-hidden="true">&#8942;&#8942;</i><span class="ar-order-btns"><button type="button" data-up aria-label="Move up">&#8593;</button><button type="button" data-down aria-label="Move down">&#8595;</button></span></li>';
-      }).join('') + '</ol><div class="ar-order-foot"><button type="button" class="ar-btn" id="arOrderCheck">Check the order</button><span id="arOrderFb" aria-live="polite"></span></div>';
+      }).join('') + '</ol><div class="ar-order-foot"><button type="button" class="arc-btn" id="arOrderCheck">Check the order</button><span id="arOrderFb" aria-live="polite"></span></div>';
     list.parentNode.insertBefore(box, list);
     wireOrder(box, items);
   }

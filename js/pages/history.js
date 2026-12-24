@@ -205,19 +205,9 @@
   }
 
   /* ---- Narration (off by default) ---- */
-  function speak(text, pitch) {
-    if (!('speechSynthesis' in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(String(text || ''));
-      u.rate = .98;
-      u.pitch = pitch || 1;
-      window.speechSynthesis.speak(u);
-    } catch (e) {}
-  }
   function narrateEntry(it) {
     if (!it) return;
-    speak(it.year + '. ' + it.title + '. ' + it.by + '. ' + it.text + ' Meanwhile: ' + it.pop);
+    TLP_VOICE.speakSteps([it.year + '.', it.title + '.', it.by + '.', it.text, 'Meanwhile', it.pop]);
   }
 
   /* ---- Timeline bar ---- */
@@ -357,16 +347,7 @@
   if (!Array.isArray(JR.memory)) JR.memory = [];
 
   function jrSave() { try { localStorage.setItem('tlp-jr-memory', JSON.stringify(JR.memory.slice(0, 12))); } catch (e) {} }
-  function jrSpeak(text) {
-    if (!('speechSynthesis' in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(String(text || ''));
-      u.pitch = 1.45;
-      u.rate = 1.04;
-      window.speechSynthesis.speak(u);
-    } catch (e) {}
-  }
+  function jrSpeak(text) { TLP_VOICE.speak(text); }
   function jrSub(text, quiet) {
     var el = $('#jrSub');
     if (el) el.textContent = text;
@@ -409,11 +390,11 @@
   }
   function jrAnswer(text) {
     var t = String(text || '');
-    if (/hello|hi|hey|salam/i.test(t)) return 'Hi! I am Unison Jr. Did you read a timeline entry today?';
-    if (/what.*(remember|know|learn)/i.test(t)) return JR.memory.length ? 'I remember: ' + JR.memory.slice(0, 3).join(' / ') : 'Nothing yet! Teach me a fact and I will keep it.';
-    if (/loop/i.test(t)) return 'A loop repeats things! I learned that in The Lost Protocol. Teach me one more fact about loops?';
-    if (/who.*(made|built|invented)|when.*(made|built|invented)/i.test(t)) return 'Good question! Open a card on the timeline and press "Teach Unison Jr" - then I will know it too.';
-    if (/\?$/.test(t)) return 'Hmm, I am a little student, not a full tutor yet. Teach me the answer and I will remember it.';
+    if (/\b(hello|hi|hey|salam)\b|سلام|مرحبا|أهلا|اهلا|هاي/i.test(t)) return 'Hi! I am Unison Jr. Did you read a timeline entry today?';
+    if (/what.*(remember|know|learn)|تتذكر|فاكر|تعلمت|اتعلمت|تعرف/i.test(t)) return JR.memory.length ? 'I remember: ' + JR.memory.slice(0, 3).join(' / ') : 'Nothing yet! Teach me a fact and I will keep it.';
+    if (/loop|لوب|حلقة|تكرار/i.test(t)) return 'A loop repeats things! I learned that in The Lost Protocol. Teach me one more fact about loops?';
+    if (/who.*(made|built|invented)|when.*(made|built|invented)|(من|مين|متى|امتى).*(اخترع|صنع|عمل|بنى)/i.test(t)) return 'Good question! Open a card on the timeline and press "Teach Unison Jr" - then I will know it too.';
+    if (/[?؟]$/.test(t)) return 'Hmm, I am a little student, not a full tutor yet. Teach me the answer and I will remember it.';
     return 'Interesting! Tell me one fact from it and I will remember: "teach me ..."';
   }
 
@@ -431,7 +412,7 @@
       var v = input.value.trim();
       if (!v) return;
       input.value = '';
-      if (/\?$/.test(v)) jrSub(jrAnswer(v));
+      if (/[?؟]$/.test(v)) jrSub(jrAnswer(v));
       else jrLearn(v);
     });
     // Keeps one recognizer alive at a time, asks for the microphone first and
@@ -560,7 +541,7 @@
     var ov = $('#jrCallOverlay');
     if (ov) { ov.hidden = true; ov.classList.remove('ringing'); }
     if (callRing) { clearTimeout(callRing); callRing = null; }
-    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    TLP_VOICE.stop();
     sound('click');
   }
 
@@ -579,7 +560,7 @@
       state.narrate = !state.narrate;
       narrBtn.setAttribute('aria-pressed', String(state.narrate));
       narrBtn.innerHTML = state.narrate ? '&#9632; Narrate on' : '&#9654; Narrate off';
-      if (!state.narrate && window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+      if (!state.narrate) TLP_VOICE.stop();
       sound('click');
     };
     var themeBtn = document.querySelector('.themetog');

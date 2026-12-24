@@ -130,7 +130,7 @@ const LG = {
     const here = all.map((p) => !!p && Date.now() - p.seen <= 6000), s = TLP_ARENA.state(M, all, ms, here), on = !['lobby', 'over'].includes(M.phase);
     this.stage(s);
     const st = { lobby: 'In the lobby', count: 'Starting', play: TLP_ARENA.clock(ms) + ' left', between: 'Between rounds', over: 'Finished' }[M.phase];
-    $('#lgHead').textContent = (M.kind === 'duel' ? 'Duel' : 'Co-op') + ', round ' + (M.round + 1) + ' of ' + M.seeds.length + ': ' + (M.paused ? 'paused' : M.frozen ? 'waiting for a player' : st);
+    $('#lgHead').textContent = (M.cup ? 'Robot Cup' : M.kind === 'duel' ? 'Duel' : 'Co-op') + ', round ' + (M.round + 1) + ' of ' + M.seeds.length + ': ' + (M.paused ? 'paused' : M.frozen ? 'waiting for a player' : st);
     $('#lgWatch').classList.toggle('paused', M.paused);
     if ($('#lgCtl').disabled === on) $('#lgCtl').disabled = !on;
     const max = TLP_ARENA.RULES[M.kind].lives;
@@ -138,7 +138,7 @@ const LG = {
       if (!x) return '<div class="lg-board away">Waiting for a player</div>';
       const p = all[i], n = TLP_ARENA.lives(M, all, p), tag = !here[i] ? 'Disconnected' : M.phase === 'over' ? (s.win === 2 || s.win === i ? 'Winner!' : 'Finished') : !on ? (x.ready ? 'Ready' : 'Here') : x.done === 'out' ? 'Out of hearts' : x.done ? 'Solved!' : x.run ? 'Running' : 'Building';
       return '<div class="lg-board' + (here[i] ? '' : ' away') + '"><div class="lg-who"><b>' + esc(x.name) + '</b><span class="lg-tag">' + tag + '</span></div>' +
-        '<div class="lg-num"><span>' + x.pts + ' points</span><i role="img" aria-label="' + n + (M.kind === 'coop' ? ' shared' : '') + ' hearts left">' + '♥'.repeat(n) + '<s>' + '♥'.repeat(Math.max(0, max - n)) + '</s></i></div>' +
+        '<div class="lg-num"><span>' + (M.cup ? x.goals + (x.goals === 1 ? ' goal, ' : ' goals, ') : '') + x.pts + ' points</span><i role="img" aria-label="' + n + (M.kind === 'coop' ? ' shared' : '') + ' hearts left">' + '♥'.repeat(n) + '<s>' + '♥'.repeat(Math.max(0, max - n)) + '</s></i></div>' +
         '<div class="lg-track">' + Array.from({ length: 9 }, (_, c) => '<i class="' + (c === x.pos ? 'on' : '') + '">' + c + '</i>').join('') + '</div><ol>' + (p.lines.map((l) => '<li data-t="' + l[1] + '" style="--d:' + l[0] + '">' + esc(l[2]) + '</li>').join('') || '<li>No blocks yet</li>') + '</ol></div>';
     }).join('');
     if (box._h !== html) { box._h = html; box.innerHTML = html; }

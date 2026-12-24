@@ -1976,6 +1976,9 @@
     Object.keys(SITE).forEach(function (key) { EXACT_INDEX[key.toLowerCase()] = SITE[key]; });
     Object.keys(EXACT).forEach(function (key) { EXACT_INDEX[key.toLowerCase()] = EXACT[key]; });
     Object.keys(GAME_EXACT).forEach(function (key) { EXACT_INDEX[key.toLowerCase()] = GAME_EXACT[key]; });
+    // Page dictionaries (js/ar/*.js) add whole sentences without growing this file.
+    var more = window.TLP_AR_MORE || {};
+    Object.keys(more).forEach(function (key) { EXACT_INDEX[key.toLowerCase()] = more[key]; });
     MAP.forEach(function (pair) {
       var key = String(pair[0]).trim().toLowerCase();
       if (key) PHRASES[key] = pair[1];
@@ -2001,6 +2004,11 @@
   // Translates dynamic parameterized strings such as scores, streaks, and tests.
   function templateTranslation(t) {
     var match;
+    // Page dictionaries can also add patterns: [regex, 'text with $1'] or [regex, fn(match, translate)].
+    var rules = window.TLP_AR_RULES || [];
+    for (var r = 0; r < rules.length; r++) {
+      if ((match = t.match(rules[r][0]))) return typeof rules[r][1] === 'string' ? t.replace(rules[r][0], rules[r][1]) : rules[r][1](match, translate);
+    }
     if ((match = t.match(/^(.+?)\s*(->|=>|>|›|»|←|→|↑|↓)$/))) return translate(match[1]) + ' ' + match[2];
     if ((match = t.match(/^Bit worth (\d+), (on|off)\.?$/i))) return 'البِت بقيمة ' + match[1] + '، ' + (match[2].toLowerCase() === 'on' ? 'مشغّل' : 'مطفأ');
     if ((match = t.match(/^All (\d+) switches are off, so the value is 0\.$/i))) return 'المفاتيح الـ' + match[1] + ' مطفأة، لذا القيمة 0.';
@@ -2185,10 +2193,23 @@
   // destructive confirmations, learner IDs, e mail addresses and URLs must be
   // returned untouched so identifiers are never "translated" into Arabic.
   // Translates an English UI string into Arabic using exact, template, or phrase rules.
+  // Results are remembered: the page is re-checked on every change and most
+  // strings have not moved since the last pass.
+  var memo = new Map();
   function translate(text) {
-    ensureDictionary();
     if (text == null) return '';
-    var raw = String(text);
+    var raw = String(text), out = memo.get(raw);
+    if (out === undefined) {
+      out = translateNew(raw);
+      if (memo.size > 6000) memo.clear();
+      memo.set(raw, out);
+      // Test hook: tests set TLP_AR_MISS to a Set to list what has no Arabic.
+      if (window.TLP_AR_MISS && out === raw && !EXACT_INDEX[normalizeText(raw).toLowerCase()] && /[a-z]{3}/i.test(raw)) window.TLP_AR_MISS.add(normalizeText(raw));
+    }
+    return out;
+  }
+  function translateNew(raw) {
+    ensureDictionary();
     var t = normalizeText(raw);
     if (!t || /^[\d\s/.,:+%×xX-]+$/.test(t)) return raw;
     if (/^DELETE MY ACCOUNT AND ALL PROGRESS$/i.test(t) || /^TLP-[A-Z0-9-]+$/i.test(t) || /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(t) || /^https?:\/\//i.test(t)) return raw;
@@ -2211,15 +2232,16 @@
   function injectCSS() {
     if (document.getElementById('tlp-ar-css')) return;
     var css = [
-      '.ar-line{display:block;box-sizing:border-box;max-width:100%;min-width:0;margin:.42em 0 0;padding:0;border:0;color:color-mix(in srgb,var(--fg) 78%,var(--a,#5ac8e8));background:transparent;font:500 .9em/1.7 Tahoma,Arial,sans-serif;direction:rtl;unicode-bidi:plaintext;text-align:start;overflow-wrap:anywhere;animation:arIn .25s ease;opacity:0;transform:translateY(3px)}',
+      '.ar-line{display:block;box-sizing:border-box;max-width:100%;min-width:0;margin:.42em 0 0;padding:0;border:0;color:color-mix(in srgb,currentColor 85%,var(--a,#5ac8e8));background:transparent;font:500 .9em/1.7 Tahoma,Arial,sans-serif;direction:rtl;unicode-bidi:plaintext;text-align:start;overflow-wrap:anywhere;animation:arIn .25s ease;opacity:0;transform:translateY(3px)}',
       '.ar-line.show,.ar-btn.show{opacity:1;transform:none}',
-      '.ar-btn{display:flex;flex:1 1 100%;align-items:center;justify-content:center;box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:.22em 0 0;padding:.12em 0 0;border:0;color:color-mix(in srgb,var(--fg) 80%,var(--a,#5ac8e8));background:transparent;font:600 .76em/1.5 Tahoma,Arial,sans-serif;direction:rtl;unicode-bidi:isolate;text-align:center;white-space:normal;overflow-wrap:anywhere;animation:arIn .25s ease;opacity:0;transform:translateY(3px)}',
+      '.ar-btn{display:flex;flex:1 1 100%;align-items:center;justify-content:center;box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:.22em 0 0;padding:.12em 0 0;border:0;color:color-mix(in srgb,currentColor 85%,var(--a,#5ac8e8));background:transparent;font:600 .76em/1.5 Tahoma,Arial,sans-serif;direction:rtl;unicode-bidi:isolate;text-align:center;white-space:normal;overflow-wrap:anywhere;animation:arIn .25s ease;opacity:0;transform:translateY(3px)}',
       '#arToggle{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--fg) 6%,transparent);color:var(--fg);font:700 13px var(--sans);cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:border-color .2s,background .2s;flex:none}',
       '#arToggle:hover{border-color:var(--a)}',
       '#arToggle:focus-visible{outline:2px solid var(--a);outline-offset:2px}',
       '#arToggle.on{background:var(--a);color:var(--ink);border-color:transparent}',
       '#arToggle svg{width:16px;height:16px}',
       '#arToggle.ar-fallback{position:fixed;inset-block-end:max(14px,env(safe-area-inset-bottom));inset-inline-end:max(14px,env(safe-area-inset-right));z-index:9999;box-shadow:0 8px 28px rgba(0,0,0,.28)}',
+      '.ar-btn.ar-in{flex:none;width:auto;display:block;justify-content:flex-start;text-align:inherit;margin:0;padding:0;font-size:.84em;line-height:1.5;letter-spacing:0;text-transform:none}',
       '.tlp-ar-on .ar-line,.tlp-ar-on .ar-btn{font-family:Tahoma,Arial,sans-serif;overflow-wrap:anywhere}',
       '.navmenu-btn .ar-btn,.logo .ar-btn{display:none!important}',
       '@media(max-width:620px){#arToggle{min-height:34px;height:34px;padding:0 9px;font-size:11px;gap:4px}#arToggle svg{width:14px;height:14px}header nav .wrap.has-menu{gap:6px}header nav .wrap.has-menu .logo{min-width:0;flex:0 1 auto!important}.navmenu-btn{padding:0 11px;gap:6px;font-size:11px;flex:none}}',
@@ -2334,6 +2356,7 @@
     for (var i = 0; i < el.childNodes.length; i++) {
       var node = el.childNodes[i];
       if (node.nodeType === 3) parts.push(node.textContent);
+      else if (node.nodeType === 1 && node.hasAttribute('data-gap')) parts.push('___');
       else if (node.nodeType === 1 && !node.matches('.ar-line,.ar-btn,script,style,noscript,template,svg,canvas')) parts.push(readableSource(node));
     }
     return normalizeText(parts.join(''));
@@ -2349,11 +2372,12 @@
   }
 
   // Appends an inline or block Arabic translation element for a matched DOM node.
-  function decorateElement(el) {
+  // `loose` marks an element found by its text alone, see decorateLoose().
+  function decorateElement(el, loose) {
     if (!active || el.matches(SKIP_SEL) || el.closest(SKIP_SEL)) return;
     var isControl = el.matches(CONTROL_SEL);
     var isProse = el.matches(PROSE_SEL);
-    if (el.tagName !== 'OPTION' && !isControl && !isProse) return;
+    if (el.tagName !== 'OPTION' && !isControl && !isProse && !loose) return;
     var old = directArabic.call(el);
     if ((el.matches('.toast') || el.id === 'toast') && el.querySelector('li')) {
       old.forEach(function (node) { node.remove(); });
@@ -2395,12 +2419,14 @@
       return;
     }
     var inline = isControl || (!isProse && /^(TH|TD|LABEL|LEGEND|B|SMALL|SPAN)$/.test(el.tagName));
-    if (inline && ar.length > 90) return;
+    if (inline && ar.length > 90) inline = false;
     var existing = old[0];
     if (existing && existing.textContent === ar && existing.classList.contains(inline ? 'ar-btn' : 'ar-line')) return;
     old.forEach(function (node) { node.remove(); });
     var tag = document.createElement('span');
-    tag.className = inline ? 'ar-btn' : 'ar-line';
+    tag.className = inline ? (loose ? 'ar-btn ar-in' : 'ar-btn') : 'ar-line';
+    // Under centred English the Arabic is centred too.
+    if (!inline && getComputedStyle(el).textAlign === 'center') { tag.style.textAlign = 'center'; tag.style.marginInline = 'auto'; }
     tag.setAttribute('dir', 'rtl');
     tag.setAttribute('lang', 'ar');
     tag.textContent = ar;
@@ -2419,10 +2445,28 @@
     });
   }
 
+  // Safety net: finds visible English that no selector above covers, so a new
+  // label never needs a new selector to get its Arabic.
+  function decorateLoose() {
+    var walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), node, todo = [];
+    while ((node = walk.nextNode())) {
+      var el = node.parentElement;
+      if (!/[a-z]{3}/i.test(node.nodeValue) || !el || el.closest(SKIP_SEL + ',option')) continue;
+      var up = el, done = false;
+      while (up && up !== document.body && !(done = directArabic.call(up).length > 0)) up = up.parentElement;
+      if (done) continue;
+      // A bold word inside a sentence belongs to the sentence.
+      while (/^(B|I|EM|STRONG|CODE|A|U)$/.test(el.tagName) && el.parentElement !== document.body && directTextSource(el.parentElement)) el = el.parentElement;
+      if (todo.indexOf(el) < 0) todo.push(el);
+    }
+    todo.forEach(function (el) { decorateElement(el, true); });
+  }
+
   // Applies Arabic translations across document.body when Arabic mode is active.
   function injectArabic() {
     if (!active) return;
     decorate(document.body);
+    decorateLoose();
   }
 
   function injectChrome() {
@@ -4167,7 +4211,7 @@
   function insertToggle() {
     var btn = createToggleButton();
     btn.classList.remove('ar-fallback');
-    var theme = document.querySelector('header nav .wrap .themetog, .top .themetog');
+    var theme = document.querySelector('header nav .wrap .themetog, .top .themetog, .hist-actions .themetog, .ar-tools .themetog');
     if (theme && theme.parentNode) {
       theme.parentNode.insertBefore(btn, theme.nextSibling);
       return;

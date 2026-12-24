@@ -38,7 +38,7 @@ function css(name) {
 /* ---------- Views: one canvas, one scene, drawn only while visible ---------- */
 const views = [];
 // Slow machines (frames that keep arriving late) get a lite version:
-// no 3D world, fewer pixels, 15 frames a second.
+// no 3D world, fewer extra pixels, 15 frames a second.
 let lite = false, late = 0, lastFrame = 0;
 function goLite() {
   if (lite) return;
@@ -53,7 +53,11 @@ function makeView(canvas, fov, tick, maxFps) {
   const size = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
-    renderer.setPixelRatio(lite ? .7 : Math.min(devicePixelRatio || 1, maxFps ? 1 : 1.75));
+    // Character-sized pictures are drawn with extra pixels and scaled down, so their
+    // edges stay clean on every screen. Page-sized ones are capped to protect speed.
+    const dpr = devicePixelRatio || 1, small = w * h < 6e5;
+    renderer.setPixelRatio(small ? (lite ? Math.max(1.5, Math.min(dpr, 2)) : Math.min(3, Math.max(2, dpr * 1.25)))
+      : lite ? 1 : Math.min(dpr, maxFps ? 1 : 2, Math.max(1, Math.sqrt(5e6 / (w * h)))));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -107,7 +111,7 @@ function loop(now) {
 /* ---------- Shapes ---------- */
 // Rounded box: a sphere pushed out towards a cube. Higher n means squarer.
 function pillow(w, h, d, n) {
-  const g = new T.SphereGeometry(1, 40, 28), p = g.attributes.position; n = n || 4;
+  const g = new T.SphereGeometry(1, 56, 40), p = g.attributes.position; n = n || 4;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
     const k = 1 / Math.pow(Math.pow(Math.abs(x), n) + Math.pow(Math.abs(y), n) + Math.pow(Math.abs(z), n), 1 / n);
@@ -132,36 +136,36 @@ const EARS = { cat: 'point', fox: 'point', tiger: 'round', panda: 'round', dog: 
 function ears(head, kind, main, tip, glow) {
   [-1, 1].forEach(s => {
     if (kind === 'point') { add(head, new T.ConeGeometry(.26, .52, 4), main, s * .48, .72, 0, 0, Math.PI / 4, -s * .22); add(head, new T.ConeGeometry(.14, .32, 4), tip, s * .48, .69, .1, 0, Math.PI / 4, -s * .22); }
-    else if (kind === 'round') { add(head, new T.SphereGeometry(.25, 20, 16), main, s * .56, .58, 0); add(head, new T.SphereGeometry(.15, 16, 12), tip, s * .56, .59, .14); }
+    else if (kind === 'round') { add(head, new T.SphereGeometry(.25, 28, 20), main, s * .56, .58, 0); add(head, new T.SphereGeometry(.15, 28, 20), tip, s * .56, .59, .14); }
     else if (kind === 'flop') add(head, pillow(.26, .72, .3, 3), main, s * .8, .16, .02, 0, 0, s * .22);
-    else if (kind === 'long') { add(head, new T.CapsuleGeometry(.13, .62, 6, 14), main, s * .32, 1, 0, 0, 0, -s * .14); add(head, new T.CapsuleGeometry(.065, .46, 6, 10), tip, s * .33, 1, .1, 0, 0, -s * .14); }
-    else if (kind === 'gill') [-.5, 0, .5].forEach(a => add(head, new T.CapsuleGeometry(.055, .34, 6, 10), tip, s * .9, .12 + a * .5, 0, 0, 0, s * (a - Math.PI / 2)));
-    else if (kind === 'horn') add(head, new T.ConeGeometry(.13, .5, 14), glow, s * .42, .74, 0, -.25, 0, -s * .35);
-    else if (kind === 'stalk') { add(head, new T.CapsuleGeometry(.045, .34, 6, 10), main, s * .34, .78, 0, 0, 0, -s * .25); add(head, new T.SphereGeometry(.11, 16, 12), glow, s * .4, 1.02, 0); }
+    else if (kind === 'long') { add(head, new T.CapsuleGeometry(.13, .62, 8, 24), main, s * .32, 1, 0, 0, 0, -s * .14); add(head, new T.CapsuleGeometry(.065, .46, 8, 24), tip, s * .33, 1, .1, 0, 0, -s * .14); }
+    else if (kind === 'gill') [-.5, 0, .5].forEach(a => add(head, new T.CapsuleGeometry(.055, .34, 8, 24), tip, s * .9, .12 + a * .5, 0, 0, 0, s * (a - Math.PI / 2)));
+    else if (kind === 'horn') add(head, new T.ConeGeometry(.13, .5, 28), glow, s * .42, .74, 0, -.25, 0, -s * .35);
+    else if (kind === 'stalk') { add(head, new T.CapsuleGeometry(.045, .34, 8, 24), main, s * .34, .78, 0, 0, 0, -s * .25); add(head, new T.SphereGeometry(.11, 28, 20), glow, s * .4, 1.02, 0); }
     else add(head, new T.CylinderGeometry(.2, .2, .14, 24), tip, s * .8, .02, 0, 0, 0, Math.PI / 2);
   });
 }
 function hat(head, id, main, tip, glow) {
   const gold = toy('#ffc93c', { metalness: .8, roughness: .22 }), dark = toy('#1b1f33'), red = toy('#ef4565');
   if (id === 'cap') { add(head, new T.SphereGeometry(.62, 28, 14, 0, 6.3, 0, 1.5), red, 0, .34, 0); add(head, new T.CylinderGeometry(.42, .42, .06, 28), red, 0, .42, .5); }
-  else if (id === 'beanie' || id === 'bucket') { add(head, new T.SphereGeometry(.66, 28, 14, 0, 6.3, 0, 1.5), tip, 0, .3, 0); if (id === 'beanie') add(head, new T.SphereGeometry(.14, 16, 12), red, 0, 1, 0); else add(head, new T.CylinderGeometry(.66, .86, .16, 32), tip, 0, .4, 0); }
-  else if (id === 'crown') { add(head, new T.CylinderGeometry(.46, .4, .24, 28), gold, 0, .72, 0); for (let i = 0; i < 6; i++) add(head, new T.ConeGeometry(.1, .28, 10), gold, Math.sin(i * 1.047) * .4, .95, Math.cos(i * 1.047) * .4); }
-  else if (id === 'halo') return add(head, new T.TorusGeometry(.46, .055, 12, 40), lamp('#ffe27a', 2), 0, 1.02, 0, Math.PI / 2);
+  else if (id === 'beanie' || id === 'bucket') { add(head, new T.SphereGeometry(.66, 28, 14, 0, 6.3, 0, 1.5), tip, 0, .3, 0); if (id === 'beanie') add(head, new T.SphereGeometry(.14, 28, 20), red, 0, 1, 0); else add(head, new T.CylinderGeometry(.66, .86, .16, 32), tip, 0, .4, 0); }
+  else if (id === 'crown') { add(head, new T.CylinderGeometry(.46, .4, .24, 28), gold, 0, .72, 0); for (let i = 0; i < 6; i++) add(head, new T.ConeGeometry(.1, .28, 28), gold, Math.sin(i * 1.047) * .4, .95, Math.cos(i * 1.047) * .4); }
+  else if (id === 'halo') return add(head, new T.TorusGeometry(.46, .055, 18, 56), lamp('#ffe27a', 2), 0, 1.02, 0, Math.PI / 2);
   else if (id === 'wizard') { add(head, new T.CylinderGeometry(.82, .82, .06, 36), toy('#6d4be0'), 0, .6, 0); add(head, new T.ConeGeometry(.48, 1, 28), toy('#6d4be0'), 0, 1.1, 0, 0, 0, .1); }
   else if (id === 'tophat') { add(head, new T.CylinderGeometry(.68, .68, .06, 32), dark, 0, .6, 0); add(head, new T.CylinderGeometry(.42, .4, .58, 32), dark, 0, .9, 0); add(head, new T.CylinderGeometry(.425, .425, .12, 32), red, 0, .7, 0); }
-  else if (id === 'phones') { add(head, new T.TorusGeometry(.82, .06, 12, 40, Math.PI), dark, 0, .06, 0); [-1, 1].forEach(s => add(head, new T.CylinderGeometry(.27, .27, .2, 24), red, s * .84, .02, 0, 0, 0, Math.PI / 2)); }
-  else if (id === 'horns') [-1, 1].forEach(s => add(head, new T.ConeGeometry(.12, .42, 14), red, s * .4, .7, .1, 0, 0, -s * .4));
+  else if (id === 'phones') { add(head, new T.TorusGeometry(.82, .06, 18, 56, Math.PI), dark, 0, .06, 0); [-1, 1].forEach(s => add(head, new T.CylinderGeometry(.27, .27, .2, 24), red, s * .84, .02, 0, 0, 0, Math.PI / 2)); }
+  else if (id === 'horns') [-1, 1].forEach(s => add(head, new T.ConeGeometry(.12, .42, 28), red, s * .4, .7, .1, 0, 0, -s * .4));
   else if (id === 'visor') add(head, pillow(1.3, .3, .3, 5), new T.MeshPhysicalMaterial({ color: '#22e0ff', transparent: true, opacity: .4, roughness: .1 }), 0, .1, .62);
-  else if (id === 'bow') [-1, 1].forEach(s => add(head, new T.ConeGeometry(.15, .3, 14), red, s * .15, -.68, .42, 0, 0, s * Math.PI / 2));
+  else if (id === 'bow') [-1, 1].forEach(s => add(head, new T.ConeGeometry(.15, .3, 28), red, s * .15, -.68, .42, 0, 0, s * Math.PI / 2));
   else if (id === 'prop') { const p = pivot(head, 0, .86, 0); add(p, new T.BoxGeometry(.9, .03, .14), red); add(head, new T.CylinderGeometry(.03, .03, .24, 8), dark, 0, .74, 0); return p; }
   else if (id === 'band') add(head, pillow(1.68, .22, 1.3, 3.6), red, 0, .36, 0);
-  else if (id === 'flower') { const q = pivot(head, .5, .66, .3); for (let i = 0; i < 6; i++) add(q, new T.SphereGeometry(.11, 14, 10), toy('#ff8fc4'), Math.cos(i * 1.047) * .15, Math.sin(i * 1.047) * .15, 0); add(q, new T.SphereGeometry(.1, 14, 10), gold, 0, 0, .06); }
+  else if (id === 'flower') { const q = pivot(head, .5, .66, .3); for (let i = 0; i < 6; i++) add(q, new T.SphereGeometry(.11, 28, 20), toy('#ff8fc4'), Math.cos(i * 1.047) * .15, Math.sin(i * 1.047) * .15, 0); add(q, new T.SphereGeometry(.1, 28, 20), gold, 0, 0, .06); }
   else if (id === 'laurel') for (let i = 0; i < 14; i++) { const a = .5 + i / 13 * 5.28; add(head, pillow(.13, .34, .08, 2), gold, Math.sin(a) * .7, .62, Math.cos(a) * .52, 0, a, .5); }
   else if (id === 'sprout') { const green = toy('#4ade80'); add(head, new T.CylinderGeometry(.035, .05, .42, 10), toy('#16a34a'), 0, .8, 0); [-1, 1].forEach(s => add(head, pillow(.46, .2, .12, 2), green, s * .22, 1.06, 0, 0, 0, s * .45)); }
-  else if (id === 'cloud') { const white = toy('#f1f6ff', { clearcoat: 0, roughness: .9 }); [[0, 0, .34], [-.36, -.06, .24], [.36, -.07, .26], [.12, .14, .24]].forEach(b => add(head, new T.SphereGeometry(b[2], 20, 16), white, b[0], 1.02 + b[1], 0)); }
+  else if (id === 'cloud') { const white = toy('#f1f6ff', { clearcoat: 0, roughness: .9 }); [[0, 0, .34], [-.36, -.06, .24], [.36, -.07, .26], [.12, .14, .24]].forEach(b => add(head, new T.SphereGeometry(b[2], 28, 20), white, b[0], 1.02 + b[1], 0)); }
   else if (id === 'bulb') { add(head, new T.CylinderGeometry(.13, .1, .2, 18), dark, 0, .74, 0); add(head, new T.SphereGeometry(.27, 24, 18), lamp('#ffe27a', 1.1), 0, 1.04, 0); }
-  else if (id === 'planet') { add(head, new T.SphereGeometry(.3, 28, 20), toy('#fb923c'), 0, 1.06, 0); add(head, new T.TorusGeometry(.48, .045, 10, 44), toy('#c4b5fd'), 0, 1.06, 0, 1.25, .3, 0); }
-  else { add(head, new T.CylinderGeometry(.03, .04, .3, 10), main, 0, .74, 0); return add(head, new T.SphereGeometry(.11, 20, 16), glow, 0, .94, 0); }
+  else if (id === 'planet') { add(head, new T.SphereGeometry(.3, 28, 20), toy('#fb923c'), 0, 1.06, 0); add(head, new T.TorusGeometry(.48, .045, 18, 56), toy('#c4b5fd'), 0, 1.06, 0, 1.25, .3, 0); }
+  else { add(head, new T.CylinderGeometry(.03, .04, .3, 10), main, 0, .74, 0); return add(head, new T.SphereGeometry(.11, 28, 20), glow, 0, .94, 0); }
   return null;
 }
 
@@ -174,7 +178,7 @@ const CREW = {
   loopi: { hat: [.02, .78], face: [0, .6, .84], make(k) {
     add(k.head, pillow(1.3, 1.24, 1.16, 2.3), k.main);
     const ring = pivot(k.head, 0, 0, 0);
-    add(ring, new T.TorusGeometry(.93, .13, 14, 56, 5.2), k.tip);
+    add(ring, new T.TorusGeometry(.93, .13, 18, 56, 5.2), k.tip);
     add(ring, new T.ConeGeometry(.27, .46, 20), k.third, Math.cos(5.35) * .93, Math.sin(5.35) * .93, 0, 0, 0, 5.35);
     return t => { ring.rotation.z = t * 1.3; };
   } },
@@ -208,24 +212,24 @@ const CREW = {
     add(k.head, pillow(1.6, 1.32, 1.22, 2.5), k.main);
     const leaves = [-1, 1].map(s => { const q = pivot(k.head, s * .34, .5, 0); q.rotation.z = -s * .62; add(q, pillow(.42, .92, .16, 2), k.third, 0, .42, 0); return q; });
     const lens = pivot(k.head, .27, .1, .74), gold = toy('#ffc93c', { metalness: .85, roughness: .2 });
-    add(lens, new T.TorusGeometry(.29, .055, 14, 40), gold);
+    add(lens, new T.TorusGeometry(.29, .055, 18, 56), gold);
     add(lens, new T.CircleGeometry(.28, 32), new T.MeshPhysicalMaterial({ color: '#dff8ff', transparent: true, opacity: .2, roughness: .05 })).renderOrder = 3;
-    add(lens, new T.CapsuleGeometry(.055, .38, 6, 12), toy('#c2410c'), .37, -.37, 0, 0, 0, Math.PI / 4);
+    add(lens, new T.CapsuleGeometry(.055, .38, 8, 24), toy('#c2410c'), .37, -.37, 0, 0, 0, Math.PI / 4);
     [-1, 0, 1].forEach(i => add(k.head, new T.CapsuleGeometry(.018, .13, 4, 8), toy('#3f6212'), -.46 + i * .1, .43 - i * .01, .47, -.7, 0, .3 * i));
     return t => { leaves.forEach((q, i) => { q.rotation.x = Math.sin(t * 2.6 + i) * .14; }); };
   } },
   octabit: { hat: [.12, .92], face: [.04, .9, .92], torso: false, limbs: false, make(k) {
     const jelly = toy(k.pal[0], { transparent: true, opacity: .93 });
     add(k.head, new T.SphereGeometry(.88, 40, 24, 0, Math.PI * 2, 0, 1.95), jelly);
-    [[-.4, .6, .5, .1], [.46, .62, .42, .075], [.2, .8, .3, .05]].forEach(d => add(k.head, new T.SphereGeometry(d[3], 14, 10), k.tip, d[0], d[1], d[2]));
-    for (let i = 0; i < 9; i++) add(k.head, new T.SphereGeometry(.2, 16, 12), jelly, Math.sin(i * .698) * .7, -.34, Math.cos(i * .698) * .7);
+    [[-.4, .6, .5, .1], [.46, .62, .42, .075], [.2, .8, .3, .05]].forEach(d => add(k.head, new T.SphereGeometry(d[3], 28, 20), k.tip, d[0], d[1], d[2]));
+    for (let i = 0; i < 9; i++) add(k.head, new T.SphereGeometry(.2, 28, 20), jelly, Math.sin(i * .698) * .7, -.34, Math.cos(i * .698) * .7);
     // Eight arms, one bit each. The two outer ones wave with the usual reactions.
     const bits = [], arms = [];
     for (let i = 0; i < 8; i++) {
       const a = -1.45 + i * .414, side = i === 0 ? k.armL : i === 7 ? k.armR : null, q = side ? pivot(side, 0, .3, 0) : pivot(k.body, Math.sin(a) * .5, 1.36, Math.cos(a) * .42 - .1);
       if (!side) { arms.push(q); q.rotation.z = Math.sin(a) * .42; }
-      add(q, new T.CapsuleGeometry(.085, .92, 6, 12), i % 2 ? k.main : k.tip, 0, -.5, 0);
-      bits.push(add(q, new T.SphereGeometry(.14, 18, 14), new T.MeshStandardMaterial({ color: '#1b2338', emissive: k.pal[2], emissiveIntensity: 0, roughness: .3 }), 0, -1.04, 0));
+      add(q, new T.CapsuleGeometry(.085, .92, 8, 24), i % 2 ? k.main : k.tip, 0, -.5, 0);
+      bits.push(add(q, new T.SphereGeometry(.14, 28, 20), new T.MeshStandardMaterial({ color: '#1b2338', emissive: k.pal[2], emissiveIntensity: 0, roughness: .3 }), 0, -1.04, 0));
     }
     return t => {
       const n = Math.floor(t * 2.5) % 256;
@@ -236,7 +240,7 @@ const CREW = {
   nullo: { hat: [.12, .84], face: [-.02, .76, .9], dark: true, torso: false, limbs: false, make(k) {
     add(k.head, pillow(1.64, 1.5, 1.36, 2.3), k.main);
     add(k.head, pillow(1.24, 1, .4, 2.4), toy('#05070f', { roughness: .6 }), 0, -.02, .52);
-    add(k.head, new T.TorusGeometry(.6, .05, 12, 48), k.tip, 0, -.02, .64).scale.y = .82;
+    add(k.head, new T.TorusGeometry(.6, .05, 18, 56), k.tip, 0, -.02, .64).scale.y = .82;
     const cloak = add(k.body, new T.CylinderGeometry(.3, .66, .86, 9, 1), flat(k.pal[0]), 0, .84, 0);
     for (let i = 0; i < 9; i++) add(cloak, new T.ConeGeometry(.2, .34, 4), k.main, Math.sin(i * .698) * .5, -.55, Math.cos(i * .698) * .5, Math.PI);
     const bits = [];
@@ -261,22 +265,22 @@ function outfit(body, id, glow) {
   if (CLOTH[id]) {
     const cloth = toy(CLOTH[id], { clearcoat: .1, roughness: .7 }), at = (geo, mat, x, y, z) => add(g, geo, mat, x, y, z === undefined ? .46 : z);
     add(g, pillow(1.1, id === 'overalls' || id === 'apron' ? .62 : .8, .88, 3.4), cloth, 0, id === 'overalls' || id === 'apron' ? .64 : .78, 0);
-    if (id === 'tux') { at(pillow(.34, .62, .1, 4), toy('#ffffff'), 0, .8, .42); [-1, 1].forEach(s => add(g, new T.ConeGeometry(.09, .18, 12), toy('#ef4565'), s * .09, 1.08, .5, 0, 0, s * Math.PI / 2)); }
+    if (id === 'tux') { at(pillow(.34, .62, .1, 4), toy('#ffffff'), 0, .8, .42); [-1, 1].forEach(s => add(g, new T.ConeGeometry(.09, .18, 28), toy('#ef4565'), s * .09, 1.08, .5, 0, 0, s * Math.PI / 2)); }
     else if (id === 'keys') for (let i = 0; i < 9; i++) at(pillow(.19, .15, .1, 6), i === 4 ? glow : toy('#e8edf8'), (i % 3 - 1) * .24, .98 - Math.floor(i / 3) * .2);
     else if (id === 'circuit') { [-.28, 0, .28].forEach((x, i) => { at(new T.BoxGeometry(.03, .34 + i * .06, .03), lamp('#34ffc6', 2), x, .8); at(new T.SphereGeometry(.05, 12, 10), lamp('#ffe27a', 2), x, 1 + i * .03); }); }
     else if (id === 'jersey') at(new T.BoxGeometry(.12, .4, .04), toy('#ffffff'), 0, .78);
-    else if (id === 'hoodie') { at(pillow(.5, .22, .1, 4), toy('#818cf8'), 0, .6); add(g, new T.TorusGeometry(.42, .13, 12, 32), cloth, 0, 1.18, -.04, Math.PI / 2); }
+    else if (id === 'hoodie') { at(pillow(.5, .22, .1, 4), toy('#818cf8'), 0, .6); add(g, new T.TorusGeometry(.42, .13, 18, 56), cloth, 0, 1.18, -.04, Math.PI / 2); }
     else [-1, 1].forEach(s => at(new T.BoxGeometry(.1, .4, .04), cloth, s * .26, 1));
   } else if (id === 'scarf' || id === 'bandana') {
     const red = toy(id === 'scarf' ? '#ef4565' : '#f59e0b', { clearcoat: 0, roughness: .8 });
-    add(g, new T.TorusGeometry(.44, .12, 14, 36), red, 0, 1.2, 0, Math.PI / 2);
+    add(g, new T.TorusGeometry(.44, .12, 18, 56), red, 0, 1.2, 0, Math.PI / 2);
     if (id === 'scarf') add(g, pillow(.2, .52, .1, 4), red, .24, .94, .46, 0, 0, .12); else add(g, new T.ConeGeometry(.3, .4, 3), red, 0, 1, .42, 0, 0, Math.PI);
   } else if (id === 'cape' || id === 'galaxy') {
     const cloth = toy(id === 'cape' ? '#dc2645' : '#2a1360', { side: T.DoubleSide, clearcoat: .2 });
     const c = add(g, new T.CylinderGeometry(.5, .86, 1.15, 28, 1, true, Math.PI * .56, Math.PI * .88), cloth, 0, .66, 0);
     if (id === 'galaxy') for (let i = 0; i < 14; i++) { const a = Math.PI * (.62 + (i * .37 % 1) * .76), y = (i * .29 % 1) - .5, r = .7 - y * .34; add(c, new T.SphereGeometry(.028, 8, 6), lamp(i % 3 ? '#ffffff' : '#f0abfc', 2), Math.sin(a) * r, y, Math.cos(a) * r); }
-    add(g, new T.TorusGeometry(.42, .07, 12, 32), cloth, 0, 1.2, 0, Math.PI / 2);
-  } else if (id === 'backpack') { add(g, pillow(.8, .84, .44, 4), toy('#f08a24'), 0, .82, -.56); add(g, pillow(.52, .32, .16, 4), toy('#ffc93c'), 0, .68, -.8); [-1, 1].forEach(s => add(g, new T.TorusGeometry(.32, .045, 10, 28, Math.PI), toy('#8a4b12'), s * .34, .86, .1, 0, Math.PI / 2)); }
+    add(g, new T.TorusGeometry(.42, .07, 18, 56), cloth, 0, 1.2, 0, Math.PI / 2);
+  } else if (id === 'backpack') { add(g, pillow(.8, .84, .44, 4), toy('#f08a24'), 0, .82, -.56); add(g, pillow(.52, .32, .16, 4), toy('#ffc93c'), 0, .68, -.8); [-1, 1].forEach(s => add(g, new T.TorusGeometry(.32, .045, 18, 56, Math.PI), toy('#8a4b12'), s * .34, .86, .1, 0, Math.PI / 2)); }
   else if (id === 'wings') {
     // Two curly brackets, open to the sides.
     const wings = [-1, 1].map(s => {
@@ -295,11 +299,11 @@ function petSprite(root, id) {
   const s = new T.Sprite(new T.SpriteMaterial({ transparent: true, opacity: 0 })), img = new Image();
   s.position.set(-1.2, .5, .5); s.scale.setScalar(.85); root.add(s);
   img.onload = () => {
-    const cv = document.createElement('canvas'); cv.width = cv.height = 192; cv.getContext('2d').drawImage(img, 0, 0, 192, 192);
+    const cv = document.createElement('canvas'); cv.width = cv.height = 512; cv.getContext('2d').drawImage(img, 0, 0, 512, 512);
     const m = new T.CanvasTexture(cv); m.colorSpace = T.SRGBColorSpace;
     s.material.map = m; s.material.opacity = 1; s.material.needsUpdate = true;
   };
-  img.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="40.5 46.5 14 14">' + art + '</svg>');
+  img.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="40.5 46.5 14 14">' + art + '</svg>');
   return s;
 }
 
@@ -323,8 +327,8 @@ const FACE = { cheer: 'happy', jump: 'happy', dance: 'happy', wave: 'happy', spi
 function makeCharacter(look) {
   const root = new T.Group();
   let body, head, armL, armR, legL, legR, top, tail, faceTex, core, extra, wear, pet, skin, faceKey = '', act = null, talkUntil = 0, blinkAt = 2, lx = 0, ly = 0;
-  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 176;
-  const c = cv.getContext('2d');
+  const cv = document.createElement('canvas'); cv.width = 768; cv.height = 528;
+  const c = cv.getContext('2d'); c.scale(3, 3); // drawn at three times its 256 x 176 layout
 
   function build() {
     free(root); root.clear(); faceKey = '';
@@ -341,9 +345,9 @@ function makeCharacter(look) {
     }
     legL = pivot(body, -.26, .42, 0); legR = pivot(body, .26, .42, 0);
     const limbs = !kit || kit.limbs !== false;
-    if (limbs) [legL, legR].forEach(l => { add(l, new T.CapsuleGeometry(.14, .12, 6, 14), main, 0, -.12, 0); add(l, pillow(.4, .22, .54, 3), tip, 0, -.31, .07); });
+    if (limbs) [legL, legR].forEach(l => { add(l, new T.CapsuleGeometry(.14, .12, 8, 24), main, 0, -.12, 0); add(l, pillow(.4, .22, .54, 3), tip, 0, -.31, .07); });
     armL = pivot(body, -.52, 1.04, 0); armR = pivot(body, .52, 1.04, 0);
-    if (limbs) [armL, armR].forEach(a => { add(a, new T.CapsuleGeometry(.12, .34, 6, 14), main, 0, -.26, 0); add(a, new T.SphereGeometry(.19, 20, 16), tip, 0, -.56, 0); });
+    if (limbs) [armL, armR].forEach(a => { add(a, new T.CapsuleGeometry(.12, .34, 8, 24), main, 0, -.26, 0); add(a, new T.SphereGeometry(.19, 28, 20), tip, 0, -.56, 0); });
     head = pivot(body, 0, 1.82, 0);
     extra = null;
     if (kit) extra = kit.make({ head, body, armL, armR, main, tip, glow, third: toy(pal[2]), pal });
@@ -351,7 +355,7 @@ function makeCharacter(look) {
       add(head, pillow(1.62, 1.26, 1.24, 3.6), main);
       add(head, pillow(1.28, .88, .3, 4.5), dark, 0, 0, .54);
     }
-    faceTex = new T.CanvasTexture(cv); faceTex.colorSpace = T.SRGBColorSpace;
+    faceTex = new T.CanvasTexture(cv); faceTex.colorSpace = T.SRGBColorSpace; faceTex.anisotropy = 8;
     const at = kit ? kit.face : [0, .705, 1];
     const plate = add(head, new T.PlaneGeometry(1.14, .78), new T.MeshBasicMaterial({ map: faceTex, transparent: true, toneMapped: false, depthWrite: false }), 0, at[0], at[1]);
     plate.scale.setScalar(at[2]); plate.renderOrder = 2;
@@ -362,14 +366,14 @@ function makeCharacter(look) {
     top = kit && (!cfg.hat || cfg.hat === 'none') ? null : hat(peg, cfg.hat, main, tip, glow);
     wear = outfit(body, cfg.gear, glow); pet = petSprite(root, cfg.pet); if (top) top.userData.y = top.position.y;
     tail = null;
-    if (EARS[cfg.animal] && !/axolotl|giraffe/.test(cfg.animal)) { tail = pivot(body, 0, .55, -.38); add(tail, cfg.animal === 'bunny' ? new T.SphereGeometry(.2, 16, 12) : new T.CapsuleGeometry(.1, .6, 6, 12), tip, 0, .22, -.2, -.7); }
+    if (EARS[cfg.animal] && !/axolotl|giraffe/.test(cfg.animal)) { tail = pivot(body, 0, .55, -.38); add(tail, cfg.animal === 'bunny' ? new T.SphereGeometry(.2, 28, 20) : new T.CapsuleGeometry(.1, .6, 8, 24), tip, 0, .22, -.2, -.7); }
   }
   function draw(mood, open, talk, dx, dy) {
     const key = [mood, open, talk, Math.round(dx * 8), Math.round(dy * 8)].join();
     if (key === faceKey) return;
     faceKey = key;
     c.clearRect(0, 0, 256, 176);
-    c.fillStyle = c.strokeStyle = skin ? '#0b1220' : '#eafcff'; c.shadowColor = '#7ae9ff'; c.shadowBlur = skin ? 0 : 16; c.lineCap = 'round'; c.lineWidth = 13;
+    c.fillStyle = c.strokeStyle = skin ? '#0b1220' : '#eafcff'; c.shadowColor = '#7ae9ff'; c.shadowBlur = skin ? 0 : 40; c.lineCap = 'round'; c.lineWidth = 13;
     const X = dx * 16, Y = dy * 10;
     [-1, 1].forEach(s => {
       const x = 128 + s * 52 + X, y = 72 + Y;
@@ -896,7 +900,7 @@ function mountArena(holder, o) {
       const k = calm ? 1 : Math.min(1, dt * 4), over = !!st && st.phase === 'over', one = over && (st.win === 0 || st.win === 1);
       sides.forEach((s, i) => {
         const p = st && st.players[i], won = over && (st.win === 2 || st.win === i);
-        const up = !p ? 0 : over && st.win !== -1 ? (st.win === 2 ? .7 : won ? .8 : .2) : Math.min(.8, p.pts / 1800);
+        const up = !p || cup ? 0 : over && st.win !== -1 ? (st.win === 2 ? .7 : won ? .8 : .2) : Math.min(.8, p.pts / 1800);
         s.g.position.y = lerp(s.g.position.y, up, k);
         s.beam.material.opacity = lerp(s.beam.material.opacity, !p || !p.here ? .05 : won ? .5 : .24, k);
         s.ask.visible = !p; s.ask.rotation.y = Math.sin(t * 1.6) * .6; s.ask.position.y = 1.5 + Math.sin(t * 2) * .08;
@@ -915,6 +919,7 @@ function mountArena(holder, o) {
         crowd.setMatrixAt(i, m4.compose(pos.set(f.x, f.y + hop, f.z), rot, size.setScalar(f.s)));
       });
       crowd.instanceMatrix.needsUpdate = true;
+      if (cup && st) football(t, dt, calm);
       if (calm) bits = [];
       paper.visible = bits.length > 0;
       if (paper.visible) {
@@ -927,7 +932,7 @@ function mountArena(holder, o) {
         paper.instanceMatrix.needsUpdate = true;
       }
       // Step back until both players fit, lean in for the countdown, glide to the winner.
-      const fit = 2 * Math.tan(Math.PI * 16 / 180), dist = Math.max(6.5, 7.2 / v.camera.aspect) / fit * (!st || v.camera.aspect < 1.2 ? 1 : st.phase === 'count' ? .88 : one ? .85 : 1);
+      const fit = 2 * Math.tan(Math.PI * 16 / 180), dist = Math.max(6.5, (cup ? 9.6 : 7.2) / v.camera.aspect) / fit * (!st || v.camera.aspect < 1.2 ? 1 : st.phase === 'count' ? .88 : one ? .85 : 1);
       const g = calm ? 1 : Math.min(1, dt * 2), sway = calm ? 0 : (pointer.x / innerWidth - .5) * 1.2 + Math.sin(t * .4) * .5, c = v.camera.position;
       look.lerp(aim.set(one ? sides[st.win].g.position.x * (v.camera.aspect < 1.2 ? 0 : .4) : 0, 2.35, 0), g);
       c.set(lerp(c.x, look.x + sway, g), lerp(c.y, 2.7, g), lerp(c.z, dist, g));
@@ -948,7 +953,7 @@ function mountArena(holder, o) {
     for (let i = 0; i < 9; i++) { const a = (i / 8 - .5) * 2; dots.push(add(v.scene, new T.SphereGeometry(.075, 12, 8), lamp(col, .12), x + Math.sin(a) * 1.7, -.19, Math.cos(a) * 1.7)); }
     const beam = add(v.scene, new T.CylinderGeometry(.2, 1.5, 14, 32, 1, true), new T.MeshBasicMaterial({ color: col, alphaMap: fadeTex(true), transparent: true, opacity: .1, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending, fog: false }), x, 6.8, 0);
     const ask = add(g, new T.PlaneGeometry(1.9, 1.9), new T.MeshBasicMaterial({ map: label('?'), color: col, transparent: true, side: T.DoubleSide, depthWrite: false }), 0, 1.5, 0);
-    return { g, dots, beam, ask, who: null, key: '' };
+    return { g, col, dots, beam, ask, who: null, key: '' };
   });
   // The floating screen: versus, countdown, clock and score.
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 224;
@@ -959,7 +964,7 @@ function mountArena(holder, o) {
     pen.fillStyle = 'rgba(12,22,48,.82)'; pen.strokeStyle = '#7ceaff'; pen.lineWidth = 6;
     pen.fillRect(11, 11, 490, 202); pen.strokeRect(11, 11, 490, 202);
     pen.font = '800 130px "Space Grotesk", system-ui, sans-serif'; pen.textAlign = 'center'; pen.textBaseline = 'middle';
-    pen.shadowColor = '#35c9e8'; pen.shadowBlur = 24; pen.fillStyle = '#fff'; pen.fillText(text, 256, 120, 450); pen.shadowBlur = 0;
+    pen.shadowColor = '#35c9e8'; pen.shadowBlur = 24; pen.direction = /[؀-ۿ]/.test(text) ? 'rtl' : 'ltr'; pen.fillStyle = '#fff'; pen.fillText(text, 256, 120, 450); pen.shadowBlur = 0;
     tex.needsUpdate = true;
   }
   const PARTY = ['#ffc93c', '#43e0a0', '#a78bfa', '#ff6b8b', '#4cc9ff'].map(c => new T.Color(c));
@@ -975,10 +980,75 @@ function mountArena(holder, o) {
   v.scene.add(crowd, paper);
   function burst(x, n) { while (n-- && bits.length < BITS) bits.push({ x: x + Math.random() - .5, y: 2.6 + Math.random(), z: Math.random() - .5, vx: (Math.random() - .5) * 4, vy: 2 + Math.random() * 3.5, vz: (Math.random() - .5) * 3, r: Math.random() * 6 }); }
 
+  /* Robot Cup: a pitch, two goals with keepers and a ball on the same stage. */
+  let cup = null, shots = [], shout = 0;
+  function kickOff() {
+    const g = pivot(v.scene, 0, 0, 0), cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512;
+    const c = cv.getContext('2d');
+    for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#1f8f5a' : '#25a368'; c.fillRect(i * 128, 0, 128, 512); }
+    c.strokeStyle = '#e9fff4'; c.lineWidth = 7; c.strokeRect(24, 24, 976, 464); c.strokeRect(24, 126, 130, 260); c.strokeRect(870, 126, 130, 260);
+    c.beginPath(); c.moveTo(512, 24); c.lineTo(512, 488); c.stroke(); c.beginPath(); c.arc(512, 256, 84, 0, 7); c.stroke();
+    const grass = new T.CanvasTexture(cv); grass.colorSpace = T.SRGBColorSpace; grass.anisotropy = 8;
+    const side = toy('#12324a'), top = new T.MeshStandardMaterial({ map: grass, roughness: .9 });
+    add(g, new T.BoxGeometry(9.6, .3, 5), side, 0, -.16, 0);
+    add(g, new T.PlaneGeometry(9.6, 5), top, 0, 0, 0, -Math.PI / 2);
+    const net = document.createElement('canvas'); net.width = net.height = 128;
+    const n = net.getContext('2d'); n.strokeStyle = 'rgba(255,255,255,.75)'; n.lineWidth = 2;
+    for (let i = 0; i <= 128; i += 16) { n.moveTo(i, 0); n.lineTo(i, 128); n.moveTo(0, i); n.lineTo(128, i); }
+    n.stroke();
+    const posts = [-1, 1].map(d => {
+      const p = pivot(g, d * 4.3, 0, 0), white = toy('#f4f8ff'), bar = new T.CylinderGeometry(.07, .07, 1, 16);
+      [-1.2, 1.2].forEach(z => { add(p, bar, white, 0, .85, z).scale.y = 1.7; });
+      add(p, bar, white, 0, 1.7, 0, Math.PI / 2).scale.y = 2.54;
+      add(p, new T.PlaneGeometry(2.4, 1.8), new T.MeshBasicMaterial({ map: new T.CanvasTexture(net), transparent: true, side: T.DoubleSide, depthWrite: false }), d * .3, .85, 0, 0, Math.PI / 2);
+      const keep = makeCharacter({ animal: 'robot', b: 'blue', pal: ['#ffc93c', '#fff3c4', sides[d < 0 ? 0 : 1].col], gear: 'none', hat: 'none', pet: 'none' });
+      keep.root.scale.setScalar(.62); keep.root.position.set(-d * .45, .02, 0); keep.root.rotation.y = -d * .85; p.add(keep.root);
+      return { keep };
+    });
+    const ball = pivot(g, 0, .3, 1.35), dark = toy('#1b2550'), ico = new T.IcosahedronGeometry(.27, 0).attributes.position, had = {};
+    add(ball, new T.SphereGeometry(.28, 40, 28), toy('#ffffff'));
+    for (let i = 0; i < ico.count; i++) {
+      const at = new T.Vector3().fromBufferAttribute(ico, i), k = at.toArray().map(x => x.toFixed(1)).join();
+      if (had[k]) continue;
+      had[k] = 1;
+      const s = add(ball, new T.CircleGeometry(.1, 5), dark); s.position.copy(at.setLength(.284)); s.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), at.clone().normalize());
+    }
+    sides.forEach(s => s.dots.forEach(d => { d.visible = false; }));
+    return { ball, posts };
+  }
+  // The ball follows the robot that is closer to its chip, and flies when a run ends.
+  function football(t, dt, calm) {
+    const b = cup.ball.position, s = shots[0], x0 = b.x;
+    if (shout > 0 && (shout -= dt) <= 0) write(seen);
+    if (!s) {
+      const at = i => st.players[i] && st.phase === 'play' ? st.players[i].pos : 0, k = calm ? 1 : Math.min(1, dt * 3);
+      b.set(lerp(b.x, (at(0) - at(1)) / 8 * 2.6, k), lerp(b.y, .3, k), lerp(b.z, 1.35, k));
+    } else {
+      const d = s.i ? -1 : 1, keep = cup.posts[s.i ? 0 : 1].keep, z = s.goal ? .75 * s.z : 0;
+      if (s.x == null) { s.x = b.x; keep.act(s.goal ? 'jump' : 'cheer'); }
+      s.t += calm ? 2 : dt / .8;
+      const u = Math.min(1, s.t);
+      if (u < 1) b.set(lerp(s.x, d * (s.goal ? 4.35 : 3.5), u), .3 + Math.sin(u * Math.PI) * 1.1 + (s.goal ? u * .5 : 0), lerp(1.35, z, u));
+      else if (!s.goal) { b.x -= d * dt * 3; b.y = Math.max(.3, b.y - dt * 2); }
+      keep.root.position.z = lerp(keep.root.position.z, -z, Math.min(1, dt * 6));
+      if (u === 1 && !s.hit) { s.hit = true; if (s.goal) { shout = 1; loud = 1; pop = 1; write(arabic() ? 'هدف!' : 'GOAL!'); burst(d * 3.9, 40); } }
+      if (s.t > 1.5) shots.shift();
+    }
+    cup.ball.rotation.z -= (b.x - x0) * 3.4;
+    cup.posts.forEach((p, i) => { p.keep.update(t + i, dt, canvas, false); if (!s) p.keep.root.position.z = calm ? 0 : Math.sin(t * 1.3 + i * 2) * .5; });
+  }
+
   const me = o && o.host ? { view: v, who: null, bubble: bubble(holder), timer: 0 } : null;
   return {
     set(next) {
       const acts = TLP_ARENA.events(st, next);
+      if (next.cup && !cup) cup = kickOff();
+      if (cup && st) next.players.forEach((p, i) => {
+        const q = st.players[i]; if (!p || !q) return;
+        for (let n = Math.min(2, p.goals - q.goals); n > 0; n--) shots.push({ i, goal: true, t: 0, z: n % 2 ? 1 : -1 });
+        if (acts[i] === 'shake') shots.push({ i, goal: false, t: 0 });
+        shots = shots.slice(0, 4);
+      });
       next.players.forEach((p, i) => {
         const s = sides[i], key = p ? JSON.stringify(p.look || PLAIN) : '';
         if (key !== s.key) {
@@ -990,7 +1060,7 @@ function mountArena(holder, o) {
         if (s.who && acts[i]) s.who.act(acts[i]);
         if (acts[i] === 'cheer') { loud = 1; burst(s.g.position.x, 36); }
       });
-      if (next.screen !== seen) { seen = next.screen; write(seen); if (next.phase === 'count') { pop = 1; loud = Math.max(loud, .4); } }
+      if (next.screen !== seen) { seen = next.screen; if (shout <= 0) write(seen); if (next.phase === 'count') { pop = 1; loud = Math.max(loud, .4); } }
       st = next;
     },
     drop() {

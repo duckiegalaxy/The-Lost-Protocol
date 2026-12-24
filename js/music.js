@@ -281,10 +281,13 @@
     if (!ctx || !master || !playing) return;
     try {
       if (muted()) master.gain.setTargetAtTime(.0001, ctx.currentTime, .05);
-      else master.gain.setTargetAtTime(musicLevel(), ctx.currentTime, .08);
+      // The music steps back while the narrator is talking.
+      else { var talk = window.TLP_VOICE && TLP_VOICE.speaking; master.gain.setTargetAtTime(musicLevel() * (talk ? .3 : 1), ctx.currentTime, talk ? .15 : .5); }
     } catch (e) {}
   }
 
+
+  window.addEventListener('tlp-voice', setVolume);
 
   // Handle first gesture logic.
   function firstGesture() {

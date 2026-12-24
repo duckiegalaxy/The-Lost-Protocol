@@ -25,8 +25,8 @@
   inset: auto;
   z-index: 20;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  grid-template-areas: "brand player customize";
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-areas: "brand arabic player customize";
   align-items: center;
   gap: 18px;
   width: 100%;
@@ -866,7 +866,7 @@
 
 @media (max-width: 980px) {
   .page-tutor .top {
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
     gap: 10px;
   }
 
@@ -904,7 +904,7 @@
 
   .page-tutor .top {
     min-height: 56px;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
     gap: 7px;
     padding: 7px 9px;
     border-radius: 14px;
@@ -1592,3 +1592,28 @@
 .thint[data-level="1"] .thint-btn { border-color: #fbbf24; color: #fbbf24; }
 .thint[data-level="2"] .thint-btn { border-color: #fb923c; color: #fb923c; }
 .thint[data-level="3"] .thint-btn { border-color: #4ade80; color: #4ade80; }
+
+/* Arabic under an English line in the chat. */
+.tmsg-text .in-ar, .tquiz-fb .in-ar { display: block; margin-top: 2px; direction: rtl; text-align: right; font-family: 'Segoe UI', Tahoma, sans-serif; letter-spacing: 0; line-height: 1.75; opacity: .88; }
+.tmsg-text p:has(+ .in-ar), .tmsg-text h3:has(+ .in-ar) { margin-bottom: 0; }
+.tquiz-opt .in-ar { font-size: .92em; }
+
+.page-tutor .top > #arToggle { grid-area: arabic; }
+@media (max-width: 620px) {
+  .page-tutor .top > #arToggle { width: 36px; padding: 0; justify-content: center; }
+  .page-tutor .top > #arToggle span { display: none; }
+}
+html.tlp-ar-on #tutorInput:placeholder-shown { direction: rtl; text-align: right; }
+/* The guide button stays clear of the sidebar note and, on phones, of the question box. */
+@media (min-width: 981px) { .page-tutor .tutor-side { padding-bottom: 62px; } }
+@media (max-width: 980px) {
+  .page-tutor #gdBtn { bottom: 178px; width: 46px; padding: 0; justify-content: center; }
+  .page-tutor #gdBtn :not(i) { display: none; }
+}
+@media (max-width: 620px) {
+  .tutor-bot-id, .tutor-head-copy { min-width: 0; flex: 1 1 auto; }
+  .tutor-status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tutor-status :is(.ar-line, .ar-btn) { display: none; }
+  .tutor-head-acts { flex: none; }
+  #tutorClearBtn { width: auto; padding-inline: 12px; }
+}
