@@ -303,3 +303,17 @@ html[data-theme="light"] .command-deck #deckBuddy, html[data-theme="light"] .com
 #modeTut .tut-pan { position: relative; }
 #modeTut .tut-close.tut-close { position: absolute !important; top: 14px !important; right: 14px !important; left: auto !important; margin: 0 !important; }
 #modeTut .tut-pan > :is(h2, .hand) { padding-inline-end: 48px; }
+
+/* Phones and tablets: a combo, a grade and a big score together must never widen the page. */
+@media (max-width: 940px) {
+  .gamebar .gh-combo small, .gamebar .gh-grade { display: none !important; }
+  .gamebar .gh-combo { min-width: 0 !important; padding-inline: 10px !important; }
+}
+@media (min-width: 621px) and (max-width: 940px) { .gamebar #hud #pathBadge, .gamebar .gh-rank small, .gamebar .gh-league, .gamebar #hud .hud-score > span { display: none !important; } }
+@media (max-width: 405px) {
+  .gamebar .gh-combo { display: none !important; }
+  .gamebar #hud .hud-score b { font-size: 16px !important; }
+  .gamebar #hud #moreBtn { padding-inline: 8px !important; }
+}
+@media (max-width: 350px) { .gamebar #hud #sndg { display: none; } }
+@media (min-width: 621px) and (max-width: 800px) { body:has(#game:not([hidden])) .gamebar > .logo { display: none; } }

@@ -204,7 +204,7 @@ RESPONSE STYLE:
   try {
     // Raw reply is kept for quiz parsing and a cleaned copy is used for normal
     // chat so control characters never reach the page.
-    let rawReply = "", reply = "", refused = false;
+    let rawReply = "", reply = "", refused = 0; // refused: the last HTTP status Groq turned us away with
     for (const choice of MODELS) {
       const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
@@ -236,7 +236,7 @@ RESPONSE STYLE:
           clean(providerError?.type, 80),
           clean(providerError?.message, 240),
         );
-        refused = true;
+        refused = response.status;
         if (response.status === 401 || response.status === 403) break; // the key itself is refused
         continue;
       }
@@ -249,6 +249,7 @@ RESPONSE STYLE:
         error: refused
           ? "RoboUnison is temporarily unable to answer. Please try again."
           : "RoboUnison returned an empty answer.",
+        upstream: refused,
       }, 502);
     }
     if (quizMode) {
