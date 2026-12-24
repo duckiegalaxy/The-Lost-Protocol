@@ -37,20 +37,30 @@ function css(name) {
 
 /* ---------- Views: one canvas, one scene, drawn only while visible ---------- */
 const views = [];
+// Slow machines (frames that keep arriving late) get a lite version:
+// no 3D world, fewer pixels, 15 frames a second.
+let lite = false, late = 0, lastFrame = 0;
+function goLite() {
+  if (lite) return;
+  lite = true; document.documentElement.classList.add('b3-lite');
+  views.forEach(v => { v.gap = 62; v.size(); });
+}
 function makeView(canvas, fov, tick, maxFps) {
-  const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
+  // Without a real GPU this throws, and the page keeps its 2D interface.
+  const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(fov, 1, .1, 120);
-  const v = { canvas, renderer, scene, camera, tick, on: false, last: 0, t: 0, gap: maxFps ? 1000 / maxFps - 4 : 0, resized: null };
+  const v = { canvas, renderer, scene, camera, tick, on: false, last: 0, t: 0, gap: lite ? 62 : maxFps ? 1000 / maxFps - 4 : 0, resized: null };
   const size = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, maxFps ? 1 : 1.75));
+    renderer.setPixelRatio(lite ? .7 : Math.min(devicePixelRatio || 1, maxFps ? 1 : 1.75));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     if (v.resized) v.resized();
     v.last = 0;
   };
+  v.size = size;
   v.ro = new ResizeObserver(size); v.ro.observe(canvas);
   v.io = new IntersectionObserver(e => { v.on = e[e.length - 1].isIntersecting; }); v.io.observe(canvas);
   views.push(v);
@@ -75,8 +85,12 @@ function lights(v) {
 }
 function loop(now) {
   requestAnimationFrame(loop);
-  if (document.hidden) return;
+  const wait = now - lastFrame; lastFrame = now;
+  // A full-screen story scene covers everything, so nothing is drawn under it.
+  if (document.hidden || $('#cine')) { late = 0; return; }
   const calm = still();
+  // 40 more late frames (under 25 a second) than good ones means this device is struggling.
+  if (!lite && wait < 1000) { late = Math.max(0, late + (wait > 40 ? 1 : -1)); if (late > 40) goLite(); }
   for (let i = views.length - 1; i >= 0; i--) {
     const v = views[i];
     // Reduced effects: the picture refreshes four times a second with time frozen.
@@ -659,16 +673,25 @@ function wire() {
 /* ---------- Start ---------- */
 function start() {
   try { world(); } catch (e) { const c = $('#b3World'); if (c) c.remove(); return; }
-  document.documentElement.classList.add('has-3d');
-  try {
-    const hero = $('#home .hero'), hub = $('.hero-stage');
-    if (hero) { const d = document.createElement('div'); d.className = 'b3-holder b3-home'; hero.insertBefore(d, hero.firstChild); heroHost(d, 1.05); }
-    if (hub) { hub.classList.add('b3-holder'); heroHost(hub, 1.1); }
-    stage();
-    companion();
-  } catch (e) { console.warn('3D view skipped:', e); }
-  wire();
+  const hero = $('#home .hero'), hub = $('.hero-stage'), root = document.documentElement;
+  // Each canvas takes a moment to set up, so the page gets a breath between them.
+  const steps = [
+    () => { if (hero) { const d = document.createElement('div'); d.className = 'b3-holder b3-home'; hero.insertBefore(d, hero.firstChild); heroHost(d, 1.05); } },
+    () => { if (hub) { hub.classList.add('b3-holder'); heroHost(hub, 1.1); } root.classList.add('has-3d'); },
+    stage,
+    companion,
+    () => {
+      wire();
+      setTimeout(() => say('Hi! I am your robot. Click me, or point at anything and I will explain it.', 'أهلاً! أنا الروبوت بتاعك. دوس عليّا، أو شاور على أي حاجة وأنا أشرحهالك.', 'wave'), 1000);
+    }
+  ];
   requestAnimationFrame(loop);
-  setTimeout(() => say('Hi! I am your robot. Click me, or point at anything and I will explain it.', 'أهلاً! أنا الروبوت بتاعك. دوس عليّا، أو شاور على أي حاجة وأنا أشرحهالك.', 'wave'), 1500);
+  (function next() {
+    const step = steps.shift();
+    if (!step) return;
+    try { step(); } catch (e) { console.warn('3D view skipped:', e); }
+    setTimeout(next, 60);
+  })();
 }
-start();
+// The page itself comes first; the 3D layer starts once it has loaded.
+if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });

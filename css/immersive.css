@@ -11,8 +11,9 @@
 #b3World { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
 /* The player's own background choice wins, and a mission needs the GPU for its stage. */
 body[data-sitebg]:not([data-sitebg="auto"]) #b3World,
-body:has(#game:not([hidden])) #b3World { display: none; }
-html.has-3d body:is(:not([data-sitebg]), [data-sitebg="auto"]) :is(#bgGrid, #ambOrbs) { display: none !important; }
+body:has(#game:not([hidden])) #b3World,
+html.b3-lite #b3World { display: none; }
+html.has-3d:not(.b3-lite) body:is(:not([data-sitebg]), [data-sitebg="auto"]) :is(#bgGrid, #ambOrbs) { display: none !important; }
 
 /* ---- Large heroes ---- */
 .b3-holder { position: relative; }
