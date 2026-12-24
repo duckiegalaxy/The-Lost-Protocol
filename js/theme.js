@@ -119,6 +119,8 @@
   /*
  * Turns the preference into the concrete theme to paint. 'auto' follows the * OS through matchMedia; when matchMedia is unavailable (very old browser) * the app defaults to dark, which matches the game's original look. * @returns {'light'|'dark'} */
   function resolved() {
+    // A page drawn for the dark only (Robo Goblet) marks its <html> with data-dark.
+    if (root.hasAttribute('data-dark')) return 'dark';
     var p = pref();
     if (p === 'light' || p === 'dark') return p;
     return 'dark';

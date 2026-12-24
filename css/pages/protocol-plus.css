@@ -2270,9 +2270,11 @@ body.ly-mode #game > .col > .card.ly-dragging {
   font-size: 20px;
 }
 
+.multi-card.mc-goblet { grid-column: 1 / -1; border-color: #ff8a1f; background: color-mix(in srgb, #ff8a1f 14%, transparent); }
 .multi-card b { font: 800 16px var(--sans); }
 .multi-card small { color: var(--mut); font-size: 11.5px; line-height: 1.5; }
 .mc-go { margin-top: 6px; color: var(--a); font: 800 9.5px var(--sans); letter-spacing: .1em; text-transform: uppercase; }
+button.multi-card :is(small, .mc-go) { color: inherit; }
 
 /* ---- Profile operative card ---- */
 .profile-card {

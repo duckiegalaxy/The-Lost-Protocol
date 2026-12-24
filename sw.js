@@ -5,12 +5,12 @@
  * offline fallback, and serves cached scripts and styles with revalidation.
  */
 
-const CACHE = 'tlp-2026-12-24-ui-v18';
+const CACHE = 'tlp-2026-12-24-ui-v19';
 const CDN = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net)\//;
 const SHELL = [
   'index.html', 'webgame.html', 'bonus.html', 'auth.html', 'parent.html',
   'leaderboard.html', 'friends.html', 'admin.html', 'privacy.html', 'progress.html',
-  'tutor.html', 'placement.html', 'history.html', 'archives.html',
+  'tutor.html', 'placement.html', 'history.html', 'archives.html', 'goblet.html',
   'manifest.webmanifest',
   'css/style.css',
   'css/premium.css', 'css/facility.css', 'css/immersive.css', 'css/tlp-guide.css',
@@ -18,7 +18,7 @@ const SHELL = [
   'css/pages/archives.css', 'css/pages/history.css',
   'css/pages/admin.css', 'css/pages/auth.css', 'css/pages/placement.css', 'css/pages/bonus.css',
   'css/pages/friends.css', 'css/pages/home.css', 'css/pages/chat.css',
-  'css/pages/tutor.css',
+  'css/pages/tutor.css', 'css/pages/goblet.css',
   'css/pages/leaderboard.css', 'css/pages/parent.css', 'css/pages/webgame.css',
   'css/pages/explainers.css', 'css/pages/privacy.css', 'css/pages/progress.css', 'css/pages/wheel.css',
   'js/config.js', 'js/explainers.js', 'js/music.js', 'js/password.js',
@@ -31,6 +31,7 @@ const SHELL = [
   'js/pages/friends.js', 'js/pages/leaderboard.js',
   'js/pages/parent.js', 'js/pages/progress.js', 'js/pages/webgame.js', 'js/pages/live-match.js',
   'js/pages/tutor.js', 'js/pages/archives.js', 'js/pages/history.js', 'js/tlp-seeded.js',
+  'js/goblet-core.js', 'js/pages/goblet.js', 'js/pages/goblet-3d.js',
   'assets/brand/icon.svg', 'assets/brand/icon-192.png',
   'assets/brand/icon-512.png', 'assets/brand/maskable-512.png',
   'assets/brand/apple-touch-icon.png', 'assets/brand/favicon-32.png',

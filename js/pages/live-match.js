@@ -11,7 +11,7 @@
   'use strict';
   const RULES = TLP_ARENA.RULES, pts = TLP_ARENA.pts, goals = TLP_ARENA.goals;
   const NAMES_ = { duel: 'Live duel', coop: 'Live co-op' };
-  const nameOf = M => M.cup ? 'Robot Cup' : NAMES_[M.kind];
+  const nameOf = M => M.cup ? 'Goblet Football' : NAMES_[M.kind];
   const AWAY = 6000, GONE = 30000, CATCH_UP = 45000;
   const CMD = {
     time_more: '+30 seconds for both of you', time_less: '30 seconds gone. Hurry!', double: 'Double points this round',
@@ -192,7 +192,7 @@
     L.fx = ''; L.me.at = k;
     if (L.resume && M.phase !== 'count') { S.script = L.resume; const w = a => a.forEach(b => { S.id = Math.max(S.id, b.id); w(kids(b)); }); w(S.script); render(); }
     L.resume = null;
-    try { TLP_PRESENCE.setActivity(M.cup ? 'Playing Robot Cup' : 'Playing a ' + NAMES_[M.kind].toLowerCase()); } catch (e) {}
+    try { TLP_PRESENCE.setActivity(M.cup ? 'Playing Goblet Football' : 'Playing a ' + NAMES_[M.kind].toLowerCase()); } catch (e) {}
   }
   function effects() {
     const f = L.M.fx[curKey()] || [], sig = f.join();

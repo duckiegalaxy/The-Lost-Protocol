@@ -980,7 +980,7 @@ function mountArena(holder, o) {
   v.scene.add(crowd, paper);
   function burst(x, n) { while (n-- && bits.length < BITS) bits.push({ x: x + Math.random() - .5, y: 2.6 + Math.random(), z: Math.random() - .5, vx: (Math.random() - .5) * 4, vy: 2 + Math.random() * 3.5, vz: (Math.random() - .5) * 3, r: Math.random() * 6 }); }
 
-  /* Robot Cup: a pitch, two goals with keepers and a ball on the same stage. */
+  /* Goblet Football: a pitch, two goals with keepers and a ball on the same stage. */
   let cup = null, shots = [], shout = 0;
   function kickOff() {
     const g = pivot(v.scene, 0, 0, 0), cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512;

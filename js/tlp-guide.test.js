@@ -3,7 +3,7 @@ const a = require('assert'), G = require('./tlp-guide.js');
 const cases = {
   'How do I get Sparks?': 'quests', 'كيف أحصل على Sparks؟': 'quests',
   'open the shop': 'shop', 'I want to change my character': 'avatar', 'where is the leaderboard?': 'board', 'play with a friend': 'multi',
-  'play football': 'cup', 'robocup': 'cup', 'turn off the music': 'sound', 'play': 'missions', 'dark mode': 'theme', 'log in': 'account', 'daily challenge': 'daily',
+  'play football': 'cup', 'robocup': 'goblet', 'rescue maze': 'goblet', 'turn off the music': 'sound', 'play': 'missions', 'dark mode': 'theme', 'log in': 'account', 'daily challenge': 'daily',
   'وديني المتجر': 'shop', 'عايز اغير شخصيتي': 'avatar', 'أين لوحة الصدارة؟': 'board', 'العب مع صديق': 'multi', 'كرة القدم': 'cup',
   'افتح الإعدادات': 'settings', 'المهمات': 'missions', 'المهام اليومية': 'quests', 'أنا جديد هنا': 'tour', 'فين المكتبة': 'library', 'مختبر التاريخ': 'history', 'الصوت': 'sound'
 };

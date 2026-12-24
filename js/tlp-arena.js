@@ -47,7 +47,7 @@ var TLP_ARENA = (() => {
   const key = (M, i) => i + '-' + M.seeds[i];
   const sum = (o, M) => M.seeds.reduce((n, s, i) => n + ((o || {})[key(M, i)] || 0), 0);
   const total = f => (p, M) => !p ? 0 : M.seeds.reduce((n, s, i) => { const k = key(M, i), r = (p.res || {})[k]; return n + (r && r[f] || 0) * (M.dbl[k] ? 2 : 1); }, 0);
-  // Robot Cup is a duel scored in goals (M.cup): one for a solved puzzle, two when
+  // Goblet Football is a duel scored in goals (M.cup): one for a solved puzzle, two when
   // it uses the fewest blocks. Points only decide when the goals are level.
   const pts = total('pts'), goals = total('g'), rank = (p, M) => pts(p, M) + (M.cup ? goals(p, M) * 1e5 : 0);
   // Co-op shares one set of hearts for the whole match; a duel gives each player new ones every round.

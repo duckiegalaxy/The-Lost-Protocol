@@ -130,7 +130,7 @@ const LG = {
     const here = all.map((p) => !!p && Date.now() - p.seen <= 6000), s = TLP_ARENA.state(M, all, ms, here), on = !['lobby', 'over'].includes(M.phase);
     this.stage(s);
     const st = { lobby: 'In the lobby', count: 'Starting', play: TLP_ARENA.clock(ms) + ' left', between: 'Between rounds', over: 'Finished' }[M.phase];
-    $('#lgHead').textContent = (M.cup ? 'Robot Cup' : M.kind === 'duel' ? 'Duel' : 'Co-op') + ', round ' + (M.round + 1) + ' of ' + M.seeds.length + ': ' + (M.paused ? 'paused' : M.frozen ? 'waiting for a player' : st);
+    $('#lgHead').textContent = (M.cup ? 'Goblet Football' : M.kind === 'duel' ? 'Duel' : 'Co-op') + ', round ' + (M.round + 1) + ' of ' + M.seeds.length + ': ' + (M.paused ? 'paused' : M.frozen ? 'waiting for a player' : st);
     $('#lgWatch').classList.toggle('paused', M.paused);
     if ($('#lgCtl').disabled === on) $('#lgCtl').disabled = !on;
     const max = TLP_ARENA.RULES[M.kind].lives;
