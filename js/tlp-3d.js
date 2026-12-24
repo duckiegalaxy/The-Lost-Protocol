@@ -518,13 +518,74 @@ function blockGeo(w) {
 }
 // Hills, clouds, floating islands and loose code blocks. Colours come from the
 // page's zone in css/play.css, so every place in the game has its own scenery.
+/* ---------- Living sky: star rain, comets and glowing waves ---------- */
+// Hangs from the camera, so it always fills the picture. waveY: height of the waves, -1 to 1.
+function livingSky(v, waveY) {
+  const g = new T.Group(), D = 58, TAU = Math.PI * 2, COL = ['#39c8ff', '#ff5fd0', '#8f6bff', '#ffd84d'];
+  let made = '', waves = [], comets = [], drops = null, a = 1;
+  v.camera.add(g);
+  const soft = (o, op) => new T.MeshBasicMaterial(Object.assign({ vertexColors: true, transparent: true, opacity: op, depthWrite: false, fog: false, side: T.DoubleSide }, o));
+  const rgba = (geo, list) => geo.setAttribute('color', new T.BufferAttribute(new Float32Array(list), 4));
+  function star() {
+    const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 64;
+    x.fillStyle = '#fff'; x.lineJoin = 'round'; x.lineWidth = 8; x.strokeStyle = '#fff'; x.beginPath();
+    for (let i = 0; i < 10; i++) { const q = i * Math.PI / 5 - Math.PI / 2, d = i % 2 ? 11 : 25; x.lineTo(32 + Math.cos(q) * d, 32 + Math.sin(q) * d); }
+    x.closePath(); x.fill(); x.stroke();
+    return new T.CanvasTexture(c);
+  }
+  function make(light) {
+    free(g); g.clear(); waves = []; comets = []; a = v.camera.aspect;
+    const half = D * Math.tan(v.camera.fov * Math.PI / 360);
+    g.position.z = -D; g.scale.setScalar(half);
+    [0, 1, 2].forEach(i => {
+      const geo = new T.PlaneGeometry(a * 2.2, .62, 56, 1), n = 57, c = new T.Color(light ? ['#ffffff', '#ffe3f4', '#d8f6ff'][i] : COL[i]), col = [];
+      for (let k = 0; k < n * 2; k++) col.push(c.r, c.g, c.b, k < n ? 1 : 0);
+      rgba(geo, col);
+      const m = add(g, geo, soft(light ? {} : { blending: T.AdditiveBlending }, light ? .5 : .32), 0, waveY - i * .2, i * .004); m.userData.base = geo.attributes.position.array.slice(); waves.push(m);
+    });
+    for (let i = 0; i < 4; i++) {
+      const c = new T.Color(light ? ['#ff8a3d', '#ff5fae', '#7a5cff', '#1fa8e0'][i] : COL[i]), geo = new T.BufferGeometry(), p = pivot(g, 0, 0, .02);
+      geo.setAttribute('position', new T.BufferAttribute(new Float32Array([0, .026, 0, 0, -.026, 0, .8, 0, 0]), 3));
+      rgba(geo, [c.r, c.g, c.b, .95, c.r, c.g, c.b, .95, c.r, c.g, c.b, 0]);
+      add(p, geo, soft({}, 1)); add(p, new T.CircleGeometry(.034, 20), new T.MeshBasicMaterial({ color: light ? c : '#ffffff', fog: false }), 0, 0, .001);
+      p.rotation.z = .62; comets.push(p);
+    }
+    const N = Math.round(14 + 26 * Math.min(2, a)), pos = new Float32Array(N * 3), col = [];
+    for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - .5) * 2.2 * a; pos[i * 3 + 1] = Math.random() * 2.2 - 1.1; const c = new T.Color(light ? ['#ffffff', '#ffb52e', '#ff7fc4'][i % 3] : ['#ffffff', '#ffe27a', '#9fe8ff'][i % 3]); col.push(c.r, c.g, c.b); }
+    drops = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(pos, 3)).setAttribute('color', new T.BufferAttribute(new Float32Array(col), 3)),
+      new T.PointsMaterial({ map: star(), size: 2 * D * 20 / Math.max(300, v.canvas.clientHeight || 600), vertexColors: true, transparent: true, opacity: .8, depthWrite: false, fog: false }));
+    drops.frustumCulled = false; g.add(drops);
+  }
+  return (t, dt, calm) => {
+    const light = document.documentElement.dataset.theme === 'light', key = v.camera.aspect.toFixed(2) + light;
+    if (key !== made) { made = key; make(light); }
+    waves.forEach((m, i) => {
+      const p = m.geometry.attributes.position, b = m.userData.base;
+      for (let k = 0; k < p.count; k++) p.array[k * 3 + 1] = b[k * 3 + 1] + Math.sin(b[k * 3] * (2.1 + i * .5) + t * (.55 + i * .16) + i * 2) * .1 + Math.sin(b[k * 3] * 5 - t * .8 + i) * .025;
+      p.needsUpdate = true;
+    });
+    comets.forEach((c, i) => {
+      // One comet every few seconds, each time from another place.
+      const span = 7 + i * 2.3, at = t + i * 3.1, u = at % span / 1.9, seed = Math.sin(Math.floor(at / span) * 12.9 + i * 78.2) * 43758.5, x = seed - Math.floor(seed);
+      c.visible = !calm && u < 1;
+      if (c.visible) { const go = u * 2.9; c.position.x = (x * 1.7 - .3) * a + .5 - go * Math.cos(.62); c.position.y = 1.15 - go * Math.sin(.62); }
+    });
+    if (!calm) {
+      const p = drops.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) { p.array[i * 3 + 1] -= dt * (.07 + i % 5 * .025); p.array[i * 3] -= dt * .02; if (p.array[i * 3 + 1] < -1.1) { p.array[i * 3 + 1] = 1.1; p.array[i * 3] = (Math.random() - .5) * 2.2 * a; } }
+      p.needsUpdate = true;
+    }
+  };
+}
+
 function world() {
   const canvas = document.createElement('canvas');
   canvas.id = 'b3World'; canvas.setAttribute('aria-hidden', 'true');
   document.body.insertBefore(canvas, document.body.firstChild);
   const TOYS = ['#ffb91f', '#ff6b5e', '#38c976', '#3aa7ff', '#a26bff', '#ff6fb5'];
-  let bits = [], clouds = [], isles = [], stars, orb, paint;
-  const v = makeView(canvas, 50, (t, dt) => {
+  let bits = [], clouds = [], isles = [], stars, orb, paint, sky;
+  const v = makeView(canvas, 50, (t, dt, calm) => {
+    sky(t, dt, calm);
     bits.forEach((b, i) => { b.position.y = b.userData.y + Math.sin(t * .6 + i) * .35; b.rotation.y = Math.sin(t * .3 + i * 2) * .6; b.rotation.z = b.userData.r + Math.sin(t * .4 + i) * .14; });
     clouds.forEach(c => { c.position.x += dt * c.userData.v; if (c.position.x > 34) c.position.x = -34; });
     isles.forEach((o, i) => { o.position.y = o.userData.y + Math.sin(t * .35 + i * 2) * .3; o.rotation.y = t * .06 + i; });
@@ -535,8 +596,9 @@ function world() {
     v.camera.lookAt(0, 2.4, -20);
   }, 30);
   v.camera.position.set(0, 2.2, 8);
+  sky = livingSky(v, .62);
   function make() {
-    free(v.scene); v.scene.clear(); bits = []; clouds = []; isles = []; stars = null;
+    v.scene.remove(v.camera); free(v.scene); v.scene.clear(); v.scene.add(v.camera); bits = []; clouds = []; isles = []; stars = null;
     const light = document.documentElement.dataset.theme === 'light', hill = css('--hill'), sky = css('--sky2'), mat = c => new T.MeshLambertMaterial({ color: c }), wide = Math.min(1.25, Math.max(.42, v.camera.aspect / 1.7));
     v.scene.fog = new T.Fog(sky, 16, 62);
     v.scene.add(new T.HemisphereLight(light ? '#ffffff' : '#c9d2ff', hill, light ? 2.6 : 1.7));
@@ -737,9 +799,10 @@ function stage() {
   let cells = [], pts = [], sig = '', cur = 0, hop = null, goal = -1, win = 0, seen = '', taken = 0, hurt = 0, dist = 9, shake = 0, due = 0;
   const mid = new T.Vector3(), look = new T.Vector3(), tmp = new T.Vector3();
   const pathGroup = new T.Group(), prize = new T.Group(), foe = new T.Group(), ghost = new T.Group();
-  let pal = null, palLook = '';
+  let pal = null, palLook = '', sky = null;
 
   const v = makeView(canvas, 34, (t, dt, calm) => {
+    if (sky) sky(t, dt, calm);
     if (calm) win = taken = hurt = shake = 0; // time is frozen, so these would never run out
     const walking = !!hop;
     if (hop) {
@@ -806,8 +869,7 @@ function stage() {
   add(foe, new T.TorusGeometry(.72, .03, 8, 6), lamp('#ff3355', 2), 0, 0, 0, Math.PI / 2.4);
   [-1, 1].forEach(s => add(foe, new T.ConeGeometry(.12, .5, 5), toy('#3a1330'), s * .4, .5, 0, 0, 0, -s * .5));
   add(ghost, new T.IcosahedronGeometry(.24), new T.MeshBasicMaterial({ color: '#9fe8ff', wireframe: true, transparent: true, opacity: .6 }));
-  const dust = new Float32Array(360).map(() => (Math.random() - .5) * 16);
-  v.scene.add(new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(dust, 3)), new T.PointsMaterial({ color: '#9fc6ff', size: .035, transparent: true, opacity: .7 })));
+  v.scene.add(v.camera); sky = livingSky(v, -.3);
 
   function build(w, h) {
     const maze = track.classList.contains('maze'), kids = $$(':scope > i', track), wide = w / h > 1.9, a = css('--a');
