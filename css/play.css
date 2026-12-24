@@ -274,3 +274,5 @@ body.page-tutor.has-dock #b3 { bottom: 0; right: 10px; width: 84px; height: 96px
 .page-tutor .tmsg .tmsg-body { border: 0 !important; border-radius: 22px; background: var(--panel-3) !important; box-shadow: 0 5px 0 var(--edge2) !important; }
 [data-theme="light"] :is(.rw-kick, .tr-group .tr-rar):not(.x):not(.y) { color: #5a2d91 !important; }
 .tr-rar, .rw-kick { text-transform: none !important; letter-spacing: 0 !important; font-size: 16px !important; }
+.tlp-ar-on .page-tutor #tutorSend { min-width: 96px; height: auto !important; min-height: 60px; } .page-tutor #tutorSend :is(span, .ar-btn, .ar-line) { line-height: 1.15 !important; margin: 0 !important; }
+.page-tutor .tmsg.user .tmsg-body { background: #ffc93c !important; box-shadow: 0 5px 0 #b26a00 !important; } .page-tutor .tmsg.user .tmsg-body, .page-tutor .tmsg.user .tmsg-body * { color: #2b1458 !important; }
