@@ -87,42 +87,70 @@ function table(head, rows) {
 
 /*
  * Tab implementations. Each is an async function that returns HTML; show() * injects the result into #panel. Read only tabs fetch on demand so switching * tabs always reflects current server data rather than a stale cache. */
-/* ==== Live games: watch both boards and send challenges ==== */
-const LG_CMDS = [['time_more', '+30 seconds'], ['time_less', '-30 seconds'], ['double', 'Double points'], ['heart', 'Extra heart'], ['fog', 'Fog'], ['mirror', 'Mirror palette'], ['budget', 'Block budget'], ['swap', 'New puzzle'], ['pause', 'Pause'], ['resume', 'Resume'], ['end', 'End match']];
+/* ==== Live games: watch both players in the arena and send challenges ==== */
+const LG_CMDS = [
+  ['Help them', [['heart', '❤️', 'Extra heart'], ['time_more', '⏱️', '+30 seconds'], ['double', '⭐', 'Double points']]],
+  ['Challenge them', [['time_less', '⏳', '-30 seconds'], ['fog', '🌫️', 'Fog'], ['mirror', '🪞', 'Mirror palette'], ['budget', '📦', 'Block budget'], ['swap', '🔀', 'New puzzle']]],
+  ['Match control', [['pause', '⏸️', 'Pause'], ['resume', '▶️', 'Resume'], ['end', '🏁', 'End match']]]
+];
 const LG = {
-  ch: null, code: '', m: null, p: {}, timer: 0, end: 0,
-  stop() { if (this.ch) { try { A().supabase.removeChannel(this.ch); } catch (e) {} } clearInterval(this.timer); this.ch = null; this.code = ''; this.m = null; this.p = {}; },
+  ch: null, code: '', m: null, p: {}, timer: 0, end: 0, view: null,
+  stop() {
+    if (this.ch) { try { A().supabase.removeChannel(this.ch); } catch (e) {} }
+    if (this.view) { try { this.view.drop(); } catch (e) {} }
+    clearInterval(this.timer); this.ch = null; this.code = ''; this.m = null; this.p = {}; this.view = null;
+  },
   watch(code) {
     this.stop(); this.code = code;
     this.ch = A().supabase.channel((window.TLP_LIVE_PREFIX || 'tlp-') + 'match-' + code, { config: { broadcast: { self: false } } });
     this.ch.on('broadcast', { event: 'm' }, ({ payload }) => {
-      if (!payload) return;
-      if (payload.t === 'm') { this.m = payload; this.end = Date.now() + payload.left; }
-      if (payload.t === 'p') this.p[payload.role === 'host' ? 'host' : 'guest'] = Object.assign({ seen: Date.now() }, payload);
+      const x = !payload ? null : payload.t === 'm' ? TLP_ARENA.match(payload) : payload.t === 'p' ? TLP_ARENA.player(payload) : null;
+      if (!x) return;
+      if (x.t === 'm') { this.m = x; this.end = Date.now() + x.left; return; }
+      // A third device that opened the same link is not part of the match.
+      if (x.role === 'guest' && this.m && this.m.guestId && this.m.guestId !== x.id) return;
+      this.p[x.role] = Object.assign(x, { seen: Date.now() });
     });
     this.ch.subscribe((s) => { if (s === 'SUBSCRIBED') this.send('watch'); });
-    $('#panel').innerHTML = '<button type="button" class="row-btn" data-lg="list">Back to live games</button><h3 id="lgHead">Connecting...</h3><div class="lg-boards" id="lgBoards"></div><h4>Send a challenge to both players</h4><div class="lg-cmds">' + LG_CMDS.map((c) => '<button type="button" class="row-btn" data-lg="cmd" data-cmd="' + c[0] + '">' + c[1] + '</button>').join('') + '</div>';
+    $('#panel').innerHTML = '<button type="button" class="row-btn" data-lg="list">Back to live games</button><h3 id="lgHead">Connecting...</h3><div class="lg-watch" id="lgWatch"><div><div class="arena b3-holder" id="lgArena" hidden></div><div class="lg-boards" id="lgBoards"></div></div>' +
+      '<fieldset class="lg-ctl" id="lgCtl" disabled aria-label="Send to both players"><p>Both players see everything you send. The buttons work while a round is on.</p>' + LG_CMDS.map((g) => '<h4>' + g[0] + '</h4><div class="lg-cmds">' + g[1].map((c) => '<button type="button" class="row-btn" data-lg="cmd" data-cmd="' + c[0] + '"><span aria-hidden="true">' + c[1] + '</span><span>' + c[2] + '</span></button>').join('') + '</div>').join('') + '</fieldset></div>';
     this.timer = setInterval(() => this.draw(), 250);
   },
   async send(kind) {
+    if (kind === 'end' && !confirm('End this match for both players?')) return;
     const r = await A().supabase.from('live_commands').insert({ room: this.code, kind });
     if (r.error) { say('Could not send: ' + r.error.message, true); return; }
     if (this.ch) this.ch.send({ type: 'broadcast', event: 'm', payload: { t: 'cmd' } });
-    if (kind !== 'watch') say('Sent: ' + (LG_CMDS.find((c) => c[0] === kind) || ['', kind])[1] + '.');
+    if (kind !== 'watch') say('Sent: ' + (LG_CMDS.flatMap((g) => g[1]).find((c) => c[0] === kind) || ['', '', kind])[2] + '.');
   },
   draw() {
     const box = $('#lgBoards'), M = this.m; if (!box) { this.stop(); return; }
     if (!M) return;
-    const k = M.round + '-' + M.seeds[M.round], secs = Math.ceil((M.frozen ? M.left : Math.max(0, this.end - Date.now())) / 1000);
-    const st = { lobby: 'In the lobby', count: 'Starting', play: secs + ' seconds left', between: 'Between rounds', over: 'Finished' }[M.phase];
+    const ms = M.frozen ? M.left : Math.max(0, this.end - Date.now()), all = [this.p.host || null, this.p.guest || null];
+    const here = all.map((p) => !!p && Date.now() - p.seen <= 6000), s = TLP_ARENA.state(M, all, ms, here), on = !['lobby', 'over'].includes(M.phase);
+    this.stage(s);
+    const st = { lobby: 'In the lobby', count: 'Starting', play: TLP_ARENA.clock(ms) + ' left', between: 'Between rounds', over: 'Finished' }[M.phase];
     $('#lgHead').textContent = (M.kind === 'duel' ? 'Duel' : 'Co-op') + ', round ' + (M.round + 1) + ' of ' + M.seeds.length + ': ' + (M.paused ? 'paused' : M.frozen ? 'waiting for a player' : st);
-    const html = ['host', 'guest'].map((w) => {
-      const p = this.p[w]; if (!p) return '<div class="lg-board">Waiting for a player</div>';
-      const r = (p.res || {})[k], pts = M.seeds.reduce((n, s, i) => { const q = (p.res || {})[i + '-' + s]; return n + (q ? q.pts * (M.dbl[i + '-' + s] ? 2 : 1) : 0); }, 0);
-      return '<div class="lg-board"><b>' + esc(p.name) + '</b><br>' + (+pts || 0) + ' points, ' + ((p.miss || {})[k] | 0) + ' failed runs this round, ' + (Date.now() - p.seen > 6000 ? 'disconnected' : r ? (r.out ? 'out of hearts' : 'solved') : p.run ? 'running' : 'building') +
-        '<div class="lg-track">' + Array.from({ length: 9 }, (_, i) => '<i class="' + (i === +p.pos ? 'on' : '') + '">' + i + '</i>').join('') + '</div><ol>' + ((p.lines || []).slice(0, 40).map((l) => '<li style="--d:' + (+l[0] || 0) + '">' + esc(l[2]) + '</li>').join('') || '<li>No blocks yet</li>') + '</ol></div>';
+    $('#lgWatch').classList.toggle('paused', M.paused);
+    if ($('#lgCtl').disabled === on) $('#lgCtl').disabled = !on;
+    const max = TLP_ARENA.RULES[M.kind].lives;
+    const html = s.players.map((x, i) => {
+      if (!x) return '<div class="lg-board away">Waiting for a player</div>';
+      const p = all[i], n = TLP_ARENA.lives(M, all, p), tag = !here[i] ? 'Disconnected' : M.phase === 'over' ? (s.win === 2 || s.win === i ? 'Winner!' : 'Finished') : !on ? (x.ready ? 'Ready' : 'Here') : x.done === 'out' ? 'Out of hearts' : x.done ? 'Solved!' : x.run ? 'Running' : 'Building';
+      return '<div class="lg-board' + (here[i] ? '' : ' away') + '"><div class="lg-who"><b>' + esc(x.name) + '</b><span class="lg-tag">' + tag + '</span></div>' +
+        '<div class="lg-num"><span>' + x.pts + ' points</span><i role="img" aria-label="' + n + (M.kind === 'coop' ? ' shared' : '') + ' hearts left">' + '♥'.repeat(n) + '<s>' + '♥'.repeat(Math.max(0, max - n)) + '</s></i></div>' +
+        '<div class="lg-track">' + Array.from({ length: 9 }, (_, c) => '<i class="' + (c === x.pos ? 'on' : '') + '">' + c + '</i>').join('') + '</div><ol>' + (p.lines.map((l) => '<li data-t="' + l[1] + '" style="--d:' + l[0] + '">' + esc(l[2]) + '</li>').join('') || '<li>No blocks yet</li>') + '</ol></div>';
     }).join('');
     if (box._h !== html) { box._h = html; box.innerHTML = html; }
+  },
+  // The players' own 3D stage. Without WebGL the two boards are enough.
+  stage(s) {
+    const el = $('#lgArena');
+    if (!this.view && TLP_ARENA.mount) {
+      el.hidden = false;
+      try { this.view = TLP_ARENA.mount(el); } catch (e) { TLP_ARENA.mount = null; el.hidden = true; }
+    }
+    if (this.view) this.view.set(s);
   }
 };
 
@@ -135,8 +163,8 @@ const TABS = {
       if (!/PGRST205|42P01/.test(String(r.error.code))) throw r.error;
       return '<h3>Live games</h3><p>Watching games needs one database step. Run <code>supabase/migrations/20261222010000_live_play.sql</code> in the Supabase SQL editor, then open this tab again. Players can already play live without it.</p>';
     }
-    return '<h3>Live games</h3><p>Pick a game to watch it and send challenges. Players are told when you are watching.</p><button type="button" class="row-btn" data-lg="list">Refresh</button>' +
-      (r.data.map((x) => '<div class="lg-room"><span><b>' + esc(x.host_name || 'Player 1') + '</b> and <b>' + esc(x.guest_name || 'waiting for a friend') + '</b><br>' + (x.kind === 'duel' ? 'Duel' : 'Co-op') + '</span><button type="button" class="row-btn" data-lg="watch" data-code="' + esc(x.code) + '">Watch</button></div>').join('') || '<p>Nobody is playing live right now.</p>');
+    return '<h3>Live games</h3><p>Pick a game to watch it and send challenges. Players are told when you are watching.</p><button type="button" class="row-btn" data-lg="list">Refresh</button><div class="lg-rooms">' +
+      (r.data.map((x) => '<div class="lg-room ' + (x.kind === 'duel' ? 'duel' : 'coop') + '"><span class="lg-tag">' + (x.kind === 'duel' ? 'Duel' : 'Co-op') + '</span><h4>' + esc(x.host_name || 'Player 1') + (x.guest_name ? (x.kind === 'duel' ? ' vs ' : ' + ') + esc(x.guest_name) : '') + '</h4><span>' + ({ lobby: 'In the lobby', count: 'Starting', play: 'Playing now', between: 'Between rounds' }[x.status] || 'Playing now') + '</span><button type="button" class="row-btn go" data-lg="watch" data-code="' + esc(x.code) + '">Watch</button></div>').join('') || '<p>Nobody is playing live right now. Open a duel or co-op game and it appears here.</p>') + '</div>';
   },
   // Snapshot counts plus a diagnostics dump. Every fetch is allowed to fail
   // independently so one broken source does not blank the whole overview.
@@ -194,7 +222,7 @@ const TABS = {
       const lfHtml = lf
         ? '<b>' + lf.left + '/' + lf.max + '</b> <button class="row-btn lfref" type="button" data-lid="' + esc(l.id) + '">Refill</button>'
         : '<span class="muted">-</span>';
-      const av = l.avatar && typeof l.avatar === 'object' ? window.TLP_AVATAR ? TLP_AVATAR.mini(l.avatar, 22) : '' : '';
+      const av = l.avatar && typeof l.avatar === 'object' ? window.TLP_AVATAR ? TLP_AVATAR.mini(l.avatar, 40) : '' : '';
       return '<tr><td><b>' + esc(l.player_id || l.playerId || '-') + '</b></td><td>' + av + ' ' + esc(l.name) + '</td><td>' + esc(l.assigned_path || l.assignedPath) + '</td><td>' + esc(l.current_diff || l.currentDiff) + '</td><td>' + ((l.parent_user_id || l.parentUserId) ? 'linked to a parent' : 'self') + '</td><td>' + esc(progText) + '</td><td>' + lfHtml + '</td><td>' + ((l.is_test || l.isTest) ? 'test' : '') + '</td></tr>';
     });
     return '<p>Lifeline is the daily energy reserve players spend on losses. Refill resets it for the current day. The robot icon is each learner\'s avatar.</p>' + table(['Player ID', 'Learner', 'Path', 'Difficulty', 'Owner', 'Progress', 'Lifeline', 'Flag'], rows);
@@ -417,9 +445,8 @@ async function show(name) {
 document.addEventListener('click', async (e) => {
   const t = e.target;
   if (t.matches('.tabs button')) { LG.stop(); return show(t.dataset.tab); }
-  if (t.dataset.lg === 'list') return show('live');
-  if (t.dataset.lg === 'watch') return LG.watch(t.dataset.code);
-  if (t.dataset.lg === 'cmd') return LG.send(t.dataset.cmd);
+  const g = t.closest('[data-lg]');
+  if (g) return g.dataset.lg === 'list' ? show('live') : g.dataset.lg === 'watch' ? LG.watch(g.dataset.code) : LG.send(g.dataset.cmd);
   if (t.closest('.stver button')) {
     const v = t.closest('.stver button').dataset.ver;
     if (v && v !== storyVer) { storyVer = v; try { localStorage.setItem('tlp-admin-ver', storyVer); } catch (e) {} show('story'); }

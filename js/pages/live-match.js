@@ -4,11 +4,12 @@
  * the host: their page owns the phase, the clock and the hearts, and sends the
  * whole state once a second and on every change. Each player sends their own
  * board the same way, so a lost message or a refresh repairs itself.
+ * Rules, message checks and the arena's state come from tlp-arena.js.
  * Loaded after webgame.js and shares its top-level names.
  */
 (function () {
   'use strict';
-  const RULES = { duel: { rounds: 3, ms: 120000, lives: 3 }, coop: { rounds: 3, ms: 150000, lives: 4 } };
+  const RULES = TLP_ARENA.RULES, pts = TLP_ARENA.pts;
   const NAMES_ = { duel: 'Live duel', coop: 'Live co-op' };
   const AWAY = 6000, GONE = 30000, CATCH_UP = 45000;
   const CMD = {
@@ -20,17 +21,10 @@
   let L = null;
 
   const other = () => L.host ? 'guest' : 'host';
-  const keyOf = (M, i) => i + '-' + M.seeds[i];
-  const curKey = () => keyOf(L.M, L.M.round);
+  const curKey = () => TLP_ARENA.key(L.M, L.M.round);
   const alive = () => !!L.peer && !L.bye && Date.now() - L.seen < AWAY;
   const left = () => L.M.frozen ? L.M.left : Math.max(0, L.end - Date.now());
-  const pts = (p, M) => !p ? 0 : M.seeds.reduce((n, s, i) => { const k = keyOf(M, i), r = (p.res || {})[k]; return n + (r ? r.pts * (M.dbl[k] ? 2 : 1) : 0); }, 0);
-  const sum = (o, M) => M.seeds.reduce((n, s, i) => n + ((o || {})[keyOf(M, i)] || 0), 0);
-  function lives(p) {
-    const M = L.M, k = curKey(), R = RULES[M.kind];
-    if (M.kind === 'coop') return Math.max(0, R.lives + sum(M.hb, M) - sum(L.me.miss, M) - sum(L.peer && L.peer.miss, M) - M.lost);
-    return Math.max(0, R.lives + (M.hb[k] || 0) - ((p.miss || {})[k] || 0));
-  }
+  const lives = p => TLP_ARENA.lives(L.M, [L.me, L.peer], p);
   const seeds = () => Array.from({ length: 3 }, () => TLP_SEEDED.randomSeed());
   const newMatch = (kind, game) => ({ kind, game, phase: 'lobby', round: 0, seeds: seeds(), left: 0, frozen: false, paused: false, hb: {}, dbl: {}, fx: {}, lost: 0, cut: '', why: '', guestId: '' });
 
@@ -51,6 +45,7 @@
       me: (old && old.me) || { id: TLP_LIVE.code(10), name: '', ready: 0, res: {}, miss: {} },
       M: host ? ((old && old.M) || newMatch(o.kind, 1)) : null, did: (old && old.did) || {}, resume: old && old.script, sig: '', at: 0, db: null, feed: []
     };
+    L.me.look = TLP_ARENA.look(window.TLP_AVATAR && TLP_AVATAR.get());
     L.me.name = String((who && who.name) || S.name || (host ? 'Player 1' : 'Player 2')).slice(0, 24);
     try { history.replaceState(null, '', location.pathname + '?live=' + c); } catch (e) {}
     if (!sb()) { card('<h2>Live play is offline</h2><p>Could not reach the game server. Check your connection and try again.</p>' + btn('leave', 'Back')); return; }
@@ -77,6 +72,7 @@
     if (l.db) sb().rpc('live_room_touch', { p_code: l.code, p_kind: l.M ? l.M.kind : 'duel', p_name: l.me.name, p_status: 'over' }).then(() => {}, () => {});
     setTimeout(() => { try { sb().removeChannel(l.ch); } catch (e) {} }, 400);
     try { sessionStorage.removeItem(store + l.code); history.replaceState(null, '', location.pathname); } catch (e) {}
+    if (l.view) try { l.view.drop(); } catch (e) {}
     L = null;
     const ov = $('#liveOv'); if (ov) ov.remove();
     const pk = $('#livePeek'); if (pk) pk.remove();
@@ -88,6 +84,8 @@
     if (!p) return;
     if (p.t === 'cmd') { commands(); return; }
     if (p.t === 'bye') { if (L.peer && p.id === L.peer.id) { L.bye = true; if (L.host && L.M.phase === 'lobby') { L.peer = null; L.M.guestId = ''; L.bye = false; } draw(); } return; }
+    p = p.t === 'm' ? TLP_ARENA.match(p) : TLP_ARENA.player(p);
+    if (!p) return;
     if (p.t === 'm' && !L.host) {
       if (p.guestId && p.guestId !== L.me.id) { L.full = true; draw(); return; }
       L.full = false;
@@ -192,15 +190,56 @@
   const btn = (a, t, ghost) => '<button type="button" class="btn' + (ghost ? ' ghost' : '') + '" data-live="' + a + '">' + t + '</button>';
   function card(html) {
     let ov = $('#liveOv');
-    if (!html) { if (ov) ov.remove(); return; }
+    // While both play, the arena waits behind the board instead of being rebuilt every round.
+    if (!html) { if (ov && !ov.hidden) { if (L.view) ov.hidden = true; else ov.remove(); if (L.back && L.back.isConnected) L.back.focus({ preventScroll: true }); } return; }
+    const shut = !ov || ov.hidden;
+    if (shut) L.back = document.activeElement;
     if (!ov) {
       ov = document.createElement('div'); ov.id = 'liveOv'; ov.className = 'coop-pass live-ov';
-      ov.innerHTML = '<div class="cp-card" role="dialog" aria-modal="true" aria-label="Live match"></div>';
+      ov.innerHTML = '<div class="arena b3-holder" hidden></div><div class="cp-card" role="dialog" aria-modal="true" aria-label="Live match" tabindex="-1"></div>';
       ov.onclick = click; document.body.appendChild(ov);
     }
-    const c = ov.firstChild; if (c._h !== html) { c._h = html; c.innerHTML = html; }
+    ov.hidden = false; ov.dataset.phase = L.M ? L.M.phase : '';
+    const c = ov.lastChild;
+    if (c._h !== html) {
+      const f = c.contains(document.activeElement) && document.activeElement.dataset.live, same = () => f && c.querySelector('[data-live="' + f + '"]');
+      c._h = html; c.innerHTML = html;
+      if (f) (same() || c).focus({ preventScroll: true });
+    }
+    if (shut) c.focus({ preventScroll: true });
+    arena(ov);
   }
-  const plate = (p, sub, on) => '<span class="cp-player' + (on ? ' on' : '') + '"><b>' + esc(p ? p.name : 'Waiting...') + '</b><small>' + sub + '</small></span>';
+  // Both characters on one 3D stage. Without WebGL the card alone is shown.
+  function arena(ov) {
+    const M = L.M, box = ov.firstChild;
+    if (!M || L.full) return;
+    if (!L.view && TLP_ARENA.mount) {
+      ov.classList.add('has-arena'); box.hidden = false;
+      try { L.view = TLP_ARENA.mount(box, { host: true }); } catch (e) { TLP_ARENA.mount = null; box.hidden = true; ov.classList.remove('has-arena'); }
+    }
+    if (!L.view) return;
+    const s = TLP_ARENA.state(M, [L.me, L.peer], left(), [true, alive()]);
+    L.view.set(s);
+    const cue = watching() ? 'watch' + M.round : [M.game, M.phase, M.round, !!L.peer].join();
+    if (cue === L.cue) return;
+    L.cue = cue;
+    const r = L.me.res[curKey()], won = s.win === 0 || s.win === 2;
+    const line = watching() ? (r.out ? ['No hearts left. Let us cheer for your friend!', 'القلوب خلصت. يلا نشجع صاحبك!'] : ['Solved! Now we watch.', 'حليتها! دلوقتي نتفرج.', 'cheer'])
+      : M.phase === 'lobby' ? (L.peer ? ['Press ready and I will warm up!', 'دوس جاهز وأنا هسخّن!'] : ['Our stage is ready. Bring a friend!', 'المسرح جاهز. هات صاحبك!', 'wave'])
+      : M.phase === 'count' ? ['Round ' + (M.round + 1) + '. Think first, then build!', 'الجولة ' + (M.round + 1) + '. فكّر الأول وبعدين ابني!']
+      : M.phase === 'between' ? (r && !r.out ? ['We did it!', 'عملناها!'] : ['The next one is ours!', 'الجولة الجاية بتاعتنا!'])
+      : M.phase === 'over' && s.win !== -1 ? (won ? ['What a match! I am dancing!', 'ماتش جامد! أنا برقص!'] : ['Good game. Shall we try again?', 'لعبة حلوة. نجرب تاني؟']) : null;
+    if (line) document.dispatchEvent(new CustomEvent('tlp-say', { detail: { en: line[0], ar: line[1], act: line[2] } }));
+  }
+  // My board is finished but the friend is still on the same duel round. The
+  // short wait leaves time to see my own robot's last move.
+  function watching() {
+    const M = L.M, k = curKey(), r = L.me.res[k];
+    if (!L.view || M.kind !== 'duel' || M.phase !== 'play' || !r) { L.doneAt = 0; return false; }
+    if (!L.doneAt) L.doneAt = Date.now();
+    return Date.now() - L.doneAt > (r.out ? 2500 : 1600) && !!L.peer && !L.peer.res[k];
+  }
+  const plate = (p, sub, on) => '<span class="cp-player' + (on ? ' on' : '') + '"><b>' + esc(p === L.me ? 'You' : p ? p.name : 'Waiting...') + '</b><small>' + sub + '</small></span>';
   function lobby() {
     const M = L.M, here = alive(), f = L.to;
     const mine = L.me.ready === M.game, theirs = here && L.peer.ready === M.game;
@@ -235,6 +274,10 @@
       const k = curKey(), a = L.me.res[k], b = L.peer && L.peer.res[k], w = r => r && !r.out ? 'Solved with ' + r.n + ' blocks' : 'Not solved';
       return card('<h2>Round ' + (M.round + 1) + ' done</h2><div class="cp-players">' + plate(L.me, w(a) + '<br>' + pts(L.me, M) + ' points', a && !a.out) + plate(L.peer, w(b) + '<br>' + pts(L.peer, M) + ' points', b && !b.out) + '</div>');
     }
+    if (watching()) {
+      const r = L.me.res[curKey()], p = L.peer;
+      return card('<h2>' + (r.out ? 'Out of hearts' : 'Solved!') + '</h2><div class="cp-players">' + plate(L.me, pts(L.me, M) + ' points', !r.out) + plate(p, (p.run ? 'Running' : p.n + ' blocks') + ', ' + lives(p) + ' hearts') + '</div><div class="live-row">' + btn('leave', 'Leave', 1) + '</div>');
+    }
     card('');
   }
   function bar(el) {
@@ -249,13 +292,13 @@
     let el = $('#livePeek');
     if (L.M.kind !== 'coop' || L.M.phase !== 'play' || !L.peer) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('details'); el.id = 'livePeek'; el.className = 'live-peek card'; el.open = innerWidth > 900; $('#modeBar').after(el); }
-    const html = '<summary>' + esc(L.peer.name) + "'s blocks</summary><ol>" + ((L.peer.lines || []).map(x => '<li style="--d:' + (+x[0] || 0) + '">' + esc(x[2]) + '</li>').join('') || '<li>No blocks yet</li>') + '</ol>';
+    const html = '<summary>' + esc(L.peer.name) + "'s blocks</summary><ol>" + ((L.peer.lines || []).map(x => '<li data-t="' + x[1] + '" style="--d:' + x[0] + '">' + esc(x[2]) + '</li>').join('') || '<li>No blocks yet</li>') + '</ol>';
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
   }
   function ghost() {
     let g = document.getElementById('ghost');
     if (!L.peer || L.peer.at !== L.me.at) return;
-    if (!g) { g = document.createElement('div'); g.id = 'ghost'; g.className = 'ghost'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = '<div class="bd"></div>'; track.appendChild(g); }
+    if (!g) { g = document.createElement('div'); g.id = 'ghost'; g.className = 'ghost'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = '<div class="bd"></div>'; if (L.peer.look) g.dataset.look = JSON.stringify(L.peer.look); track.appendChild(g); }
     g.hidden = !L.peer.pos;
     g.style.setProperty('--gp', Math.max(0, Math.min(8, +L.peer.pos || 0)));
   }

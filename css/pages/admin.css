@@ -126,15 +126,6 @@
   to   { opacity: 1; transform: none; }
 }
 
-.panel:hover {
-  border-color: color-mix(in srgb, var(--a) 40%, var(--line));
-  box-shadow:
-    0 32px 64px rgba(0,0,0,.35),
-    0 0 0 1px color-mix(in srgb, var(--a) 30%, transparent),
-    inset 0 1px 0 rgba(255,255,255,.05);
-  transform: translateY(-2px);
-}
-
 .panel table {
   width: 100%;
   border-collapse: collapse;
@@ -753,3 +744,49 @@
 }
 .stwatch { margin: 10px 0 2px; }
 .stwatch .row-btn { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ---- Game look: the same chunky keys, colours and host as the rest of the game ---- */
+.adm .admin-head { display: grid; gap: 14px; justify-items: start; border: 2px solid color-mix(in srgb, var(--a) 45%, var(--line)); }
+.adm .admin-head > div { width: 100%; }
+@media (min-width: 900px) {
+  .adm .admin-head > div { display: grid; grid-template-columns: minmax(0, 1fr) 380px; align-content: center; column-gap: 20px; }
+  .adm .admin-head { padding-block: 14px; }
+  .adm .admin-head > div > * { grid-column: 1; }
+  .adm .admin-head .b3-page { grid-area: 1 / 2 / 4 / 3; width: 100%; height: 160px; margin: 0; }
+  .adm .admin-head .b3-page .b3-say { left: 0; max-width: 36%; }
+}
+@media (max-width: 899px) { .adm .admin-head .b3-page .b3-say { right: auto; left: 0; max-width: 34%; } }
+.adm .admin-head .sub { margin-bottom: 0; }
+.adm .row-btn { justify-content: center; }
+.adm .admin-kick { font-size: 14px; letter-spacing: .02em; }
+.adm .access-note { font-size: 15px; }
+.adm :is(.tabs button, .row-btn, .stver button) {
+  --key: color-mix(in srgb, var(--a, #64748b) 32%, #202a42); --edge: color-mix(in srgb, var(--key) 45%, #04060d);
+  min-height: 44px; border: 2px solid color-mix(in srgb, var(--key) 60%, #fff); border-radius: 16px; background: linear-gradient(180deg, color-mix(in srgb, var(--key) 84%, #fff), var(--key) 55%);
+  color: #fff; font: 800 15px var(--sans); transform: none; box-shadow: 0 5px 0 var(--edge), 0 10px 18px rgba(0, 0, 0, .3), inset 0 2px 0 rgba(255, 255, 255, .3);
+  transition: translate .16s cubic-bezier(.3, 1.8, .5, 1), scale .16s cubic-bezier(.3, 1.8, .5, 1), box-shadow .12s, filter .12s;
+}
+.adm :is(.tabs button, .row-btn, .stver button):hover { translate: 0 -3px; filter: brightness(1.14); }
+.adm :is(.tabs button, .row-btn, .stver button):active { translate: 0 4px; scale: 1.03 .95; box-shadow: 0 1px 0 var(--edge), inset 0 3px 6px rgba(0, 0, 0, .35); }
+.adm .row-btn:disabled { translate: none; opacity: .45; filter: grayscale(.6); cursor: not-allowed; }
+.adm .row-btn.danger { --key: #b3263f; }
+.adm .row-btn.go { --key: #0a8f63; }
+.adm #msg:empty { display: none; }
+.adm #panel > .row-btn, .adm #lgList + .row-btn { margin-block: 10px; }
+.adm .tabs { display: flex; gap: 14px 10px; margin: 14px 0 18px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; }
+.adm .tabs button { --key: color-mix(in srgb, var(--tab) 38%, #151c31); overflow: visible; }
+.adm .tabs button::before { display: none; }
+.adm .tabs button[aria-selected=true] { --key: color-mix(in srgb, var(--tab) 80%, #000); translate: 0 3px; border-color: #fff; background: linear-gradient(180deg, color-mix(in srgb, var(--key) 84%, #fff), var(--key) 55%) !important; color: #fff !important; box-shadow: 0 2px 0 var(--edge), 0 0 20px color-mix(in srgb, var(--tab) 60%, transparent); }
+.tabs button { --tab: #1fa7d6; }
+.tabs button:nth-child(5n+2) { --tab: #ef5d73; } .tabs button:nth-child(5n+3) { --tab: #f08a24; } .tabs button:nth-child(5n+4) { --tab: #8b6cf6; } .tabs button:nth-child(5n) { --tab: #14a67c; }
+.adm .row-btn:is([data-cmd="heart"], [data-cmd="time_more"], [data-cmd="double"], [data-cmd="resume"]) { --key: #0a7d58; }
+.adm .row-btn:is([data-cmd="time_less"], [data-cmd="fog"], [data-cmd="mirror"], [data-cmd="budget"], [data-cmd="swap"]) { --key: #6a42c9; }
+.adm .row-btn[data-cmd="end"] { --key: #b3263f; }
+.kv > div { --c: #35c9e8; border: 2px solid color-mix(in srgb, var(--c) 65%, transparent); background: color-mix(in srgb, var(--c) 14%, transparent); font-size: 16px; font-weight: 700; }
+.kv > div:nth-child(4n+2) { --c: #ff8a4c; } .kv > div:nth-child(4n+3) { --c: #8b6cf6; } .kv > div:nth-child(4n) { --c: #14a67c; }
+.adm .kv b { background: none; -webkit-text-fill-color: currentColor; color: var(--fg); font: 800 44px/1.1 var(--sans); }
+.panel h3 { margin: 16px 0 8px; font: 800 24px/1.25 var(--sans); }
+/* The corner robot would cover the challenge buttons. */
+body:has(#lgWatch) #b3 { display: none; }
+.adm .panel :is(th, .msg) { font-size: 13px; letter-spacing: 0; text-transform: none; }
+@media (max-width: 760px) { .adm .tabs { justify-content: flex-start; } .adm .tabs button { flex: 0 1 auto; padding: 0 14px; } }

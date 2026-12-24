@@ -87,8 +87,8 @@ function loop(now) {
   requestAnimationFrame(loop);
   const wait = now - lastFrame; lastFrame = now;
   if (document.hidden) { late = 0; return; }
-  // The intro and story scenes cover the page, so only the view inside them is drawn.
-  const cover = $('#cine') || $('#intro:not(.out)');
+  // The intro, the story and the live arena cover the page, so only the view inside them is drawn.
+  const live = $('#liveOv:not([hidden]) .arena > canvas'), cover = $('#cine') || $('#intro:not(.out)') || (live && live.parentNode);
   const calm = still();
   // 40 more late frames (under 25 a second) than good ones means this device is struggling.
   if (!lite && wait < 1000) { late = Math.max(0, late + (wait > 40 ? 1 : -1)); if (late > 40) goLite(); }
@@ -693,6 +693,13 @@ function label(text) {
   const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
+// Fades a light beam out towards its top, or towards its foot.
+function fadeTex(down) {
+  const cv = document.createElement('canvas'); cv.width = 1; cv.height = 64;
+  const c = cv.getContext('2d'), g = c.createLinearGradient(0, 0, 0, 64);
+  g.addColorStop(0, down ? '#fff' : '#000'); g.addColorStop(1, down ? '#000' : '#fff'); c.fillStyle = g; c.fillRect(0, 0, 1, 64);
+  return new T.CanvasTexture(cv);
+}
 function stage() {
   const card = $('.game-stage'), track = $('#track'), bot = $('#bot');
   if (!card || !track || !bot) return;
@@ -703,6 +710,7 @@ function stage() {
   let cells = [], pts = [], sig = '', cur = 0, hop = null, goal = -1, win = 0, seen = '', taken = 0, hurt = 0, dist = 9, shake = 0, due = 0;
   const mid = new T.Vector3(), look = new T.Vector3(), tmp = new T.Vector3();
   const pathGroup = new T.Group(), prize = new T.Group(), foe = new T.Group(), ghost = new T.Group();
+  let pal = null, palLook = '';
 
   const v = makeView(canvas, 34, (t, dt, calm) => {
     if (calm) win = taken = hurt = shake = 0; // time is frozen, so these would never run out
@@ -740,7 +748,13 @@ function stage() {
       foe.rotation.set(0, Math.sin(t * .8) * .3 + (hurt ? Math.sin(t * 60) * .5 : 0), hurt ? Math.sin(t * 50) * .2 : 0);
     }
     const gh = ghost.visible && $('#ghost');
-    if (gh) {
+    if (gh && pal) {
+      const to = pts[Math.max(0, Math.min(8, Math.round(+gh.style.getPropertyValue('--gp') || 0)))], at = pal.root.position;
+      tmp.copy(to); tmp.x += .24; tmp.z -= .3;
+      const far = tmp.distanceTo(at), k = calm || far > 6 ? 1 : Math.min(1, dt * 5);
+      if (far > .08) pal.root.rotation.y = calm ? 0 : Math.atan2(tmp.x - at.x, tmp.z - at.z); else pal.root.rotation.y *= .85;
+      at.lerp(tmp, k); pal.update(t, dt, canvas, far > .08);
+    } else if (gh) {
       const gp = Math.max(0, Math.min(8, +gh.style.getPropertyValue('--gp') || 0)), i = Math.floor(gp);
       ghost.position.lerpVectors(pts[i], pts[Math.min(8, i + 1)], gp - i); ghost.position.y += .5;
     }
@@ -756,12 +770,9 @@ function stage() {
   who.root.scale.setScalar(.42);
 
   // Goal crystal with a light beam.
-  const fade = document.createElement('canvas'); fade.width = 1; fade.height = 64;
-  const fc = fade.getContext('2d'), fg = fc.createLinearGradient(0, 0, 0, 64);
-  fg.addColorStop(0, '#000'); fg.addColorStop(1, '#fff'); fc.fillStyle = fg; fc.fillRect(0, 0, 1, 64);
   const gold = toy('#ffb21f', { metalness: .5, roughness: .18, emissive: '#ff9d00', emissiveIntensity: .35, flatShading: true });
   prize.userData.gem = add(prize, new T.OctahedronGeometry(.27), gold, 0, .72, 0);
-  const beam = add(prize, new T.CylinderGeometry(.36, .42, 2.2, 28, 1, true), new T.MeshBasicMaterial({ color: '#ffc93c', alphaMap: new T.CanvasTexture(fade), transparent: true, opacity: .4, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending }), 0, 1.1, 0);
+  const beam = add(prize, new T.CylinderGeometry(.36, .42, 2.2, 28, 1, true), new T.MeshBasicMaterial({ color: '#ffc93c', alphaMap: fadeTex(), transparent: true, opacity: .4, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending }), 0, 1.1, 0);
   // Boss guardian: a floating one-eyed machine that hovers over the target cell.
   add(foe, pillow(.95, .85, .7, 5), toy('#1a0d1c', { metalness: .7 }));
   add(foe, new T.SphereGeometry(.24, 24, 18), lamp('#ff3355', 2.6), 0, .02, .32);
@@ -830,7 +841,14 @@ function stage() {
     }
     goal = g;
     const boss = $('#boss'), fight = !!(boss && !boss.hidden), fog = track.classList.contains('fogmod');
-    prize.visible = g > 0 && !fight; foe.visible = g > 0 && fight; ghost.visible = !!$('#ghost');
+    prize.visible = g > 0 && !fight; foe.visible = g > 0 && fight;
+    const g2 = $('#ghost'), l2 = g2 && g2.dataset.look || '';
+    if (l2 !== palLook) {
+      if (pal) { v.scene.remove(pal.root); free(pal.root); }
+      palLook = l2; pal = l2 ? makeCharacter(JSON.parse(l2)) : null;
+      if (pal) { pal.root.scale.setScalar(.32); pal.root.position.copy(pts[0]); v.scene.add(pal.root); }
+    }
+    ghost.visible = !!g2; ghost.children[0].visible = !pal;
     beam.material.opacity = fog ? .08 : .4; gold.transparent = fog; gold.opacity = fog ? .25 : 1;
     const A = css('--a'), B = css('--b');
     cells.forEach((c, i) => {
@@ -860,6 +878,127 @@ function stage() {
   hosts.push({ view: v, who, bubble: bubble(card), timer: 0 });
   card.classList.add('stage3d');
   sync();
+}
+
+/* ---------- Live arena: both players on one stage ---------- */
+// Used by the match page and the admin's live games tab. TLP_ARENA.state()
+// decides what is true; this only draws it. host: the left character also
+// speaks the page's lines.
+function mountArena(holder, o) {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'b3-canvas'; canvas.setAttribute('aria-hidden', 'true');
+  const PLAIN = { animal: 'robot', b: 'blue', pal: null, gear: 'none', hat: 'none', pet: 'none' }, FANS = 72, BITS = 110;
+  const look = new T.Vector3(0, 1.8, 0), aim = new T.Vector3(), m4 = new T.Matrix4(), pos = new T.Vector3(), rot = new T.Quaternion(), size = new T.Vector3(), turn = new T.Euler();
+  let st = null, seen = null, loud = 0, pop = 0, party = 0, bits = [], v;
+  holder.appendChild(canvas);
+  try {
+    v = makeView(canvas, 32, (t, dt, calm) => {
+      const k = calm ? 1 : Math.min(1, dt * 4), over = !!st && st.phase === 'over', one = over && (st.win === 0 || st.win === 1);
+      sides.forEach((s, i) => {
+        const p = st && st.players[i], won = over && (st.win === 2 || st.win === i);
+        const up = !p ? 0 : over && st.win !== -1 ? (st.win === 2 ? .7 : won ? .8 : .2) : Math.min(.8, p.pts / 1800);
+        s.g.position.y = lerp(s.g.position.y, up, k);
+        s.beam.material.opacity = lerp(s.beam.material.opacity, !p || !p.here ? .05 : won ? .5 : .24, k);
+        s.ask.visible = !p; s.ask.rotation.y = Math.sin(t * 1.6) * .6; s.ask.position.y = 1.5 + Math.sin(t * 2) * .08;
+        s.dots.forEach((d, n) => { d.material.emissiveIntensity = lerp(d.material.emissiveIntensity, p && n <= p.pos && st.phase === 'play' ? 2.6 : .12, k); });
+        if (s.who) { s.who.root.rotation.y = i ? -.22 : .22; s.who.update(t, dt, canvas, !!(p && p.run && st.phase === 'play')); }
+      });
+      if (over && st.win >= 0 && t > party) {
+        party = t + 2.4;
+        sides.forEach((s, i) => { if (s.who && (st.win === 2 || st.win === i)) { s.who.act(['dance', 'cheer', 'spin'][Math.floor(t) % 3]); burst(s.g.position.x, 24); } });
+      }
+      loud = Math.max(0, loud - dt * .35); pop = Math.max(0, pop - dt * 3);
+      screen.scale.setScalar(1 + pop * .22); screen.position.y = 4.55 + (one ? .15 : 0) + Math.sin(t * 1.1) * .05;
+      rot.identity();
+      fans.forEach((f, i) => {
+        const hop = calm ? 0 : Math.abs(Math.sin(t * (3 + f.r * 2) + f.r * 9)) * (.05 + loud * .4);
+        crowd.setMatrixAt(i, m4.compose(pos.set(f.x, f.y + hop, f.z), rot, size.setScalar(f.s)));
+      });
+      crowd.instanceMatrix.needsUpdate = true;
+      if (calm) bits = [];
+      paper.visible = bits.length > 0;
+      if (paper.visible) {
+        bits = bits.filter(b => b.y > -.3);
+        for (let i = 0; i < BITS; i++) {
+          const b = bits[i];
+          if (b) { b.vy = Math.max(b.vy - dt * 5, -1.5); b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; rot.setFromEuler(turn.set(t * 5 + b.r, t * 3 + b.r, 0)); }
+          paper.setMatrixAt(i, b ? m4.compose(pos.set(b.x, b.y, b.z), rot, size.setScalar(1)) : m4.makeScale(0, 0, 0));
+        }
+        paper.instanceMatrix.needsUpdate = true;
+      }
+      // Step back until both players fit, lean in for the countdown, glide to the winner.
+      const fit = 2 * Math.tan(Math.PI * 16 / 180), dist = Math.max(6.5, 7.2 / v.camera.aspect) / fit * (!st || v.camera.aspect < 1.2 ? 1 : st.phase === 'count' ? .88 : one ? .85 : 1);
+      const g = calm ? 1 : Math.min(1, dt * 2), sway = calm ? 0 : (pointer.x / innerWidth - .5) * 1.2 + Math.sin(t * .4) * .5, c = v.camera.position;
+      look.lerp(aim.set(one ? sides[st.win].g.position.x * (v.camera.aspect < 1.2 ? 0 : .4) : 0, 2.35, 0), g);
+      c.set(lerp(c.x, look.x + sway, g), lerp(c.y, 2.7, g), lerp(c.z, dist, g));
+      v.camera.lookAt(look);
+    });
+  } catch (e) { canvas.remove(); throw e; }
+  lights(v);
+  v.scene.fog = new T.Fog('#0a1024', 16, 44);
+  v.camera.position.set(0, 4.5, 20);
+
+  add(v.scene, new T.CylinderGeometry(5.2, 5.6, .3, 48), [new T.MeshBasicMaterial({ color: '#0e1536' }), toy('#121a33', { metalness: .55, roughness: .3 })], 0, -.4, 0);
+  add(v.scene, new T.TorusGeometry(5.2, .05, 8, 64), lamp('#8b6cf6', 1), 0, -.25, 0, Math.PI / 2);
+  const sides = [[-1.9, '#35c9e8'], [1.9, '#ff8a4c']].map(([x, col]) => {
+    const g = pivot(v.scene, x, 0, 0), dots = [];
+    add(g, new T.CylinderGeometry(1.2, 1.35, 1.6, 6), toy('#1a2342', { metalness: .6 }), 0, -.82, 0, 0, Math.PI / 6);
+    add(g, new T.TorusGeometry(1.24, .045, 8, 6), lamp(col, 1.2), 0, -.03, 0, Math.PI / 2);
+    // One small light for each cell of the board, lit up to the robot's cell.
+    for (let i = 0; i < 9; i++) { const a = (i / 8 - .5) * 2; dots.push(add(v.scene, new T.SphereGeometry(.075, 12, 8), lamp(col, .12), x + Math.sin(a) * 1.7, -.19, Math.cos(a) * 1.7)); }
+    const beam = add(v.scene, new T.CylinderGeometry(.2, 1.5, 14, 32, 1, true), new T.MeshBasicMaterial({ color: col, alphaMap: fadeTex(true), transparent: true, opacity: .1, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending, fog: false }), x, 6.8, 0);
+    const ask = add(g, new T.PlaneGeometry(1.9, 1.9), new T.MeshBasicMaterial({ map: label('?'), color: col, transparent: true, side: T.DoubleSide, depthWrite: false }), 0, 1.5, 0);
+    return { g, dots, beam, ask, who: null, key: '' };
+  });
+  // The floating screen: versus, countdown, clock and score.
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 224;
+  const pen = cv.getContext('2d'), tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace;
+  const screen = add(v.scene, new T.PlaneGeometry(4.2, 1.84), new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, fog: false }), 0, 4.55, -2.2);
+  function write(text) {
+    pen.clearRect(0, 0, 512, 224);
+    pen.fillStyle = 'rgba(12,22,48,.82)'; pen.strokeStyle = '#7ceaff'; pen.lineWidth = 6;
+    pen.fillRect(11, 11, 490, 202); pen.strokeRect(11, 11, 490, 202);
+    pen.font = '800 130px "Space Grotesk", system-ui, sans-serif'; pen.textAlign = 'center'; pen.textBaseline = 'middle';
+    pen.shadowColor = '#35c9e8'; pen.shadowBlur = 24; pen.fillStyle = '#fff'; pen.fillText(text, 256, 120, 450); pen.shadowBlur = 0;
+    tex.needsUpdate = true;
+  }
+  const PARTY = ['#ffc93c', '#43e0a0', '#a78bfa', '#ff6b8b', '#4cc9ff'].map(c => new T.Color(c));
+  const crowd = new T.InstancedMesh(new T.CapsuleGeometry(.26, .28, 4, 10), new T.MeshStandardMaterial({ roughness: .6 }), FANS), fans = [];
+  for (let i = 0; i < FANS; i++) {
+    const row = i % 3, a = ((i - row) / (FANS - 3) - .5) * 2.5, r = 7 + row * 1.1;
+    fans.push({ x: Math.sin(a) * r, y: .1 + row * .6, z: 1.5 - Math.cos(a) * r, s: .85 + Math.random() * .4, r: Math.random() });
+    crowd.setColorAt(i, new T.Color(PARTY[Math.floor(Math.random() * 5)]).multiplyScalar(.5));
+  }
+  const paper = new T.InstancedMesh(new T.PlaneGeometry(.12, .18), new T.MeshBasicMaterial({ side: T.DoubleSide }), BITS);
+  for (let i = 0; i < BITS; i++) paper.setColorAt(i, PARTY[i % 5]);
+  crowd.frustumCulled = paper.frustumCulled = paper.visible = false;
+  v.scene.add(crowd, paper);
+  function burst(x, n) { while (n-- && bits.length < BITS) bits.push({ x: x + Math.random() - .5, y: 2.6 + Math.random(), z: Math.random() - .5, vx: (Math.random() - .5) * 4, vy: 2 + Math.random() * 3.5, vz: (Math.random() - .5) * 3, r: Math.random() * 6 }); }
+
+  const me = o && o.host ? { view: v, who: null, bubble: bubble(holder), timer: 0 } : null;
+  return {
+    set(next) {
+      const acts = TLP_ARENA.events(st, next);
+      next.players.forEach((p, i) => {
+        const s = sides[i], key = p ? JSON.stringify(p.look || PLAIN) : '';
+        if (key !== s.key) {
+          if (s.who) { s.g.remove(s.who.root); free(s.who.root); }
+          s.key = key; s.who = p ? makeCharacter(p.look || PLAIN) : null;
+          if (s.who) s.g.add(s.who.root);
+          if (me && !i && s.who) { me.who = s.who; if (!hosts.includes(me)) hosts.unshift(me); }
+        }
+        if (s.who && acts[i]) s.who.act(acts[i]);
+        if (acts[i] === 'cheer') { loud = 1; burst(s.g.position.x, 36); }
+      });
+      if (next.screen !== seen) { seen = next.screen; write(seen); if (next.phase === 'count') { pop = 1; loud = Math.max(loud, .4); } }
+      st = next;
+    },
+    drop() {
+      const i = hosts.indexOf(me); if (i >= 0) hosts.splice(i, 1);
+      if (me) { clearTimeout(me.timer); me.bubble.remove(); }
+      canvas.remove(); drop(v);
+    }
+  };
 }
 
 /* ---------- What the character says ---------- */
@@ -1000,6 +1139,7 @@ function start() {
   const file = location.pathname.split('/').pop().replace('.html', ''), book = /^archives/.test(file), page = book ? BOOK : PAGES[file], root = document.documentElement;
   const hero = $('#home .hero'), hub = $('.hero-stage'), intro = $('#intro'), at = page && page[1] && $(page[1]), look = page && page[0] ? crewLook(page[0]) : undefined;
   try { if (intro) tunnel(intro); if (!book && file !== 'history') world(); } catch (e) { $$('.b3-cover, #b3World').forEach(c => c.remove()); return; }
+  if (window.TLP_ARENA) TLP_ARENA.mount = mountArena;
   // The opening story can already be playing when this file is ready.
   document.addEventListener('tlp-story', tellStory); tellStory();
   // Each canvas takes a moment to set up, so the page gets a breath between them.
@@ -1011,7 +1151,7 @@ function start() {
     () => companion(at ? undefined : look),
     () => {
       wire();
-      const greet = () => { if ($('#intro, #cine')) return setTimeout(greet, 900); if (page) say(page[2], page[3], 'wave'); else say('Hi! I am your robot. Click me, or point at anything and I will explain it.', 'أهلاً! أنا الروبوت بتاعك. دوس عليّا، أو شاور على أي حاجة وأنا أشرحهالك.', 'wave'); };
+      const greet = () => { if ($('#intro, #cine')) return setTimeout(greet, 900); if ($('#liveOv')) return; if (page) say(page[2], page[3], 'wave'); else say('Hi! I am your robot. Click me, or point at anything and I will explain it.', 'أهلاً! أنا الروبوت بتاعك. دوس عليّا، أو شاور على أي حاجة وأنا أشرحهالك.', 'wave'); };
       setTimeout(greet, 1000);
     }
   ];
