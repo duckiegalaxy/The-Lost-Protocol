@@ -86,13 +86,15 @@ function lights(v) {
 function loop(now) {
   requestAnimationFrame(loop);
   const wait = now - lastFrame; lastFrame = now;
-  // A full-screen story scene covers everything, so nothing is drawn under it.
-  if (document.hidden || $('#cine')) { late = 0; return; }
+  if (document.hidden) { late = 0; return; }
+  // The intro and story scenes cover the page, so only the view inside them is drawn.
+  const cover = $('#cine') || $('#intro:not(.out)');
   const calm = still();
   // 40 more late frames (under 25 a second) than good ones means this device is struggling.
   if (!lite && wait < 1000) { late = Math.max(0, late + (wait > 40 ? 1 : -1)); if (late > 40) goLite(); }
   for (let i = views.length - 1; i >= 0; i--) {
     const v = views[i];
+    if (cover && !cover.contains(v.canvas)) continue;
     // Reduced effects: the picture refreshes four times a second with time frozen.
     if (!v.on || now - v.last < (calm ? 250 : v.gap)) continue;
     const dt = calm ? 0 : Math.min(.05, (now - v.last) / 1000);
@@ -139,8 +141,6 @@ function ears(head, kind, main, tip, glow) {
     else add(head, new T.CylinderGeometry(.2, .2, .14, 24), tip, s * .8, .02, 0, 0, 0, Math.PI / 2);
   });
 }
-// ponytail: band, flower, laurel and the outfit/pet slots have no 3D model yet;
-// they still show in every 2D portrait. Add a case here to model one.
 function hat(head, id, main, tip, glow) {
   const gold = toy('#ffc93c', { metalness: .8, roughness: .22 }), dark = toy('#1b1f33'), red = toy('#ef4565');
   if (id === 'cap') { add(head, new T.SphereGeometry(.62, 28, 14, 0, 6.3, 0, 1.5), red, 0, .34, 0); add(head, new T.CylinderGeometry(.42, .42, .06, 28), red, 0, .42, .5); }
@@ -154,8 +154,153 @@ function hat(head, id, main, tip, glow) {
   else if (id === 'visor') add(head, pillow(1.3, .3, .3, 5), new T.MeshPhysicalMaterial({ color: '#22e0ff', transparent: true, opacity: .4, roughness: .1 }), 0, .1, .62);
   else if (id === 'bow') [-1, 1].forEach(s => add(head, new T.ConeGeometry(.15, .3, 14), red, s * .15, -.68, .42, 0, 0, s * Math.PI / 2));
   else if (id === 'prop') { const p = pivot(head, 0, .86, 0); add(p, new T.BoxGeometry(.9, .03, .14), red); add(head, new T.CylinderGeometry(.03, .03, .24, 8), dark, 0, .74, 0); return p; }
+  else if (id === 'band') add(head, pillow(1.68, .22, 1.3, 3.6), red, 0, .36, 0);
+  else if (id === 'flower') { const q = pivot(head, .5, .66, .3); for (let i = 0; i < 6; i++) add(q, new T.SphereGeometry(.11, 14, 10), toy('#ff8fc4'), Math.cos(i * 1.047) * .15, Math.sin(i * 1.047) * .15, 0); add(q, new T.SphereGeometry(.1, 14, 10), gold, 0, 0, .06); }
+  else if (id === 'laurel') for (let i = 0; i < 14; i++) { const a = .5 + i / 13 * 5.28; add(head, pillow(.13, .34, .08, 2), gold, Math.sin(a) * .7, .62, Math.cos(a) * .52, 0, a, .5); }
+  else if (id === 'sprout') { const green = toy('#4ade80'); add(head, new T.CylinderGeometry(.035, .05, .42, 10), toy('#16a34a'), 0, .8, 0); [-1, 1].forEach(s => add(head, pillow(.46, .2, .12, 2), green, s * .22, 1.06, 0, 0, 0, s * .45)); }
+  else if (id === 'cloud') { const white = toy('#f1f6ff', { clearcoat: 0, roughness: .9 }); [[0, 0, .34], [-.36, -.06, .24], [.36, -.07, .26], [.12, .14, .24]].forEach(b => add(head, new T.SphereGeometry(b[2], 20, 16), white, b[0], 1.02 + b[1], 0)); }
+  else if (id === 'bulb') { add(head, new T.CylinderGeometry(.13, .1, .2, 18), dark, 0, .74, 0); add(head, new T.SphereGeometry(.27, 24, 18), lamp('#ffe27a', 1.1), 0, 1.04, 0); }
+  else if (id === 'planet') { add(head, new T.SphereGeometry(.3, 28, 20), toy('#fb923c'), 0, 1.06, 0); add(head, new T.TorusGeometry(.48, .045, 10, 44), toy('#c4b5fd'), 0, 1.06, 0, 1.25, .3, 0); }
   else { add(head, new T.CylinderGeometry(.03, .04, .3, 10), main, 0, .74, 0); return add(head, new T.SphereGeometry(.11, 20, 16), glow, 0, .94, 0); }
   return null;
+}
+
+/* The Nexus Crew in 3D: the same characters as CREW in js/tlp-avatar.js.
+ * hat: height offset and size of a worn hat. face: y, z and size of the face.
+ * limbs and torso: false when the character has its own.
+ * make() adds the meshes and returns an optional function called every frame. */
+const flat = c => toy(c, { flatShading: true, roughness: .18 });
+const CREW = {
+  loopi: { hat: [.02, .78], face: [0, .6, .84], make(k) {
+    add(k.head, pillow(1.3, 1.24, 1.16, 2.3), k.main);
+    const ring = pivot(k.head, 0, 0, 0);
+    add(ring, new T.TorusGeometry(.93, .13, 14, 56, 5.2), k.tip);
+    add(ring, new T.ConeGeometry(.27, .46, 20), k.third, Math.cos(5.35) * .93, Math.sin(5.35) * .93, 0, 0, 0, 5.35);
+    return t => { ring.rotation.z = t * 1.3; };
+  } },
+  varra: { hat: [.3, .74], face: [-.12, .69, .84], make(k) {
+    add(k.head, pillow(1.38, .86, 1.16, 4.4), k.main, 0, -.17, 0);
+    const glass = add(k.head, pillow(1.56, 1.36, 1.32, 4), new T.MeshPhysicalMaterial({ color: k.pal[1], transparent: true, opacity: .26, roughness: .05, clearcoat: 1, depthWrite: false }));
+    glass.renderOrder = 1;
+    add(k.head, new T.CylinderGeometry(.6, .6, .24, 36), k.third, 0, .74, 0);
+    const cube = add(k.head, pillow(.27, .27, .27, 6), k.glow, .22, .42, .1);
+    return t => { cube.position.y = .43 + Math.sin(t * 2) * .07; cube.rotation.set(t * .7, t, 0); };
+  } },
+  forka: { hat: [.34, .6], face: [-.02, .6, .86], make(k) {
+    const g = pillow(1.95, 1.6, 1.15, 1.45), p = g.attributes.position, col = new Float32Array(p.count * 3), a = new T.Color(k.pal[0]), b = new T.Color(k.pal[1]);
+    for (let i = 0; i < p.count; i++) (p.getX(i) < 0 ? a : b).toArray(col, i * 3);
+    g.setAttribute('color', new T.BufferAttribute(col, 3));
+    add(k.head, g, toy('#ffffff', { vertexColors: true }));
+    [-1, 1].forEach(s => {
+      const way = new T.QuadraticBezierCurve3(new T.Vector3(s * .2, .55, 0), new T.Vector3(s * .28, 1.08, 0), new T.Vector3(s * .78, 1.02, 0));
+      add(k.head, new T.TubeGeometry(way, 18, .1, 12), s < 0 ? k.main : k.tip);
+    });
+    const yes = add(k.head, new T.SphereGeometry(.2, 24, 18), k.glow, -.86, 1.02, 0), no = add(k.head, new T.OctahedronGeometry(.25), lamp(k.pal[2], 1), .88, 1.02, 0);
+    // The two answers light up in turn, like a condition being checked.
+    return t => { const on = Math.sin(t * 2) > 0; yes.scale.setScalar(on ? 1.25 : .9); no.scale.setScalar(on ? .9 : 1.25); no.rotation.y = t * 1.5; };
+  } },
+  stakk: { hat: [.22, .72], face: [.04, .62, .76], make(k) {
+    const low = add(k.head, pillow(1.6, .48, 1.16, 5), k.tip, -.04, -.5, 0), mid = add(k.head, pillow(1.6, .66, 1.18, 5), k.main, .04, .06, 0), up = add(k.head, pillow(1.2, .42, .96, 5), k.third, -.08, .62, 0, 0, 0, .1);
+    for (let i = 0; i < 3; i++) add(up, new T.CylinderGeometry(.09, .09, .08, 18), k.tip, (i - 1) * .3, .22, 0);
+    return t => { low.position.x = -.04 + Math.sin(t * 1.7) * .05; up.position.x = -.08 + Math.sin(t * 1.7 + 2) * .07; up.position.y = .62 + Math.abs(Math.sin(t * 2.2)) * .07; mid.rotation.y = Math.sin(t * .9) * .03; };
+  } },
+  snag: { hat: [.04, .86], face: [0, .63, .95], make(k) {
+    add(k.head, pillow(1.6, 1.32, 1.22, 2.5), k.main);
+    const leaves = [-1, 1].map(s => { const q = pivot(k.head, s * .34, .5, 0); q.rotation.z = -s * .62; add(q, pillow(.42, .92, .16, 2), k.third, 0, .42, 0); return q; });
+    const lens = pivot(k.head, .27, .1, .74), gold = toy('#ffc93c', { metalness: .85, roughness: .2 });
+    add(lens, new T.TorusGeometry(.29, .055, 14, 40), gold);
+    add(lens, new T.CircleGeometry(.28, 32), new T.MeshPhysicalMaterial({ color: '#dff8ff', transparent: true, opacity: .2, roughness: .05 })).renderOrder = 3;
+    add(lens, new T.CapsuleGeometry(.055, .38, 6, 12), toy('#c2410c'), .37, -.37, 0, 0, 0, Math.PI / 4);
+    [-1, 0, 1].forEach(i => add(k.head, new T.CapsuleGeometry(.018, .13, 4, 8), toy('#3f6212'), -.46 + i * .1, .43 - i * .01, .47, -.7, 0, .3 * i));
+    return t => { leaves.forEach((q, i) => { q.rotation.x = Math.sin(t * 2.6 + i) * .14; }); };
+  } },
+  octabit: { hat: [.12, .92], face: [.04, .9, .92], torso: false, limbs: false, make(k) {
+    const jelly = toy(k.pal[0], { transparent: true, opacity: .93 });
+    add(k.head, new T.SphereGeometry(.88, 40, 24, 0, Math.PI * 2, 0, 1.95), jelly);
+    [[-.4, .6, .5, .1], [.46, .62, .42, .075], [.2, .8, .3, .05]].forEach(d => add(k.head, new T.SphereGeometry(d[3], 14, 10), k.tip, d[0], d[1], d[2]));
+    for (let i = 0; i < 9; i++) add(k.head, new T.SphereGeometry(.2, 16, 12), jelly, Math.sin(i * .698) * .7, -.34, Math.cos(i * .698) * .7);
+    // Eight arms, one bit each. The two outer ones wave with the usual reactions.
+    const bits = [], arms = [];
+    for (let i = 0; i < 8; i++) {
+      const a = -1.45 + i * .414, side = i === 0 ? k.armL : i === 7 ? k.armR : null, q = side ? pivot(side, 0, .3, 0) : pivot(k.body, Math.sin(a) * .5, 1.36, Math.cos(a) * .42 - .1);
+      if (!side) { arms.push(q); q.rotation.z = Math.sin(a) * .42; }
+      add(q, new T.CapsuleGeometry(.085, .92, 6, 12), i % 2 ? k.main : k.tip, 0, -.5, 0);
+      bits.push(add(q, new T.SphereGeometry(.14, 18, 14), new T.MeshStandardMaterial({ color: '#1b2338', emissive: k.pal[2], emissiveIntensity: 0, roughness: .3 }), 0, -1.04, 0));
+    }
+    return t => {
+      const n = Math.floor(t * 2.5) % 256;
+      bits.forEach((b, i) => { b.material.emissiveIntensity = n >> (7 - i) & 1 ? 2.4 : 0; });
+      arms.forEach((q, i) => { q.rotation.x = Math.sin(t * 2.2 + i * .9) * .2; });
+    };
+  } },
+  nullo: { hat: [.12, .84], face: [-.02, .76, .9], dark: true, torso: false, limbs: false, make(k) {
+    add(k.head, pillow(1.64, 1.5, 1.36, 2.3), k.main);
+    add(k.head, pillow(1.24, 1, .4, 2.4), toy('#05070f', { roughness: .6 }), 0, -.02, .52);
+    add(k.head, new T.TorusGeometry(.6, .05, 12, 48), k.tip, 0, -.02, .64).scale.y = .82;
+    const cloak = add(k.body, new T.CylinderGeometry(.3, .66, .86, 9, 1), flat(k.pal[0]), 0, .84, 0);
+    for (let i = 0; i < 9; i++) add(cloak, new T.ConeGeometry(.2, .34, 4), k.main, Math.sin(i * .698) * .5, -.55, Math.cos(i * .698) * .5, Math.PI);
+    const bits = [];
+    for (let i = 0; i < 9; i++) bits.push(add(k.head, new T.BoxGeometry(1, 1, 1), i % 3 ? k.tip : k.glow));
+    // Pixels peel off the hood, drift away and disappear.
+    return t => { k.body.position.y += .12 + Math.sin(t * 1.8) * .07; bits.forEach((b, i) => { const u = (t * .3 + i / 9) % 1; b.position.set(.5 + u * .75 + Math.sin(i * 5) * .12, .45 + u * .75 + Math.cos(i * 7) * .16, Math.sin(i * 3) * .3); b.scale.setScalar(.16 * (1 - u) + .001); b.rotation.set(u * 2, u * 3, 0); }); };
+  } },
+  kernox: { hat: [.12, .74], face: [-.02, .8, .84], torso: false, make(k) {
+    add(k.head, new T.IcosahedronGeometry(.88, 1), flat(k.pal[0])).scale.set(1, .9, .92);
+    const two = flat(k.pal[1]), three = flat(k.pal[2]);
+    const shards = [[0, .16, .8, three], [.7, .13, .62, two], [-.7, .13, .62, two], [1.5, .11, .42, three], [-1.5, .11, .42, three]].map(s => { const q = pivot(k.head, 0, 0, -.12); q.rotation.z = s[0]; add(q, new T.ConeGeometry(s[1] * 1.7, s[2], 5), s[3], 0, .92, 0); return q; });
+    add(k.body, new T.IcosahedronGeometry(.56, 0), flat(k.pal[0]), 0, .78, 0).scale.set(1, .95, .8);
+    add(k.body, new T.OctahedronGeometry(.27), k.glow, 0, .8, .4).scale.z = .6;
+    return t => { shards.forEach((q, i) => { q.children[0].position.y = .92 + Math.sin(t * 2 + i * 1.3) * .05; }); };
+  } }
+};
+
+/* Outfits and pets. Clothes that wrap the body share one tinted shell. */
+const CLOTH = { hoodie: '#6366f1', vest: '#f59e0b', overalls: '#2563eb', jersey: '#ef4565', apron: '#f8fafc', tux: '#1b1f33', keys: '#252b40', circuit: '#0b3b36' };
+function outfit(body, id, glow) {
+  const g = pivot(body, 0, 0, 0);
+  if (CLOTH[id]) {
+    const cloth = toy(CLOTH[id], { clearcoat: .1, roughness: .7 }), at = (geo, mat, x, y, z) => add(g, geo, mat, x, y, z === undefined ? .46 : z);
+    add(g, pillow(1.1, id === 'overalls' || id === 'apron' ? .62 : .8, .88, 3.4), cloth, 0, id === 'overalls' || id === 'apron' ? .64 : .78, 0);
+    if (id === 'tux') { at(pillow(.34, .62, .1, 4), toy('#ffffff'), 0, .8, .42); [-1, 1].forEach(s => add(g, new T.ConeGeometry(.09, .18, 12), toy('#ef4565'), s * .09, 1.08, .5, 0, 0, s * Math.PI / 2)); }
+    else if (id === 'keys') for (let i = 0; i < 9; i++) at(pillow(.19, .15, .1, 6), i === 4 ? glow : toy('#e8edf8'), (i % 3 - 1) * .24, .98 - Math.floor(i / 3) * .2);
+    else if (id === 'circuit') { [-.28, 0, .28].forEach((x, i) => { at(new T.BoxGeometry(.03, .34 + i * .06, .03), lamp('#34ffc6', 2), x, .8); at(new T.SphereGeometry(.05, 12, 10), lamp('#ffe27a', 2), x, 1 + i * .03); }); }
+    else if (id === 'jersey') at(new T.BoxGeometry(.12, .4, .04), toy('#ffffff'), 0, .78);
+    else if (id === 'hoodie') { at(pillow(.5, .22, .1, 4), toy('#818cf8'), 0, .6); add(g, new T.TorusGeometry(.42, .13, 12, 32), cloth, 0, 1.18, -.04, Math.PI / 2); }
+    else [-1, 1].forEach(s => at(new T.BoxGeometry(.1, .4, .04), cloth, s * .26, 1));
+  } else if (id === 'scarf' || id === 'bandana') {
+    const red = toy(id === 'scarf' ? '#ef4565' : '#f59e0b', { clearcoat: 0, roughness: .8 });
+    add(g, new T.TorusGeometry(.44, .12, 14, 36), red, 0, 1.2, 0, Math.PI / 2);
+    if (id === 'scarf') add(g, pillow(.2, .52, .1, 4), red, .24, .94, .46, 0, 0, .12); else add(g, new T.ConeGeometry(.3, .4, 3), red, 0, 1, .42, 0, 0, Math.PI);
+  } else if (id === 'cape' || id === 'galaxy') {
+    const cloth = toy(id === 'cape' ? '#dc2645' : '#2a1360', { side: T.DoubleSide, clearcoat: .2 });
+    const c = add(g, new T.CylinderGeometry(.5, .86, 1.15, 28, 1, true, Math.PI * .56, Math.PI * .88), cloth, 0, .66, 0);
+    if (id === 'galaxy') for (let i = 0; i < 14; i++) { const a = Math.PI * (.62 + (i * .37 % 1) * .76), y = (i * .29 % 1) - .5, r = .7 - y * .34; add(c, new T.SphereGeometry(.028, 8, 6), lamp(i % 3 ? '#ffffff' : '#f0abfc', 2), Math.sin(a) * r, y, Math.cos(a) * r); }
+    add(g, new T.TorusGeometry(.42, .07, 12, 32), cloth, 0, 1.2, 0, Math.PI / 2);
+  } else if (id === 'backpack') { add(g, pillow(.8, .84, .44, 4), toy('#f08a24'), 0, .82, -.56); add(g, pillow(.52, .32, .16, 4), toy('#ffc93c'), 0, .68, -.8); [-1, 1].forEach(s => add(g, new T.TorusGeometry(.32, .045, 10, 28, Math.PI), toy('#8a4b12'), s * .34, .86, .1, 0, Math.PI / 2)); }
+  else if (id === 'wings') {
+    // Two curly brackets, open to the sides.
+    const wings = [-1, 1].map(s => {
+      const q = pivot(g, s * .5, 1, -.42), P = (x, y) => new T.Vector3(s * x, y, 0);
+      const way = new T.CatmullRomCurve3([P(.1, .8), P(.42, .72), P(.5, .36), P(.56, .1), P(.86, 0), P(.56, -.1), P(.5, -.36), P(.42, -.72), P(.1, -.8)]);
+      add(q, new T.TubeGeometry(way, 48, .075, 10), lamp('#7df9ff', 1.2)); return q;
+    });
+    return t => { wings.forEach((q, i) => { q.rotation.y = (i ? 1 : -1) * (.15 + Math.sin(t * 5) * .3); }); };
+  }
+  return null;
+}
+// The pet floats beside the character and is painted from its 2D artwork.
+function petSprite(root, id) {
+  const art = id && id !== 'none' && window.TLP_AVATAR && TLP_AVATAR.petSvg && TLP_AVATAR.petSvg(id);
+  if (!art) return null;
+  const s = new T.Sprite(new T.SpriteMaterial({ transparent: true, opacity: 0 })), img = new Image();
+  s.position.set(-1.2, .5, .5); s.scale.setScalar(.85); root.add(s);
+  img.onload = () => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 192; cv.getContext('2d').drawImage(img, 0, 0, 192, 192);
+    const m = new T.CanvasTexture(cv); m.colorSpace = T.SRGBColorSpace;
+    s.material.map = m; s.material.opacity = 1; s.material.needsUpdate = true;
+  };
+  img.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="40.5 46.5 14 14">' + art + '</svg>');
+  return s;
 }
 
 // Every reaction is a small function of progress k (0 to 1) that edits the pose.
@@ -174,32 +319,48 @@ const ACTS = {
 };
 const FACE = { cheer: 'happy', jump: 'happy', dance: 'happy', wave: 'happy', spin: 'happy', sad: 'sad', shake: 'sad', poke: 'wow', think: 'think' };
 
-function makeCharacter() {
+// look: optional fixed avatar settings. Without it the player's own avatar is used.
+function makeCharacter(look) {
   const root = new T.Group();
-  let body, head, armL, armR, legL, legR, top, tail, faceTex, core, faceKey = '', act = null, talkUntil = 0, blinkAt = 2, lx = 0, ly = 0;
+  let body, head, armL, armR, legL, legR, top, tail, faceTex, core, extra, wear, pet, skin, faceKey = '', act = null, talkUntil = 0, blinkAt = 2, lx = 0, ly = 0;
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 176;
   const c = cv.getContext('2d');
 
   function build() {
     free(root); root.clear(); faceKey = '';
-    const av = window.TLP_AVATAR, cfg = av ? av.get() : {};
+    const av = window.TLP_AVATAR, cfg = look || (av ? av.get() : {}), kit = CREW[cfg.animal];
+    skin = !!kit && !kit.dark;
     const pal = cfg.pal || (av && av.palette(cfg.b)) || ['#35c9e8', '#67e8f9', '#fde047'];
     const main = toy(pal[0]), tip = toy(pal[1]), glow = lamp(pal[2], 1.3), dark = toy('#0a1122', { roughness: .12 });
     body = pivot(root, 0, 0, 0);
-    add(body, pillow(1.02, .9, .8, 3.4), main, 0, .78, 0);
-    add(body, pillow(.66, .56, .2, 3.4), tip, 0, .78, .34);
-    core = add(body, new T.SphereGeometry(.17, 24, 18), glow, 0, .8, .44);
+    core = null;
+    if (!kit || kit.torso !== false) {
+      add(body, pillow(1.02, .9, .8, 3.4), main, 0, .78, 0);
+      add(body, pillow(.66, .56, .2, 3.4), tip, 0, .78, .34);
+      core = add(body, new T.SphereGeometry(.17, 24, 18), glow, 0, .8, .44);
+    }
     legL = pivot(body, -.26, .42, 0); legR = pivot(body, .26, .42, 0);
-    [legL, legR].forEach(l => { add(l, new T.CapsuleGeometry(.14, .12, 6, 14), main, 0, -.12, 0); add(l, pillow(.4, .22, .54, 3), tip, 0, -.31, .07); });
+    const limbs = !kit || kit.limbs !== false;
+    if (limbs) [legL, legR].forEach(l => { add(l, new T.CapsuleGeometry(.14, .12, 6, 14), main, 0, -.12, 0); add(l, pillow(.4, .22, .54, 3), tip, 0, -.31, .07); });
     armL = pivot(body, -.52, 1.04, 0); armR = pivot(body, .52, 1.04, 0);
-    [armL, armR].forEach(a => { add(a, new T.CapsuleGeometry(.12, .34, 6, 14), main, 0, -.26, 0); add(a, new T.SphereGeometry(.19, 20, 16), tip, 0, -.56, 0); });
+    if (limbs) [armL, armR].forEach(a => { add(a, new T.CapsuleGeometry(.12, .34, 6, 14), main, 0, -.26, 0); add(a, new T.SphereGeometry(.19, 20, 16), tip, 0, -.56, 0); });
     head = pivot(body, 0, 1.82, 0);
-    add(head, pillow(1.62, 1.26, 1.24, 3.6), main);
-    add(head, pillow(1.28, .88, .3, 4.5), dark, 0, 0, .54);
+    extra = null;
+    if (kit) extra = kit.make({ head, body, armL, armR, main, tip, glow, third: toy(pal[2]), pal });
+    else {
+      add(head, pillow(1.62, 1.26, 1.24, 3.6), main);
+      add(head, pillow(1.28, .88, .3, 4.5), dark, 0, 0, .54);
+    }
     faceTex = new T.CanvasTexture(cv); faceTex.colorSpace = T.SRGBColorSpace;
-    add(head, new T.PlaneGeometry(1.14, .78), new T.MeshBasicMaterial({ map: faceTex, transparent: true, toneMapped: false }), 0, 0, .705);
-    ears(head, EARS[cfg.animal], main, tip, glow);
-    top = hat(head, cfg.hat, main, tip, glow); if (top) top.userData.y = top.position.y;
+    const at = kit ? kit.face : [0, .705, 1];
+    const plate = add(head, new T.PlaneGeometry(1.14, .78), new T.MeshBasicMaterial({ map: faceTex, transparent: true, toneMapped: false, depthWrite: false }), 0, at[0], at[1]);
+    plate.scale.setScalar(at[2]); plate.renderOrder = 2;
+    if (!kit) ears(head, EARS[cfg.animal], main, tip, glow);
+    let peg = head;
+    // Hats that sit on top follow the height of each head; the others stay level with the face.
+    if (kit) { const low = /phones|visor|bow|band/.test(cfg.hat); peg = pivot(head, 0, low ? 0 : kit.hat[0], 0); peg.scale.setScalar(low ? .98 : kit.hat[1]); }
+    top = kit && (!cfg.hat || cfg.hat === 'none') ? null : hat(peg, cfg.hat, main, tip, glow);
+    wear = outfit(body, cfg.gear, glow); pet = petSprite(root, cfg.pet); if (top) top.userData.y = top.position.y;
     tail = null;
     if (EARS[cfg.animal] && !/axolotl|giraffe/.test(cfg.animal)) { tail = pivot(body, 0, .55, -.38); add(tail, cfg.animal === 'bunny' ? new T.SphereGeometry(.2, 16, 12) : new T.CapsuleGeometry(.1, .6, 6, 12), tip, 0, .22, -.2, -.7); }
   }
@@ -208,7 +369,7 @@ function makeCharacter() {
     if (key === faceKey) return;
     faceKey = key;
     c.clearRect(0, 0, 256, 176);
-    c.fillStyle = c.strokeStyle = '#eafcff'; c.shadowColor = '#7ae9ff'; c.shadowBlur = 16; c.lineCap = 'round'; c.lineWidth = 13;
+    c.fillStyle = c.strokeStyle = skin ? '#0b1220' : '#eafcff'; c.shadowColor = '#7ae9ff'; c.shadowBlur = skin ? 0 : 16; c.lineCap = 'round'; c.lineWidth = 13;
     const X = dx * 16, Y = dy * 10;
     [-1, 1].forEach(s => {
       const x = 128 + s * 52 + X, y = 72 + Y;
@@ -216,7 +377,8 @@ function makeCharacter() {
       if (mood === 'happy') { c.arc(x, y + 12, 22, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); }
       else if (!open) { c.moveTo(x - 17, y); c.lineTo(x + 17, y); c.stroke(); }
       else if (mood === 'sad') { c.ellipse(x, y + 6, 15, 17, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(x - 20, y - 24 - s * 7); c.lineTo(x + 20, y - 24 + s * 7); c.lineWidth = 8; c.stroke(); c.lineWidth = 13; }
-      else { const w = mood === 'wow'; c.ellipse(x, y, w ? 23 : 17, w ? 27 : mood === 'think' && s > 0 ? 13 : 24, 0, 0, 7); c.fill(); }
+      else { const w = mood === 'wow'; c.ellipse(x, y, w ? 23 : 17, w ? 27 : mood === 'think' && s > 0 ? 13 : 24, 0, 0, 7); c.fill();
+        if (skin) { c.fillStyle = '#fff'; c.beginPath(); c.arc(x + 6, y - 9, 5.5, 0, 7); c.fill(); c.fillStyle = '#0b1220'; } }
     });
     c.lineWidth = 9; c.beginPath();
     const mx = 128 + X * .7, my = 128 + Y * .6;
@@ -249,7 +411,10 @@ function makeCharacter() {
       head.rotation.set(p.hx, p.hy, p.hz); head.position.y = 1.82 + Math.sin(t * 2.4) * .02;
       armL.rotation.set(p.alx, 0, -p.al); armR.rotation.set(p.arx, 0, p.ar);
       legL.rotation.x = p.leg; legR.rotation.x = -p.leg;
-      core.scale.setScalar(1 + Math.sin(t * 3.4) * .1);
+      if (core) core.scale.setScalar(1 + Math.sin(t * 3.4) * .1);
+      if (extra) extra(t);
+      if (wear) wear(t);
+      if (pet) { pet.position.y = .5 + Math.sin(t * 2.6) * .1; pet.material.rotation = Math.sin(t * 1.9) * .1; }
       if (tail) tail.rotation.z = Math.sin(t * 4) * .35;
       if (top) { top.position.y = top.userData.y + Math.sin(t * 3) * .02; if (top.type === 'Group') top.rotation.y = t * 9; }
       if (t > blinkAt + .13) blinkAt = t + 1.6 + Math.random() * 3;
@@ -258,6 +423,9 @@ function makeCharacter() {
     }
   };
 }
+
+// The fixed look of one crew member in its own colours.
+const crewLook = id => { const c = window.TLP_AVATAR && TLP_AVATAR.crew && TLP_AVATAR.crew[id]; return c && { animal: id, b: 'blue', pal: c.pal, gear: 'none', hat: 'none', pet: 'none' }; };
 
 /* ---------- Hosts: places the character can stand and speak ---------- */
 const hosts = [];
@@ -284,11 +452,11 @@ function say(en, ar, actName, announce) {
 }
 
 // A pedestal with orbiting rings and code cubes, used for the large heroes.
-function heroHost(holder, zoom) {
+function heroHost(holder, zoom, look) {
   const canvas = document.createElement('canvas');
   canvas.className = 'b3-canvas'; canvas.setAttribute('aria-hidden', 'true');
   holder.appendChild(canvas);
-  const who = makeCharacter(), rings = [], cubes = [];
+  const who = makeCharacter(look), rings = [], cubes = [];
   const v = makeView(canvas, 32, (t, dt) => {
     who.update(t, dt, canvas);
     rings.forEach((r, i) => { r.rotation.z = t * (i ? -.5 : .35); });
@@ -314,12 +482,12 @@ function heroHost(holder, zoom) {
 }
 
 /* ---------- Corner companion ---------- */
-function companion() {
+function companion(look) {
   const box = document.createElement('div');
   box.id = 'b3';
   box.innerHTML = '<canvas class="b3-canvas" aria-hidden="true"></canvas><button type="button" class="b3-hit" aria-label="Ask your robot for a tip"></button><button type="button" class="b3-x" aria-label="Hide the robot" title="Hide the robot">&times;</button>';
   document.body.appendChild(box);
-  const canvas = $('canvas', box), who = makeCharacter();
+  const canvas = $('canvas', box), who = makeCharacter(look);
   const v = makeView(canvas, 30, (t, dt) => who.update(t, dt, canvas));
   lights(v);
   v.camera.position.set(0, 2.1, 7.8); v.camera.lookAt(0, 1.62, 0);
@@ -382,6 +550,138 @@ function world() {
   const remake = () => { clearTimeout(paint); paint = setTimeout(make, 80); };
   addEventListener('tlp-mood-change', remake);
   new MutationObserver(remake).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-mood'] });
+}
+
+/* ---------- Intro: the crew wakes up inside the network ---------- */
+function tunnel(intro) {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'b3-canvas b3-cover'; canvas.setAttribute('aria-hidden', 'true');
+  intro.insertBefore(canvas, intro.firstChild);
+  const a = css('--a'), b = css('--b'), rings = [], ids = Object.keys((window.TLP_AVATAR && TLP_AVATAR.crew) || {});
+  let speed = 5, woke = -1, stars;
+  const v = makeView(canvas, 50, (t, dt, calm) => {
+    const out = intro.classList.contains('out'), two = intro.classList.contains('two');
+    speed = lerp(speed, out ? 60 : two ? 3 : 9, Math.min(1, dt * 3));
+    rings.forEach((r, i) => { r.position.z += dt * speed; if (r.position.z > 8) r.position.z -= rings.length * 5; r.rotation.z = r.position.z * .05 + i * .2; });
+    stars.position.z = (stars.position.z + dt * speed * 1.4) % 40;
+    if (two && woke < 0) woke = t;
+    crew.forEach((c, i) => {
+      // One member wakes every 0.22 seconds, starting on the left.
+      const k = calm && two ? 1 : woke < 0 ? 0 : Math.max(0, Math.min(1, (t - woke - i * .22) * 1.8));
+      if (k > 0 && !c.up) { c.up = true; c.who.act(['wave', 'cheer', 'jump', 'dance'][i % 4]); }
+      c.who.root.visible = k > 0;
+      c.who.root.scale.setScalar(c.size * (k < 1 ? ease(k) * (1 + Math.sin(k * Math.PI) * .25) : 1));
+      if (k > 0) c.who.update(t + i, dt, canvas);
+    });
+    v.camera.position.x = lerp(v.camera.position.x, (pointer.x / innerWidth - .5) * 1.2, dt * 3);
+    v.camera.lookAt(0, .4, -10);
+  });
+  lights(v);
+  v.camera.position.set(0, .8, 9);
+  v.scene.fog = new T.Fog('#060a14', 14, 62);
+  for (let i = 0; i < 14; i++) { const r = add(v.scene, new T.TorusGeometry(7.4, i % 3 ? .03 : .1, 6, 6), new T.MeshBasicMaterial({ color: i % 2 ? a : b }), 0, 1, 6 - i * 5); rings.push(r); }
+  const p = new Float32Array(1800);
+  for (let i = 0; i < 1800; i += 3) { const g = Math.random() * 6.283, d = 2.5 + Math.random() * 9; p[i] = Math.cos(g) * d; p[i + 1] = 1 + Math.sin(g) * d; p[i + 2] = -80 + Math.random() * 80; }
+  stars = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(p, 3)), new T.PointsMaterial({ color: '#bfefff', size: .09, transparent: true, opacity: .85 }));
+  v.scene.add(stars);
+  const crew = ids.map(id => { const who = makeCharacter(crewLook(id)); who.root.visible = false; v.scene.add(who.root); return { who, size: 1 }; });
+  // A shallow arc on wide screens, two rows of four on phones.
+  v.resized = () => {
+    const wide = v.camera.aspect > 1, half = Math.tan(25 * Math.PI / 180) * 9 * v.camera.aspect;
+    crew.forEach((c, i) => {
+      const n = wide ? crew.length : crew.length / 2, col = i % n, u = n > 1 ? col / (n - 1) * 2 - 1 : 0, row = wide ? 0 : Math.floor(i / n);
+      c.size = wide ? .62 : .36;
+      c.who.root.position.set(u * half * (wide ? .82 : .74), wide ? -3.35 + u * u * .5 : -1.75 - row * 1.25, wide ? 0 : row * .3);
+      c.who.root.rotation.y = -u * .35;
+    });
+  };
+  v.resized();
+  intro.classList.add('i3d');
+  const gone = setInterval(() => { if (intro.isConnected) return; clearInterval(gone); drop(v); }, 1000);
+}
+// Frees a view that will not be shown again.
+function drop(v) { views.splice(views.indexOf(v), 1); v.ro.disconnect(); v.io.disconnect(); free(v.scene); v.renderer.dispose(); v.renderer.forceContextLoss(); }
+
+/* ---------- Story: the Nexus city, whose lights follow the plot ---------- */
+let city;
+function makeCity() {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'b3-canvas b3-cover'; canvas.setAttribute('aria-hidden', 'true');
+  const N = 190, val = new Float32Array(N), rank = [], tone = [], off = new T.Color('#0d1526'), now = new T.Color(), a = new T.Color('#5fd8f5'), b = new T.Color('#ffc46b'), c = new T.Color('#c39bff');
+  const cast = { r: makeCharacter(), u: makeCharacter({ animal: 'robot', b: 'blue', pal: ['#eef6ff', '#35c9e8', '#3ddc84'], gear: 'none', hat: 'none', pet: 'none' }) };
+  const pad = new T.Group();
+  let blocks, core, halo, power = .6, want = .6, who = '', mark = 0;
+  const v = makeView(canvas, 42, (t, dt, calm) => {
+    power = calm ? want : lerp(power, want, Math.min(1, dt * 1.1));
+    for (let i = 0; i < N; i++) {
+      const on = power > rank[i] ? 1 : 0;
+      val[i] = calm ? on : lerp(val[i], on, Math.min(1, dt * 5));
+      // Lamps flicker while they change.
+      const f = Math.abs(val[i] - on) > .08 && Math.sin(t * 40 + i) > .2 ? .4 : 1;
+      blocks.setColorAt(i, now.copy(off).lerp(tone[i], val[i] * f));
+    }
+    blocks.instanceColor.needsUpdate = true;
+    core.rotation.y = t * .6; core.material.emissiveIntensity = .15 + power * 2.4;
+    halo.forEach((h, i) => { h.rotation.z = t * (i ? -.4 : .3); h.material.opacity = .08 + power * .6; });
+    const typing = $('#cine .cs-scene.typing');
+    Object.keys(cast).forEach(k => {
+      const m = cast[k], s = lerp(m.root.scale.x, k === who ? 1 : .001, calm ? 1 : Math.min(1, dt * 9));
+      m.root.scale.setScalar(s); m.root.visible = s > .02;
+      if (m.root.visible) { if (typing && k === who) m.talk(160); m.update(t, dt, canvas); }
+    });
+    const far = !cast[who], g = calm ? 1 : Math.min(1, dt * 1.6), cam = v.camera.position;
+    cam.x = lerp(cam.x, (pointer.x / innerWidth - .5) * 1.6 + (far ? Math.sin(t * .15) * 5 : 0), g); cam.y = lerp(cam.y, far ? 7 : 2.4, g); cam.z = lerp(cam.z, far ? 14 : 9.6, g);
+    pad.visible = !far;
+    v.camera.lookAt(0, far ? 9 : 1.6, far ? -22 : 0);
+  });
+  lights(v);
+  v.scene.fog = new T.Fog('#070b16', 16, 80);
+  // Window pattern shared by every building; the instance colour switches it on and off.
+  const cv = document.createElement('canvas'); cv.width = 64; cv.height = 128;
+  const g = cv.getContext('2d'); g.fillStyle = '#26324d'; g.fillRect(0, 0, 64, 128);
+  for (let y = 6; y < 124; y += 12) for (let x = 6; x < 60; x += 14) { g.fillStyle = Math.random() < .72 ? '#fff' : '#3a4a6b'; g.fillRect(x, y, 8, 6); }
+  const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace;
+  blocks = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ map: tex }), N);
+  const m = new T.Matrix4(), pos = new T.Vector3(), rot = new T.Quaternion(), size = new T.Vector3();
+  for (let i = 0; i < N; i++) {
+    let x, z;
+    do { x = (Math.random() - .5) * 74; z = -7 - Math.random() * 58; } while (Math.abs(x) < 3.4 + (z > -14 ? 3 : 0) || Math.hypot(x, z + 34) < 6);
+    const h = 2 + Math.random() * 7 + Math.max(0, 9 - Math.abs(x) * .3) * Math.random();
+    blocks.setMatrixAt(i, m.compose(pos.set(x, h / 2 - 1, z), rot, size.set(1.6 + Math.random() * 1.6, h, 1.6 + Math.random() * 1.6)));
+    rank.push(Math.random() * .96 + .02); tone.push([a, a, b, c][i % 4]); blocks.setColorAt(i, off);
+  }
+  v.scene.add(blocks);
+  const floor = new T.GridHelper(140, 70, '#35c9e8', '#1b4a63'); floor.position.y = -1; v.scene.add(floor);
+  // The network core at the end of the avenue.
+  add(v.scene, new T.CylinderGeometry(.8, 1.8, 11, 6), toy('#1a2338', { metalness: .7 }), 0, 4.5, -34);
+  core = add(v.scene, new T.OctahedronGeometry(2.1), lamp('#7ceaff', 2), 0, 12.4, -34);
+  halo = [3.6, 4.6].map(r => add(v.scene, new T.TorusGeometry(r, .09, 8, 48), new T.MeshBasicMaterial({ color: '#7ceaff', transparent: true, fog: false }), 0, 12.4, -34, 1.2));
+  v.scene.add(pad);
+  add(pad, new T.CylinderGeometry(1.35, 1.6, .22, 6), toy('#141a2e', { metalness: .6 }), 0, -.13, 0, 0, Math.PI / 6);
+  add(pad, new T.TorusGeometry(1.42, .035, 8, 6), lamp('#35c9e8', 2.2), 0, -.02, 0, Math.PI / 2);
+  Object.keys(cast).forEach(k => { cast[k].root.scale.setScalar(.001); v.scene.add(cast[k].root); });
+  // The picture moves up, so the dialogue box has the lower half.
+  v.resized = () => { const w = canvas.clientWidth, h = canvas.clientHeight; v.camera.setViewOffset(w, h, 0, h * .17, w, h); };
+  v.resized();
+  document.addEventListener('tlp-avatar-change', () => cast.r.build());
+  return {
+    view: v,
+    beat(d) {
+      const first = !canvas.isConnected, box = $('#cine');
+      if (!box) return;
+      if (first) { box.insertBefore(canvas, box.firstChild); box.classList.add('c3d'); }
+      const k = d.last ? d.scene / d.last : 1;
+      want = d.power === 'down' ? .95 - k * .85 : d.power === 'up' ? .25 + k * .75 : .6;
+      if (first) { power = d.power === 'down' ? 1 : d.power === 'up' ? .05 : .6; v.size(); }
+      who = cast[d.who] ? d.who : '';
+      if (who) cast[who].act(d.power === 'up' ? ['cheer', 'jump', 'dance'][mark % 3] : ['wave', 'point', 'think', 'nod'][mark % 4]);
+      mark++;
+    }
+  };
+}
+function tellStory() {
+  if (!window.__tlpBeat || !$('#cine.c-story')) return;
+  try { city = city || makeCity(); city.beat(window.__tlpBeat); } catch (x) { console.warn('3D story skipped:', x); }
 }
 
 /* ---------- Mission stage ---------- */
@@ -565,6 +865,12 @@ function stage() {
 /* ---------- What the character says ---------- */
 // [selector, English, Arabic, reaction]. The first match wins.
 const GUIDE = [
+  ['#findLevel, a[href^="placement"]', 'Not sure where to start? Three minutes and our AI suggests your level.', 'مش عارف تبدأ منين؟ تلات دقايق والذكاء الاصطناعي يقترحلك مستواك.', 'point'],
+  ['.crew-card', 'One of the Nexus Crew. Each of us is a coding idea.', 'ده واحد من طاقم Nexus. كل واحد فينا فكرة برمجة.', 'dance'],
+  ['.shop-deal', 'Today only! This price is gone tomorrow.', 'النهارده بس! السعر ده مش هيبقى موجود بكرة.', 'jump'],
+  ['#shopRandom', 'Let me pick a whole outfit for you.', 'سيبني أختارلك طقم كامل.', 'spin'],
+  ['#tabUp, #rgGo', 'An account keeps your stars and Sparks on every device.', 'الحساب بيحفظ نجومك والـ Sparks على كل أجهزتك.', 'nod'],
+  ['#mId', 'Got a Player ID from a parent or teacher? Use it here.', 'معاك Player ID من ولي أمرك أو مدرسك؟ استخدمه هنا.', 'point'],
   ['.tc-go, .playcard', 'This takes you straight into the game. Ready?', 'ده بيدخّلك اللعبة على طول. جاهز؟', 'cheer'],
   ['#homeLife', 'Your lifeline. Repeated failed tries drain it, and it refills every day.', 'دي طاقتك. المحاولات الفاشلة المتكررة بتقللها، وبترجع تتملي كل يوم.', 'point'],
   ['#home-wotd', 'One coding word every day. Small steps add up!', 'كلمة برمجة جديدة كل يوم. الخطوات الصغيرة بتفرق!', 'think'],
@@ -667,22 +973,46 @@ function wire() {
   });
   // The mission engine announces its own lines through buddySay().
   document.addEventListener('tlp-buddy', e => { const h = activeHost(); if (h) { h.who.talk(1600); if (e.detail.mood) h.who.act({ happy: 'cheer', hype: 'jump', worried: 'sad', sad: 'sad' }[e.detail.mood] || 'nod'); } });
+  document.addEventListener('tlp-say', e => say(e.detail.en, e.detail.ar, e.detail.act));
   document.addEventListener('tlp-avatar-change', () => hosts.forEach(h => { h.who.build(); h.who.act('spin'); }));
 }
 
+/* ---------- Every page has its own host ---------- */
+// file name: [crew member, heading it stands above, English, Arabic]. Without a
+// heading the host stays in the corner, so the archive books keep their own look.
+const BOOK = ['nullo', '', 'Old pages hide good stories. Turn one!', 'الصفحات القديمة مليانة حكايات. اقلب صفحة!'];
+const PAGES = {
+  auth: ['varra', '.acct-head', 'I am Varra. I keep one value safe: your progress.', 'أنا Varra. بحافظ على قيمة واحدة: تقدمك.'],
+  placement: ['forka', '.acct-head', 'I am Forka. Your answers choose the path!', 'أنا Forka. إجاباتك هي اللي بتختار الطريق!'],
+  leaderboard: ['kernox', '.lbhero', 'I am Kernox. Every star on this board was earned.', 'أنا Kernox. كل نجمة هنا صاحبها تعب فيها.'],
+  friends: ['stakk', '.fr-hero', 'I am Stakk. Every friend you add makes us taller!', 'أنا Stakk. كل صاحب بتضيفه بيخلينا أطول!'],
+  progress: ['loopi', '.prog h2', 'I am Loopi. A little every day, again and again!', 'أنا Loopi. شوية كل يوم، ونكرر تاني وتاني!'],
+  bonus: ['octabit', '.wrap.bl h1', 'I am Octabit. Eight arms, and bonus missions for all of them.', 'أنا Octabit. عندي تمن دراعات ومهمات إضافية ليهم كلهم.'],
+  parent: ['loopi', 'h1.glitch', 'I am Loopi. Here you can follow every small step they take.', 'أنا Loopi. هنا تقدر تتابع كل خطوة صغيرة.'],
+  admin: ['snag', 'h1.glitch', 'I am Snag. If something breaks, I will sniff it out.', 'أنا Snag. لو في حاجة خربانة هلاقيها.'],
+  privacy: ['varra', 'main h1', 'I am Varra. This page says what we keep, and why.', 'أنا Varra. الصفحة دي بتقول إحنا بنحتفظ بإيه وليه.'],
+  tutor: ['', '', 'Ask RoboUnison anything about code. No question is too small.', 'اسأل RoboUnison أي سؤال عن البرمجة. مفيش سؤال صغير.'],
+  history: ['octabit', '', 'I am Octabit. This is where all of us come from!', 'أنا Octabit. من هنا بدأت حكايتنا كلنا!']
+};
+
 /* ---------- Start ---------- */
 function start() {
-  try { world(); } catch (e) { const c = $('#b3World'); if (c) c.remove(); return; }
-  const hero = $('#home .hero'), hub = $('.hero-stage'), root = document.documentElement;
+  const file = location.pathname.split('/').pop().replace('.html', ''), book = /^archives/.test(file), page = book ? BOOK : PAGES[file], root = document.documentElement;
+  const hero = $('#home .hero'), hub = $('.hero-stage'), intro = $('#intro'), at = page && page[1] && $(page[1]), look = page && page[0] ? crewLook(page[0]) : undefined;
+  try { if (intro) tunnel(intro); if (!book && file !== 'history') world(); } catch (e) { $$('.b3-cover, #b3World').forEach(c => c.remove()); return; }
+  // The opening story can already be playing when this file is ready.
+  document.addEventListener('tlp-story', tellStory); tellStory();
   // Each canvas takes a moment to set up, so the page gets a breath between them.
   const steps = [
     () => { if (hero) { const d = document.createElement('div'); d.className = 'b3-holder b3-home'; hero.insertBefore(d, hero.firstChild); heroHost(d, 1.05); } },
+    () => { if (at) { const d = document.createElement('div'); d.className = 'b3-holder b3-page'; at.parentNode.insertBefore(d, at); heroHost(d, 1.05, look); } },
     () => { if (hub) { hub.classList.add('b3-holder'); heroHost(hub, 1.1); } root.classList.add('has-3d'); },
     stage,
-    companion,
+    () => companion(at ? undefined : look),
     () => {
       wire();
-      setTimeout(() => say('Hi! I am your robot. Click me, or point at anything and I will explain it.', 'أهلاً! أنا الروبوت بتاعك. دوس عليّا، أو شاور على أي حاجة وأنا أشرحهالك.', 'wave'), 1000);
+      const greet = () => { if ($('#intro, #cine')) return setTimeout(greet, 900); if (page) say(page[2], page[3], 'wave'); else say('Hi! I am your robot. Click me, or point at anything and I will explain it.', 'أهلاً! أنا الروبوت بتاعك. دوس عليّا، أو شاور على أي حاجة وأنا أشرحهالك.', 'wave'); };
+      setTimeout(greet, 1000);
     }
   ];
   requestAnimationFrame(loop);

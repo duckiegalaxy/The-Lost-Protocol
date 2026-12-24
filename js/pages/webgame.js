@@ -89,6 +89,8 @@ function storyScenes(o,done){
  const idle=()=>{nx.textContent=last()?o.button:'Next';if(last()&&obj)obj.hidden=false};
  const reveal=()=>{halt();if(span){span.textContent=full;span.classList.remove('typing')}stage.classList.remove('typing');idle()};
  const say=()=>{const b=beats[i],prevWho=stage.dataset.who;stage.dataset.who=b.who;port.innerHTML=art[b.who]||art.s;
+  // The 3D layer draws the city and the speaker for this line.
+  window.__tlpBeat={who:b.who,scene:b.si,last:o.scenes.length-1,power:o.power};document.dispatchEvent(new CustomEvent('tlp-story'));
   stage.classList.remove('swap');void stage.offsetWidth;stage.classList.add('swap');
   if(prevWho!==b.who&&!still){const r=port.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,7,['var(--a)','var(--b)','#ffd36a'])}
   const box=document.createElement('div');box.innerHTML=TLP_STORY.line([b.who,b.text]);

@@ -255,6 +255,12 @@ body:has(#game:not([hidden])) #game .coach .coach-btns { display: flex; flex-wra
   .gamebar .presence-chip .pc-btn { min-width: 0; padding: 0 8px !important; }
   .gamebar .hud-tools { position: static; }
 }
+@media (max-width: 400px) {
+  .gamebar.top .logo { flex: 0 1 100px !important; width: auto; min-width: 0; max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gamebar #hud { flex: none; }
+  .gamebar .hud-tools { gap: 3px; }
+  .gamebar #hud .econbtn, .gamebar .presence-chip .pc-btn { padding: 0 5px !important; }
+}
 @media (max-width: 600px) {
   body:has(#game:not([hidden])) #game .work { grid-template-columns: minmax(0, 1fr) !important; height: auto !important; }
   body:has(#game:not([hidden])) #game #pal { display: flex; flex-flow: row wrap; gap: 6px; min-height: 0; }

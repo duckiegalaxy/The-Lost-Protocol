@@ -652,4 +652,6 @@ $('#copyPid').onclick = () => {
     }
   } catch (e) {}
   refresh();
+  // The level test sends new learners straight to sign-up; consent still comes first.
+  if (hashParams.has('signup') && !A().getCurrentUser()) openConsent();
 })();

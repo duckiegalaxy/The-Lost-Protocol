@@ -254,6 +254,26 @@
 
 
   var SHOP = [
+    { id: 'animal:loopi', kind: 'av', name: 'Loopi', rarity: 'common', price: 140, desc: 'Runs in circles on purpose. Teaches loops.', new: true },
+    { id: 'animal:varra', kind: 'av', name: 'Varra', rarity: 'rare', price: 320, desc: 'A living jar that keeps one value safe. Teaches variables.', new: true },
+    { id: 'animal:forka', kind: 'av', name: 'Forka', rarity: 'rare', price: 360, desc: 'Two paths, one head. Teaches if and else.', new: true },
+    { id: 'animal:stakk', kind: 'av', name: 'Stakk', rarity: 'epic', price: 520, desc: 'Last block on, first block off. Teaches lists.', new: true },
+    { id: 'animal:snag', kind: 'av', name: 'Snag', rarity: 'epic', price: 560, desc: 'Finds bugs, then befriends them. Teaches debugging.', new: true },
+    { id: 'animal:octabit', kind: 'av', name: 'Octabit', rarity: 'epic', price: 680, desc: 'Eight arms, eight bits. Teaches binary.', new: true },
+    { id: 'animal:nullo', kind: 'av', name: 'Nullo', rarity: 'legendary', price: 1050, desc: 'What a box holds before you fill it. Teaches empty values.', new: true },
+    { id: 'animal:kernox', kind: 'av', name: 'Kernox', rarity: 'legendary', price: 1500, desc: 'Grown from the oldest crystal in the network.', new: true },
+    { id: 'gear:keys', kind: 'av', name: 'Keyboard armour', rarity: 'common', price: 95, desc: 'Buttoned up with real keycaps.', new: true },
+    { id: 'gear:circuit', kind: 'av', name: 'Circuit suit', rarity: 'rare', price: 230, desc: 'Live traces from shoulder to core.', new: true },
+    { id: 'gear:galaxy', kind: 'av', name: 'Galaxy cloak', rarity: 'epic', price: 480, desc: 'A pocket universe, tailored.', new: true },
+    { id: 'gear:wings', kind: 'av', name: 'Bracket wings', rarity: 'legendary', price: 920, desc: 'Feathers made of light and packets.', new: true },
+    { id: 'hat:sprout', kind: 'av', name: 'Syntax sprout', rarity: 'common', price: 75, desc: 'Grows a little with every idea.', new: true },
+    { id: 'hat:cloud', kind: 'av', name: 'Data cloud', rarity: 'rare', price: 190, desc: 'Your own weather. Always backed up.', new: true },
+    { id: 'hat:bulb', kind: 'av', name: 'Idea bulb', rarity: 'rare', price: 240, desc: 'Lights up when you get it.', new: true },
+    { id: 'hat:planet', kind: 'av', name: 'Pocket planet', rarity: 'epic', price: 450, desc: 'Population: you.', new: true },
+    { id: 'pet:cube', kind: 'av', name: 'Cubelet', rarity: 'common', price: 90, desc: 'Six sides, one big heart.', new: true },
+    { id: 'pet:semi', kind: 'av', name: 'Semi', rarity: 'rare', price: 170, desc: 'Turns up whenever you forget it.', new: true },
+    { id: 'pet:bug', kind: 'av', name: 'Tame bug', rarity: 'rare', price: 210, desc: 'This one is a feature.', new: true },
+    { id: 'pet:comet', kind: 'av', name: 'Comet pup', rarity: 'epic', price: 430, desc: 'Follows you at light speed.', new: true },
     { id: 'gear:scarf',    kind: 'av', name: 'Cosmic scarf',   rarity: 'common',    price: 60,  desc: 'A warm wrap for any mission.', new: false },
     { id: 'pet:kitten',    kind: 'av', name: 'Kitten',         rarity: 'common',    price: 70,  desc: 'A tiny hunter of bugs.', new: false },
     { id: 'hat:beanie',    kind: 'av', name: 'Beanie',         rarity: 'common',    price: 80,  desc: 'Cozy coding beanie.', new: true },
@@ -353,6 +373,8 @@
     if (!it || it.kind !== 'av') return c;
     var parts = it.id.split(':');
     c[parts[0]] = parts[1];
+    var crew = parts[0] === 'animal' && window.TLP_AVATAR && TLP_AVATAR.crew && TLP_AVATAR.crew[parts[1]];
+    if (crew) c.pal = crew.pal.slice();
     if (parts[0] === 'b') {
       var pal = paletteFor(it);
       if (pal) c.pal = pal.slice();
@@ -361,6 +383,15 @@
   }
   var shopCat = 'all', shopPreviewId = '', shopQuery = '';
   SHOP = SHOP.reduce(function (items, it) { var at = items.findIndex(function (x) { return x.id === it.id; }); if (at < 0) items.push(it); else if (it.price < items[at].price) items[at] = it; return items; }, []);
+  // One item a day costs 30% less. The same day gives the same item to everyone,
+  // and every price shown or charged goes through priceOf().
+  function dealId(day) {
+    var h = 0; day = day || new Date().toDateString();
+    for (var i = 0; i < day.length; i++) h = (h * 31 + day.charCodeAt(i)) >>> 0;
+    var pool = SHOP.filter(function (it) { return it.price >= 150; });
+    return pool[h % pool.length].id;
+  }
+  function priceOf(it) { return it.id === dealId() ? Math.round(it.price * 0.07) * 10 : it.price; }
   // Purchase a shop item using Sparks and optionally equip it immediately.
   function buy(id) {
     load();
@@ -368,7 +399,7 @@
     if (!it) return;
     var k = it.kind === 'av' ? 'av:' + it.id : it.id;
     if (it.kind === 'title' ? titleOwned(it.id.slice(6)) : S.owned[k]) { toast('Already bought — check your avatar menu!'); return; }
-    if (!spend(it.price)) { toast('Not enough sparks — win missions and quests to earn more.'); return; }
+    if (!spend(priceOf(it))) { toast('Not enough sparks — win missions and quests to earn more.'); return; }
     S.owned[k] = 1; persist();
     toast('Purchased: ' + it.name);
     renderShop();
@@ -379,6 +410,11 @@
 
 
   var WHEEL_POOL = [
+    { label: 'Loopi',     kind: 'item', id: 'animal:loopi', v: 0, w: 6, r: 'common' },
+    { label: 'Semi',      kind: 'item', id: 'pet:semi', v: 0, w: 6, r: 'rare' },
+    { label: 'Bright idea', kind: 'item', id: 'hat:bulb', v: 0, w: 5, r: 'rare' },
+    { label: 'Snag',      kind: 'item', id: 'animal:snag', v: 0, w: 3, r: 'epic' },
+    { label: 'Nullo',     kind: 'item', id: 'animal:nullo', v: 0, w: 1, r: 'legendary' },
     { label: '20⚡',      kind: 'sparks', v: 20,   w: 16, r: 'common' },
     { label: 'Scarf',     kind: 'item', id: 'gear:scarf', v: 0, w: 9, r: 'common' },
     { label: '40⚡',      kind: 'sparks', v: 40,   w: 14, r: 'common' },
@@ -932,26 +968,51 @@
       '<h3>' + esc(selected ? selected.name : 'Your explorer') + '</h3><p>' + esc(selected ? selected.desc : 'Choose an item to preview it on your character.') + '</p>' +
       '<div class="shop-show-tags"><span style="--tag:' + rarity.c + '">' + rarity.label + '</span><span>' + esc(catLabel(selected)) + '</span>' + swatchesHtml(selected) + '</div>' +
       '<div class="shop-show-actions">' + (selected && selected.kind === 'av' && selectedOwned ? '<button type="button" class="econ-btn pri" data-wear="' + esc(selected.id) + '">Wear item</button>' :
-      (selected && !selectedOwned ? '<button type="button" class="econ-btn pri" data-buy="' + esc(selected.id) + '">Get for ' + selected.price + ' sparks</button>' : '')) +
+      (selected && !selectedOwned ? '<button type="button" class="econ-btn pri" data-buy="' + esc(selected.id) + '">Get for ' + priceOf(selected) + ' sparks</button>' : '')) +
       '<span class="shop-balance">' + S.sparks + ' sparks available</span></div></div></section>';
+    var deal = SHOP.filter(function (it) { return it.id === dealId(); })[0];
+    function has(it) { return it.kind === 'title' ? titleOwned(it.id.slice(6)) : !!S.owned['av:' + it.id]; }
+    function art(cfg, size) { try { return TLP_AVATAR.svg(cfg, size); } catch (e) { return ''; } }
+    var dealHtml = '<section class="shop-deal" style="--rc:' + RARITY[deal.rarity].c + '"><button type="button" class="econ-prev" data-preview="' + esc(deal.id) + '" aria-label="Preview ' + esc(deal.name) + '">' + art(previewConfig(deal, currentCfg), 84) + '</button>' +
+      '<div><span class="shop-show-kicker">TODAY ONLY</span><b>' + esc(deal.name) + '</b><small><s>' + deal.price + '</s> ' + priceOf(deal) + ' sparks</small></div>' +
+      (has(deal) ? '<span class="shop-owned">In collection</span>' : '<button type="button" class="econ-btn" data-buy="' + esc(deal.id) + '"' + (S.sparks < priceOf(deal) ? ' disabled' : '') + '>Get the deal</button>') + '</section>';
+    var crewIds = Object.keys((window.TLP_AVATAR && TLP_AVATAR.crew) || {}), got = 0;
+    var crewCards = crewIds.map(function (id) {
+      var it = SHOP.filter(function (x) { return x.id === 'animal:' + id; })[0], c = TLP_AVATAR.crew[id];
+      if (has(it)) got++;
+      return '<button type="button" class="crew-card' + (has(it) ? ' owned' : '') + (selected === it ? ' selected' : '') + '" data-preview="' + it.id + '" style="--c1:' + c.pal[0] + ';--c2:' + c.pal[2] + '">' +
+        art({ animal: id, b: 'blue', pal: c.pal, gear: 'none', hat: 'none', face: 'std', speech: '', pet: 'none', anim: 'idle' }, 104) + '<b>' + esc(it.name) + '</b><small>' + esc(c.idea) + '</small></button>';
+    }).join('');
+    var crewHtml = '<section class="shop-crew"><div class="shop-crew-head"><div><span class="shop-show-kicker">ORIGINAL CHARACTERS</span><h3>The Nexus Crew</h3><p>Every member is a coding idea that came alive. Collect all ' + crewIds.length + '.</p></div><span class="shop-crew-count">' + got + ' / ' + crewIds.length + '</span></div><div class="crew-row">' + crewCards + '</div></section>';
     var tabs = CATS.map(function (c) {
       var n = c[0] === 'all' ? SHOP.length : SHOP.filter(function (it) { return catOf(it) === c[0]; }).length;
       return '<button type="button" class="shop-cat' + (shopCat === c[0] ? ' on' : '') + '" data-cat="' + c[0] + '" style="--cc:' + c[2] + '">' + c[1] + ' <i>' + n + '</i></button>';
     }).join('');
     var grid = items.map(function (it) {
-      var key = it.kind === 'av' ? 'av:' + it.id : it.id, owned = !!S.owned[key], afford = S.sparks >= it.price;
+      var owned = has(it), cost = priceOf(it), afford = S.sparks >= cost;
       var rc = RARITY[it.rarity], cc = (CATS.filter(function (c) { return c[0] === catOf(it); })[0] || CATS[0])[2];
       var cfg = previewConfig(it, currentCfg);
       var preview = ''; try { if (window.TLP_AVATAR) preview = TLP_AVATAR.svg(cfg, 76); } catch (e) {}
       return '<article class="es' + (owned ? ' owned' : '') + (selected && selected.id === it.id ? ' selected' : '') + '" style="--rc:' + rc.c + ';--cc:' + cc + '">' +
         '<button type="button" class="econ-prev" data-preview="' + esc(it.id) + '" aria-label="Preview ' + esc(it.name) + '">' + preview + '</button>' +
         '<span class="es-rar">' + rc.label + '</span><b>' + esc(it.name) + '</b><small>' + esc(it.desc) + '</small>' + swatchesHtml(it) +
-        (owned ? '<button type="button" class="econ-btn econ-btn--owned" disabled>In collection</button>' : '<button type="button" class="econ-btn" data-buy="' + esc(it.id) + '" ' + (!afford ? 'disabled' : '') + '>' + (afford ? it.price + ' sparks' : 'Need ' + it.price + ' sparks') + '</button>') +
+        (owned ? '<button type="button" class="econ-btn econ-btn--owned" disabled>In collection</button>' : '<button type="button" class="econ-btn" data-buy="' + esc(it.id) + '" ' + (!afford ? 'disabled' : '') + '>' + (afford ? cost + ' sparks' : 'Need ' + cost + ' sparks') + '</button>') +
         '</article>';
     }).join('');
-    el.innerHTML = showcase + '<div class="shop-toolbar"><div><span class="shop-show-kicker">THE COLLECTION</span><h3>Find your look</h3></div><label class="shop-search"><span class="sr-only">Search items</span><input id="shopSearch" type="search" value="' + esc(shopQuery) + '" placeholder="Search outfits, pets, effects?" autocomplete="off"></label></div>' +
+    el.innerHTML = showcase + dealHtml + (query || shopCat !== 'all' ? '' : crewHtml) + '<div class="shop-toolbar"><div><span class="shop-show-kicker">THE COLLECTION</span><h3>Find your look</h3></div><label class="shop-search"><span class="sr-only">Search items</span><input id="shopSearch" type="search" value="' + esc(shopQuery) + '" placeholder="Search outfits, pets, effects" autocomplete="off"></label><button type="button" class="econ-btn" id="shopRandom">Surprise me</button></div>' +
       '<div class="shop-tabs">' + tabs + '</div><div class="shop-result-count">' + items.length + ' item' + (items.length === 1 ? '' : 's') + '</div><div class="es-grid">' + (grid || '<p class="crew-desc">No items match this search.</p>') + '</div>';
     var search = el.querySelector('#shopSearch'); if (search) search.oninput = function () { var at = search.selectionStart; shopQuery = search.value; renderShop(); var next = el.querySelector('#shopSearch'); if (next) { next.focus(); next.setSelectionRange(at, at); } };
+    // A random full outfit to try on. Nothing is bought or saved.
+    el.querySelector('#shopRandom').onclick = function () {
+      var look = Object.assign({}, currentCfg), names = [];
+      ['animal', 'gear', 'hat', 'pet', 'face'].forEach(function (g) {
+        var pool = SHOP.filter(function (it) { return it.id.indexOf(g + ':') === 0; }), it = pool[Math.floor(Math.random() * pool.length)];
+        look = previewConfig(it, look); names.push(it.name);
+      });
+      el.querySelector('.shop-show-art').innerHTML = art(look, 160);
+      el.querySelector('.shop-show-copy').innerHTML = '<span class="shop-show-kicker">RANDOM LOOK</span><h3>Trying it on</h3><p>' + esc(names.join(' + ')) + '</p><div class="shop-show-actions"><span class="shop-balance">Tap Surprise me again for another one.</span></div>';
+      el.querySelector('.shop-showcase').scrollIntoView({ block: 'nearest' });
+    };
     el.querySelectorAll('.shop-cat').forEach(function (button) { button.onclick = function () { shopCat = button.dataset.cat; renderShop(); }; });
     el.querySelectorAll('[data-preview]').forEach(function (button) { button.onclick = function () { shopPreviewId = button.dataset.preview; renderShop(); }; });
     el.querySelectorAll('[data-buy]').forEach(function (button) { button.onclick = function () { buy(button.dataset.buy); }; });

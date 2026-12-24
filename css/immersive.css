@@ -52,6 +52,12 @@ html.has-3d:not(.b3-lite) body:is(:not([data-sitebg]), [data-sitebg="auto"]) :is
 #b3.off > .b3-hit::before { content: "🤖"; font-size: 24px; }
 @media (max-width: 700px) { #b3 { right: 6px; width: 92px; height: 110px; } }
 
+/* On phones it would cover the form buttons, and these pages have their own host. */
+@media (max-width: 700px) { body:has(.wrap.acct) #b3 { display: none; } }
+
+/* The tutor's Ask button sits in the same corner. */
+.page-tutor #b3 { bottom: 170px; }
+
 /* ---- Card tilt and click sparks ---- */
 .b3-tilt { transform: perspective(800px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(-4px) !important; transition: transform .08s linear !important; }
 .b3-bit { position: fixed; z-index: 9999; width: 8px; height: 8px; border-radius: 3px; pointer-events: none; }
@@ -89,3 +95,24 @@ html.has-3d:not(.b3-lite) body:is(:not([data-sitebg]), [data-sitebg="auto"]) :is
 #tabProfile { --tab: #14a67c; } #tabCollections { --tab: #d65ac0; } #tabRewards { --tab: #c99a10; }
 .command-deck .bar-top .btn.ghost.ghost { --edge: #05070f; background: linear-gradient(180deg, #3a4663, #28324b) !important; border-color: #7687ad !important; box-shadow: 0 5px 0 var(--edge), inset 0 2px 0 rgba(255, 255, 255, .22) !important; color: #fff !important; }
 .command-deck .bar-top .btn.ghost.ghost:active { box-shadow: 0 1px 0 var(--edge), inset 0 3px 6px rgba(0, 0, 0, .4) !important; }
+
+/* ---- Page hosts ---- */
+.b3-page { height: clamp(170px, 26vh, 230px); margin: 6px auto 4px; width: min(100%, 560px); }
+.b3-page .b3-say { top: 0; left: 56%; right: auto; translate: none; max-width: min(230px, 44%); text-align: start; }
+
+/* ---- Intro and story scenes ---- */
+.b3-cover { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+#intro.i3d .intro-crest { display: none; }
+#intro.i3d #s2 { margin-bottom: 30vh; }
+#intro.i3d { color: #f4f7ff; }
+#intro.i3d #ttl { color: #fff; font-size: clamp(42px, 9vw, 104px); text-shadow: 0 0 40px #060a14, 0 0 12px #060a14; }
+#cine.c3d .b3-cover { position: fixed; }
+#cine.c3d .cs-bg { display: none; }
+#cine.c3d .stage { align-content: end; justify-content: flex-end; min-height: 100%; padding-bottom: 14px; box-sizing: border-box; }
+#cine.c3d .cs-title { margin-bottom: auto; padding-top: 18px; text-shadow: 0 2px 18px #05060a; }
+#cine.c3d .cs-scene { background: linear-gradient(135deg, color-mix(in srgb, var(--sw) 16%, #0a1020), rgba(8, 10, 20, .9)); }
+#cine.c3d .cs-scene:is([data-who=r], [data-who=u]) .cs-port { display: none; }
+@media (max-width: 600px) { #cine.c3d .cs-bar { flex-direction: row; } #cine.c3d .cs-bar .btn { width: auto; flex: 1 1 40%; } }
+
+/* ---- Pages fade into each other ---- */
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }

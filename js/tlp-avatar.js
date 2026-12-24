@@ -68,6 +68,10 @@
     { id: 'bucket',   name: 'Bucket hat',   req: uStars(10), hint: 'Earn 10 stars.' },
     { id: 'flower',   name: 'Flower',       req: uStreak(2), hint: 'Keep a 2-day streak.' },
     { id: 'antenna',  name: 'Antenna band', req: uCh(20), hint: 'Clear 20 chapters.' },
+    { id: 'sprout',   name: 'Syntax sprout', req: REWARD, hint: 'Buy in the Shop or win from the Lucky Wheel.' },
+    { id: 'bulb',     name: 'Idea bulb',     req: REWARD, hint: 'Buy in the Shop or win from the Lucky Wheel.' },
+    { id: 'cloud',    name: 'Data cloud',    req: REWARD, hint: 'Buy in the Shop or win from the Lucky Wheel.' },
+    { id: 'planet',   name: 'Pocket planet', req: REWARD, hint: 'Buy in the Shop or win from the Lucky Wheel.' },
     { id: 'laurel',   name: 'Laurel',       req: uAll(), hint: 'Clear all 30 chapters. Rare.', rare: true }
   ];
 
@@ -82,6 +86,10 @@
     { id: 'overalls',name: 'Overalls',    req: uStreak(4), hint: 'Keep a 4-day streak.' },
     { id: 'jersey',  name: 'Jersey',      req: uBadges(2), hint: 'Earn 2 guardian badges.' },
     { id: 'apron',   name: 'Apron',       req: uCh(16), hint: 'Clear 16 chapters.' },
+    { id: 'keys',    name: 'Keyboard armour', req: REWARD, hint: 'Buy in the Shop or win from the Lucky Wheel.' },
+    { id: 'circuit', name: 'Circuit suit',  req: REWARD, hint: 'Buy in the Shop or win from the Lucky Wheel.' },
+    { id: 'galaxy',  name: 'Galaxy cloak',  req: REWARD, hint: 'Buy in the Shop or win from the Lucky Wheel.' },
+    { id: 'wings',   name: 'Bracket wings', req: REWARD, hint: 'Buy in the Shop or win from the Lucky Wheel.' },
     { id: 'tux',     name: 'Tuxedo',      req: uAll(), hint: 'Clear all 30 chapters. Rare.', rare: true }
   ];
 
@@ -95,6 +103,10 @@
     { id: 'slime',  name: 'Slime',     req: uBadges(1), hint: 'Earn a guardian badge.' },
     { id: 'ghost',  name: 'Ghost',     req: uBoss(), hint: 'Defeat a guardian. Rare.', rare: true },
     { id: 'mini',   name: 'Pocket bot', req: REWARD, hint: 'Buy in the Shop or win from the Lucky Wheel.' },
+    { id: 'cube',   name: 'Cubelet',   req: REWARD, hint: 'Buy in the Shop or win from the Lucky Wheel.' },
+    { id: 'semi',   name: 'Semi',      req: REWARD, hint: 'Buy in the Shop or win from the Lucky Wheel.' },
+    { id: 'bug',    name: 'Tame bug',  req: REWARD, hint: 'Buy in the Shop or win from the Lucky Wheel.' },
+    { id: 'comet',  name: 'Comet pup', req: REWARD, hint: 'Buy in the Shop or win from the Lucky Wheel.' },
     { id: 'robot',  name: 'Mini-bot',  req: uBoss3(), hint: 'Defeat 3 guardians. Rare.', rare: true }
   ];
   var FACES = [
@@ -143,6 +155,14 @@
   ];
   var ANIMALS = [
     { id: 'robot',   name: 'R-067 bot',  req: NONE, hint: 'The classic robot.' },
+    { id: 'loopi',   name: 'Loopi',   req: NONE, hint: 'Nexus Crew. Yours from the first day.' },
+    { id: 'varra',   name: 'Varra',   req: uCh(3), hint: 'Nexus Crew. Clear 3 chapters or buy in the Shop.' },
+    { id: 'forka',   name: 'Forka',   req: uCh(6), hint: 'Nexus Crew. Clear 6 chapters or buy in the Shop.' },
+    { id: 'stakk',   name: 'Stakk',   req: uStars(18), hint: 'Nexus Crew. Earn 18 stars or buy in the Shop.' },
+    { id: 'snag',    name: 'Snag',    req: uStreak(5), hint: 'Nexus Crew. Keep a 5-day streak or buy in the Shop.' },
+    { id: 'octabit', name: 'Octabit', req: uBadges(2), hint: 'Nexus Crew. Earn 2 guardian badges or buy in the Shop.', rare: true },
+    { id: 'nullo',   name: 'Nullo',   req: uBoss3(), hint: 'Nexus Crew. Defeat 3 guardians or buy in the Shop.', rare: true },
+    { id: 'kernox',  name: 'Kernox',  req: uAll(), hint: 'Nexus Crew. Clear all 30 chapters or buy in the Shop.', rare: true },
     { id: 'axolotl', name: 'Axolotl',    req: NONE, hint: 'A smiling salamander. Starter friend.' },
     { id: 'cat',     name: 'Cat',        req: uCh(1), hint: 'Clear your first chapter.' },
     { id: 'dog',     name: 'Dog',        req: uCh(3), hint: 'Clear 3 chapters.' },
@@ -377,6 +397,8 @@
 
 
     if (group === 'b' && it.pal) cfg.pal = it.pal.slice();
+    // Crew members arrive in their own colours; the player can recolour them after.
+    if (group === 'animal' && CREW[id]) cfg.pal = CREW[id].pal.slice();
     save(); renderOpen();
     if (window.TLP_COMMON && TLP_COMMON.snd) TLP_COMMON.snd('tick');
   }
@@ -418,15 +440,15 @@
   var TORSO = {
     robot:   { cx: 32, cy: 50, sx: 0.65, sy: 0.82 },
     axolotl: { cx: 32, cy: 50, sx: 1.12, sy: 0.92 },
-    cat:     { cx: 32, cy: 51, sx: 0.90, sy: 0.90 },
-    dog:     { cx: 32, cy: 51, sx: 0.90, sy: 0.90 },
-    fox:     { cx: 32, cy: 51, sx: 0.90, sy: 0.90 },
-    panda:   { cx: 32, cy: 51, sx: 0.94, sy: 0.90 },
+    cat:     { cx: 32, cy: 51, sx: 0.90, sy: 0.9 },
+    dog:     { cx: 32, cy: 51, sx: 0.90, sy: 0.9 },
+    fox:     { cx: 32, cy: 51, sx: 0.90, sy: 0.9 },
+    panda:   { cx: 32, cy: 51, sx: 0.94, sy: 0.9 },
     bunny:   { cx: 32, cy: 52, sx: 0.86, sy: 0.88 },
-    horse:   { cx: 32, cy: 52, sx: 0.94, sy: 0.90 },
-    tiger:   { cx: 32, cy: 51, sx: 0.92, sy: 0.90 },
+    horse:   { cx: 32, cy: 52, sx: 0.94, sy: 0.9 },
+    tiger:   { cx: 32, cy: 51, sx: 0.92, sy: 0.9 },
     giraffe: { cx: 32, cy: 54, sx: 0.90, sy: 0.68 },
-    dragon:  { cx: 32, cy: 52, sx: 0.94, sy: 0.90 }
+    dragon:  { cx: 32, cy: 52, sx: 0.94, sy: 0.9 }
   };
   var HAT_FIT = {
     robot:   { ty: 20, s: 1.00 },
@@ -435,12 +457,84 @@
     dog:     { ty: 20, s: 0.95 },
     fox:     { ty: 19, s: 0.95 },
     panda:   { ty: 20, s: 0.95 },
-    bunny:   { ty: 20, s: 0.90 },
-    horse:   { ty: 20, s: 0.90 },
+    bunny:   { ty: 20, s: 0.9 },
+    horse:   { ty: 20, s: 0.9 },
     tiger:   { ty: 18, s: 0.95 },
     giraffe: { ty: 16, s: 0.62 },
     dragon:  { ty: 19, s: 0.95 }
   };
+  /* ---- The Nexus Crew ----
+   * Original characters made for this game. Each one is a programming idea
+   * turned into a creature, and its 3D model is CREW in js/tlp-3d.js.
+   * idea and line are shown in the shop. p: palette, l: outline attributes. */
+  var CREW = {
+    loopi: { idea: 'Loops', line: 'Runs in circles on purpose. Always knows when to stop.', fit: [15, 0.7], pal: ['#ff8a5c', '#ffd36a', '#7c4dff'],
+      head: function (c, c2, c3, l) {
+        return '<circle cx="32" cy="32" r="21" fill="none" stroke="' + shade(c2, -60) + '" stroke-width="7.6" stroke-dasharray="112 20" transform="rotate(-50 32 32)"/>' +
+          '<circle cx="32" cy="32" r="21" fill="none" stroke="' + c2 + '" stroke-width="5" stroke-dasharray="112 20" transform="rotate(-50 32 32)"/>' +
+          '<path d="M35.5 9.3 L28.4 18.4 L24.8 4.9 Z" fill="' + c3 + '" ' + l + '/><circle cx="32" cy="33" r="16.4" fill="' + c + '" ' + l + '/>';
+      } },
+    varra: { idea: 'Variables', line: 'Keeps one value safe in the jar and swaps it when you ask.', fit: [14, 0.68], pal: ['#35c9e8', '#a5f3fc', '#fb7185'],
+      head: function (c, c2, c3, l) {
+        return '<rect x="12.5" y="14" width="39" height="36" rx="11" fill="' + c2 + '" fill-opacity=".38" ' + l + '/>' +
+          '<path d="M14.5 25 q8.5 -5 17.5 0 t17.5 0 v13.5 q0 9.5 -9.5 9.5 h-16 q-9.5 0 -9.5 -9.5z" fill="' + c + '"/><path d="M14.5 25 q8.5 -5 17.5 0 t17.5 0" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/>' +
+          '<rect x="17" y="8.5" width="30" height="7" rx="3" fill="' + c3 + '" ' + l + '/><rect x="29" y="16.5" width="6" height="6" rx="1.4" fill="' + c3 + '" transform="rotate(14 32 19)"/>' +
+          '<path d="M17.5 21 v18" stroke="#fff" stroke-opacity=".7" stroke-width="2.2" stroke-linecap="round"/>';
+      } },
+    forka: { idea: 'If and else', line: 'Two paths, one head. Asks the question before it moves.', fit: [17, 0.55], pal: ['#8b5cf6', '#f9a8d4', '#facc15'],
+      head: function (c, c2, c3, l) {
+        return '<path d="M27 17 Q25 9 14 9" fill="none" stroke="' + c + '" stroke-width="4.6" stroke-linecap="round"/><path d="M37 17 Q39 9 50 9" fill="none" stroke="' + c2 + '" stroke-width="4.6" stroke-linecap="round"/>' +
+          '<circle cx="12" cy="9" r="5" fill="' + c3 + '" ' + l + '/><path d="M52 3 L58 9 L52 15 L46 9 Z" fill="' + c3 + '" ' + l + '/>' +
+          '<path d="M28 13.6 Q32 10.6 36 13.6 L55 29.5 Q58 33 55 36.5 L36 50.6 Q32 53.4 28 50.6 L9 36.5 Q6 33 9 29.5 Z" fill="' + c + '" ' + l + '/>' +
+          '<path d="M32 12.4 Q34 12.2 36 13.6 L55 29.5 Q58 33 55 36.5 L36 50.6 Q34 52 32 52 Z" fill="' + c2 + '"/><path d="M32 13 V22 M32 46 V51" stroke="' + shade(c, -46) + '" stroke-opacity=".5" stroke-width="1.4" stroke-dasharray="2 2"/>';
+      } },
+    stakk: { idea: 'Lists and stacks', line: 'Last block on, first block off. Never loses its head.', fit: [14, 0.66], pal: ['#34d399', '#fde68a', '#38bdf8'],
+      head: function (c, c2, c3, l) {
+        return '<rect x="12" y="37" width="38" height="13.5" rx="5" fill="' + c2 + '" ' + l + '/><rect x="14.5" y="22.5" width="38" height="15.5" rx="5" fill="' + c + '" ' + l + '/>' +
+          '<rect x="16" y="8.5" width="29" height="12" rx="5" fill="' + c3 + '" transform="rotate(-6 30 14)" ' + l + '/>' +
+          '<path d="M17 26 h7 M15 41 h6" stroke="#fff" stroke-opacity=".5" stroke-width="1.8" stroke-linecap="round"/><g fill="' + shade(c3, -60) + '" opacity=".55"><circle cx="24" cy="15" r="1.4"/><circle cx="29" cy="14.5" r="1.4"/><circle cx="34" cy="14" r="1.4"/></g>';
+      } },
+    snag: { idea: 'Debugging', line: 'Sees every bug through that lens. Then makes friends with it.', fit: [18, 0.85], pal: ['#a3e635', '#ecfccb', '#f97316'],
+      head: function (c, c2, c3, l) {
+        return '<path d="M24 18 Q10 17 9 5 Q23 4 27 17 Z" fill="' + c3 + '" ' + l + '/><path d="M40 18 Q51 15 53 6 Q41 5 37 17 Z" fill="' + c3 + '" ' + l + '/>' +
+          '<path d="M32 16 C46 16 52 24 52 34 C52 45 43 50 32 50 C21 50 12 45 12 34 C12 24 18 16 32 16 Z" fill="' + c + '" ' + l + '/><path d="M15 40 Q32 54 49 40 Q46 50 32 50 Q18 50 15 40 Z" fill="' + c2 + '"/>' +
+          '<path d="M19 20.5 l3 3 M22 19 l-3 4.6 M25.5 17.6 l1.6 4" stroke="' + shade(c, -60) + '" stroke-width="1.5" stroke-linecap="round"/>';
+      } },
+    octabit: { idea: 'Binary', line: 'Eight arms, eight bits. Counts to 255 while you blink.', fit: [17, 0.8], pal: ['#ec4899', '#fbcfe8', '#22d3ee'],
+      head: function (c, c2, c3, l) {
+        return '<path d="M11 36 C9 18 20 12 32 12 C44 12 55 18 53 36 C53 41 50 43 47.5 43 Q44 48 40 44.5 Q36 49 32 45 Q28 49 24 44.5 Q20 48 16.5 43 C14 43 11 41 11 36 Z" fill="' + c + '" ' + l + '/>' +
+          '<circle cx="20" cy="20" r="2.6" fill="' + c2 + '"/><circle cx="44" cy="19" r="2" fill="' + c2 + '"/><circle cx="38" cy="15.5" r="1.4" fill="' + c2 + '"/>';
+      } },
+    nullo: { idea: 'Empty values', line: 'Is it here? Is it not? Nullo is what a box holds before you fill it.', fit: [17, 0.8], pal: ['#4338ca', '#a78bfa', '#f0abfc'], dark: true,
+      head: function (c, c2, c3, l) {
+        return '<path d="M32 9 C46 9 53 20 53 33 C53 45 44 51 32 51 C20 51 11 45 11 33 C11 20 20 9 32 9 Z" fill="' + c + '" ' + l + '/><ellipse cx="32" cy="33.5" rx="16.5" ry="13.5" fill="#070b18" stroke="' + c2 + '" stroke-width="1.8"/>' +
+          '<g fill="' + c2 + '"><rect x="45" y="8" width="5" height="5"/><rect x="52" y="13" width="4" height="4"/><rect x="51" y="4" width="3.4" height="3.4"/><rect x="57.5" y="7.5" width="2.6" height="2.6"/></g><rect x="40" y="5" width="3" height="3" fill="' + c3 + '"/>';
+      } },
+    kernox: { idea: 'The kernel', line: 'Grown from the oldest crystal in the network. Everything runs on it.', fit: [14, 0.7], pal: ['#22d3ee', '#c4b5fd', '#fde047'],
+      head: function (c, c2, c3, l) {
+        return '<path d="M15 24 L6 9 L24 17 Z" fill="' + c2 + '" ' + l + '/><path d="M49 24 L59 11 L40 17 Z" fill="' + c2 + '" ' + l + '/><path d="M25 17 L29 2 L37 17 Z" fill="' + c3 + '" ' + l + '/><path d="M12 38 L3 32 L13 29 Z M52 38 L61 32 L51 29 Z" fill="' + c3 + '" ' + l + '/>' +
+          '<path d="M22 14 L42 14 L54 28 L49 44 L32 52 L15 44 L10 28 Z" fill="' + c + '" ' + l + '/><path d="M22 14 L42 14 L36 22 L28 22 Z" fill="#fff" opacity=".35"/><path d="M42 14 L54 28 L44 30 L36 22 Z" fill="' + c2 + '" opacity=".55"/><path d="M54 28 L49 44 L41 42 L44 30 Z M15 44 L32 52 L49 44 L41 42 L32 46 L23 42 Z" fill="' + shade(c, -50) + '" opacity=".45"/>';
+      } }
+  };
+  function crewBody(id, c, c2, c3) {
+    var l = 'stroke="' + shade(c, -46) + '" stroke-width="1.4" stroke-linejoin="round"', i, x, s = '';
+    var feet = '<ellipse cx="25" cy="60.5" rx="5.2" ry="2.7" fill="' + c3 + '" ' + l + '/><ellipse cx="39" cy="60.5" rx="5.2" ry="2.7" fill="' + c3 + '" ' + l + '/>';
+    var arms = '<circle cx="17.5" cy="52" r="3.2" fill="' + c2 + '" ' + l + '/><circle cx="46.5" cy="52" r="3.2" fill="' + c2 + '" ' + l + '/>';
+    if (id === 'octabit') {
+      // The lit arms spell 01000001, the letter A in binary.
+      for (i = 0; i < 8; i++) { x = 13 + i * 5.43; s += '<path d="M' + (20 + i * 3.4) + ' 45 Q' + x + ' 50 ' + x + ' 58" stroke="' + (i % 2 ? c : c2) + '" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="' + x + '" cy="59.5" r="2.3" fill="' + (i === 1 || i === 7 ? '#fff7ae' : '#1b2338') + '" stroke="' + c3 + '" stroke-width="1"/>'; }
+      return s;
+    }
+    if (id === 'nullo') return '<path d="M19 44 L45 44 L48 54 L43 52 L41 59 L36 54 L32 62 L28 54 L23 59 L21 52 L16 54 Z" fill="' + c + '" ' + l + '/><rect x="21" y="60" width="2.6" height="2.6" fill="' + c2 + '"/><rect x="40" y="60.5" width="2.2" height="2.2" fill="' + c3 + '"/>' + arms;
+    if (id === 'kernox') return feet + '<path d="M20 45 L44 45 L48 53 L39 61 L25 61 L16 53 Z" fill="' + c + '" ' + l + '/><path d="M32 48 L37 53 L32 59 L27 53 Z" fill="' + c3 + '"/><path d="M15 46 L9 52 L16 56 Z M49 46 L55 52 L48 56 Z" fill="' + c2 + '" ' + l + '/>';
+    if (id === 'stakk') return feet + '<rect x="20" y="46" width="24" height="7" rx="3" fill="' + c + '" ' + l + '/><rect x="18" y="52.5" width="28" height="7.5" rx="3" fill="' + c3 + '" ' + l + '/>' + arms;
+    s = feet + '<ellipse cx="32" cy="52.5" rx="13" ry="8.8" fill="' + c + '" ' + l + '/>' + arms;
+    if (id === 'forka') s += '<path d="M32 44 h9 q4 3 4 8.5 q0 5 -5 8.3 h-8z" fill="' + c2 + '"/>';
+    else if (id === 'snag') s += '<path d="M21 50 q11 5 22 0 M20 55 q12 5 24 0" stroke="' + c2 + '" stroke-width="2.2" fill="none"/>';
+    else s += '<ellipse cx="32" cy="55" rx="7.5" ry="4.5" fill="' + c2 + '" opacity=".6"/>';
+    return s;
+  }
+
   function gearTransform(fit) {
     fit = fit || TORSO.robot;
     return 'translate(' + fit.cx + ' ' + fit.cy + ') scale(' + fit.sx + ' ' + fit.sy + ') translate(-32 -48)';
@@ -487,6 +581,7 @@
 
     var gloss = '<ellipse cx="25" cy="23" rx="8" ry="3.6" fill="#fff" opacity=".25"/>';
     var outline = 'stroke="' + shade(col, -46) + '" stroke-opacity=".72" stroke-width="1.8" stroke-linejoin="round"';
+    if (CREW[id]) return CREW[id].head(col, col2, col3, outline) + (CREW[id].dark ? '' : gloss);
     switch (id) {
       case 'axolotl': return '<ellipse cx="32" cy="36" rx="21" ry="15.5" fill="' + col + '" ' + outline + '/><ellipse cx="32" cy="41" rx="13" ry="8" fill="' + col2 + '" opacity=".45"/><path d="M11 30 q-8 -2 -10 -9 M10 36 q-10 0 -12 6 M10 42 q-8 2 -9 9 M53 30 q8 -2 10 -9 M54 36 q10 0 12 6 M54 42 q8 2 9 9" stroke="' + col3 + '" stroke-width="3.6" fill="none" stroke-linecap="round"/>' + gloss;
       case 'cat': return '<path d="M16 25 Q11 6 27 17 Q32 21 32 25 Z M48 25 Q53 6 37 17 Q32 21 32 25 Z" fill="' + col + '" ' + outline + '/><path d="M18 21 Q15 11 24 18 M46 21 Q49 11 40 18" fill="none" stroke="' + col2 + '" stroke-width="2.2" stroke-linecap="round"/><circle cx="32" cy="34" r="18" fill="' + col + '" ' + outline + '/><ellipse cx="32" cy="40" rx="11" ry="7" fill="' + col2 + '" opacity=".38"/>' + gloss;
@@ -505,6 +600,12 @@
 
   function animalFace(id, fid, col2, col3) {
     var ink = '#0b1220', f = animalEyes(fid);
+    if (CREW[id]) {
+      if (CREW[id].dark) return '<g class="av-eye-lights">' + eyes(fid) + '</g>' + (fid === 'angry' || fid === 'sleepy' ? '' : '<path d="M28 40 q4 3 8 0" stroke="#bff3ff" stroke-width="1.8" fill="none" stroke-linecap="round"/>');
+      return '<ellipse cx="19.5" cy="37" rx="3.2" ry="2" fill="#fb8da7" opacity=".6"/><ellipse cx="44.5" cy="37" rx="3.2" ry="2" fill="#fb8da7" opacity=".6"/><g class="av-eye-lights">' + f + '</g>' +
+        '<path d="M27.5 38.5 q4.5 4.5 9 0" stroke="' + ink + '" stroke-width="2" fill="none" stroke-linecap="round"/>' +
+        (id === 'snag' ? '<path d="M46 37.5 L54 46" stroke="' + shade(col3, -50) + '" stroke-width="3.6" stroke-linecap="round"/><circle cx="39" cy="30" r="8.6" fill="#dff6ff" fill-opacity=".25" stroke="#ffc93c" stroke-width="2.6"/><path d="M34 26.5 q2 -3 5 -3" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round"/>' : '');
+    }
 
 
     f = '<ellipse cx="19.5" cy="37" rx="3.2" ry="2.1" fill="#fb8da7" opacity=".58"/><ellipse cx="44.5" cy="37" rx="3.2" ry="2.1" fill="#fb8da7" opacity=".58"/><g class="av-eye-lights">' + f + '</g>';
@@ -529,6 +630,7 @@
 
   function animalBody(id, col, col2, col3) {
     col2 = col2 || shade(col, 30); col3 = col3 || shade(col, -30);
+    if (CREW[id]) return crewBody(id, col, col2, col3);
     var leg = function (x, y, w, h, f) { var lc = f || col3; return '<rect x="' + x + '" y="' + (y || 55) + '" width="' + (w || 5) + '" height="' + (h || 8) + '" rx="2.4" fill="' + lc + '" stroke="' + shade(lc, -34) + '" stroke-width="1.1"/>'; };
     switch (id) {
       case 'axolotl': return '<ellipse cx="32" cy="50" rx="19" ry="11" fill="' + col + '"/><ellipse cx="32" cy="53" rx="11" ry="6" fill="' + col2 + '"/>' + leg(19, 54, 6, 8) + leg(26, 55, 6, 7) + leg(37, 55, 6, 7) + leg(44, 54, 6, 8) + '<path d="M13 47 q-9 2 -10 9" stroke="' + col3 + '" stroke-width="3.4" fill="none" stroke-linecap="round"/>';
@@ -559,6 +661,21 @@
             '<path d="M18 39 q14 -7 28 0 l.8 2.4 q-14.8 -6 -29.6 0z" fill="#fca5a5" opacity=".75"/>' +
             '<path d="M27 46 l-3 10 5.5 -2 2 6 4 -6 5.5 2 -3 -10z" fill="#b91c1c" stroke="#7f1d1d" stroke-width="1"/>' +
             '<path d="M27 46 q5 3 10 0" stroke="' + lt + '" stroke-width="1.4" fill="none" opacity=".8"/>';
+        break;
+      case 'wings':
+        s = '<path d="M15 41 q-7 -4 -7 3 q0 5 -5 5 q5 0 5 5 q0 7 7 4" stroke="' + dk + '" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M49 41 q7 -4 7 3 q0 5 5 5 q-5 0 -5 5 q0 7 -7 4" stroke="' + dk + '" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '<path d="M15 41 q-7 -4 -7 3 q0 5 -5 5 q5 0 5 5 q0 7 7 4 M49 41 q7 -4 7 3 q0 5 5 5 q-5 0 -5 5 q0 7 -7 4" stroke="#7df9ff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+        break;
+      case 'circuit':
+        s = '<path d="M18 40 q14 -7 28 0 l2 16 q-16 6 -32 0z" fill="#0b2a2a" stroke="#0f766e" stroke-width="1.4"/><path d="M32 41 v6 l-6 4 v6 M32 47 l6 4 v6 M21 43 v8 h-3 M43 43 v8 h3" stroke="#34f5c5" stroke-width="1.5" fill="none"/>' +
+            '<g fill="#fff7ae"><circle cx="32" cy="47" r="2.4"/><circle cx="26" cy="57" r="1.5"/><circle cx="38" cy="57" r="1.5"/><circle cx="21" cy="43" r="1.3"/><circle cx="43" cy="43" r="1.3"/></g>';
+        break;
+      case 'galaxy':
+        s = '<path d="M14 39 q18 -9 36 0 l5 19 q-23 7 -46 0z" fill="#1e1250" stroke="#0f0a2e" stroke-width="1.4"/><path d="M12 54 q14 -10 24 -4 t18 -4 l1 12 q-23 7 -46 0z" fill="#7c3aed" opacity=".65"/><path d="M15 57 q16 -8 38 -3" stroke="#f472b6" stroke-width="2.4" fill="none" opacity=".8"/>' +
+            '<g fill="#fff"><circle cx="20" cy="45" r="1"/><circle cx="29" cy="42" r=".8"/><circle cx="38" cy="47" r="1.2"/><circle cx="45" cy="43" r=".8"/><circle cx="25" cy="51" r=".8"/></g><circle cx="32" cy="40" r="2.6" fill="#ffd36a"/>';
+        break;
+      case 'keys':
+        s = '<path d="M18 40 q14 -6 28 0 l1.5 16 q-15.5 5 -31 0z" fill="#334155" stroke="#0f172a" stroke-width="1.4"/><g fill="#f8fafc" stroke="#94a3b8" stroke-width=".7"><rect x="20" y="42" width="6" height="5.4" rx="1.3"/><rect x="29" y="42" width="6" height="5.4" rx="1.3"/><rect x="38" y="42" width="6" height="5.4" rx="1.3"/><rect x="20" y="50" width="6" height="5.4" rx="1.3" fill="#fb7185"/><rect x="28.5" y="50" width="15.5" height="5.4" rx="1.3" fill="#67e8f9"/></g>';
         break;
       case 'bandana':
         s = '<path d="M17 38 q15 -8 30 0 l-2 10 q-13 5 -26 0z" fill="#ea580c" stroke="#9a3412" stroke-width="1.3"/>' +
@@ -630,6 +747,18 @@
   function petSvg(pid) {
     var ink = '#0b1220', pet = '';
     switch (pid) {
+      case 'bug':
+        pet = '<path d="M6 5 Q4 1 1 1 M14 5 Q16 1 19 1" stroke="' + ink + '" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M2 11 h-3 M2 16 h-3 M18 11 h3 M18 16 h3" stroke="' + ink + '" stroke-width="1.4" stroke-linecap="round"/><ellipse cx="10" cy="13" rx="9" ry="7.6" fill="#a3e635" stroke="#4d7c0f" stroke-width="1"/><path d="M10 9 v11" stroke="#4d7c0f" stroke-width="1"/><circle cx="4.5" cy="15" r="1.4" fill="#4d7c0f"/><circle cx="15.5" cy="15" r="1.4" fill="#4d7c0f"/><circle cx="6.5" cy="8" r="3" fill="#fff"/><circle cx="13.5" cy="8" r="3" fill="#fff"/><circle cx="7" cy="8.3" r="1.4" fill="' + ink + '"/><circle cx="13" cy="8.3" r="1.4" fill="' + ink + '"/>';
+        break;
+      case 'semi':
+        pet = '<path d="M12.5 13 q6 1 4 6 q-2 4 -8 4 q3 -2 2.5 -4z" fill="#f472b6"/><circle cx="10" cy="15" r="5.4" fill="#f472b6"/><circle cx="10" cy="4.5" r="5" fill="#fb7185"/><circle cx="8.2" cy="4" r="1.1" fill="' + ink + '"/><circle cx="11.8" cy="4" r="1.1" fill="' + ink + '"/><path d="M8.8 6.3 q1.2 1.2 2.4 0" stroke="' + ink + '" stroke-width=".9" fill="none" stroke-linecap="round"/>';
+        break;
+      case 'cube':
+        pet = '<path d="M10 1 L19 6 V16 L10 21 L1 16 V6 Z" fill="#38bdf8"/><path d="M10 1 L19 6 L10 11 L1 6 Z" fill="#bae6fd"/><path d="M19 6 V16 L10 21 V11 Z" fill="#0284c7"/><circle cx="4" cy="12" r="1.3" fill="' + ink + '"/><circle cx="7.5" cy="14" r="1.3" fill="' + ink + '"/>';
+        break;
+      case 'comet':
+        pet = '<path d="M-3 0 Q4 4 7 9 M-4 7 Q2 9 5 13 M4 -2 Q9 3 11 7" stroke="#fb923c" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="12" cy="14" r="7.5" fill="#fde047" stroke="#f59e0b" stroke-width="1"/><circle cx="9.8" cy="13" r="1.3" fill="' + ink + '"/><circle cx="14.2" cy="13" r="1.3" fill="' + ink + '"/><path d="M10.5 16 q1.5 1.5 3 0" stroke="' + ink + '" stroke-width="1" fill="none" stroke-linecap="round"/>';
+        break;
       case 'kitten':
         pet = '<path d="M4 7 L2 0 L8 4 Z M16 7 L18 0 L12 4 Z" fill="#f59e0b"/><circle cx="10" cy="12" r="9" fill="#fbbf24"/><ellipse cx="10" cy="14" rx="4.5" ry="3" fill="#fde68a"/><circle cx="7" cy="11" r="1.4" fill="' + ink + '"/><circle cx="13" cy="11" r="1.4" fill="' + ink + '"/><path d="M9 14 q1 1.5 2 0" stroke="' + ink + '" stroke-width="1" fill="none" stroke-linecap="round"/>';
         break;
@@ -670,9 +799,9 @@
       '<ellipse cx="32" cy="62" rx="17" ry="2.1" fill="#020617" opacity=".22"/>' +
       animalBody(an.id, col, col2, col3) +
       animalHead(an.id, col, col2, col3) +
-      gearSvg(gearOf(c).id, col, TORSO[an.id]) +
+      gearSvg(gearOf(c).id, col, TORSO[an.id] || TORSO.cat) +
       animalFace(an.id, f.id, col2, col3) +
-      hatSvg(h.id, HAT_FIT[an.id]) +
+      hatSvg(h.id, CREW[an.id] ? { ty: CREW[an.id].fit[0], s: CREW[an.id].fit[1] } : HAT_FIT[an.id]) +
       petSvg(petOf(c).id) + bubble + '</svg>';
   }
 
@@ -700,6 +829,18 @@
   function hatSvg(hid, fit) {
     var hat = '';
     switch (hid) {
+      case 'cloud':
+        hat = '<path d="M22 14 a6 6 0 0 1 2 -9 a8 8 0 0 1 14 -1 a6 6 0 0 1 5 10z" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="1.3"/><path d="M25 17 v3 M32 17 v4 M39 17 v3" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-dasharray="1.5 2"/>';
+        break;
+      case 'planet':
+        hat = '<circle cx="32" cy="9" r="7" fill="#fb923c" stroke="#c2410c" stroke-width="1.2"/><path d="M26 7 q6 3 12 0 M26 11 q6 3 12 0" stroke="#fdba74" stroke-width="1.5" fill="none"/><path d="M25 11.5 Q16 16 20 16.5 Q30 16 42 8 Q48 3 44 3 Q42 3 39 5" fill="none" stroke="#c4b5fd" stroke-width="2.4" stroke-linecap="round"/>';
+        break;
+      case 'bulb':
+        hat = '<circle cx="32" cy="8" r="7.5" fill="#fef08a" stroke="#eab308" stroke-width="1.3"/><path d="M29 9 l1.5 -2 l1.5 2 l1.5 -2 l1.5 2 M32 9 v5" stroke="#ca8a04" stroke-width="1.2" fill="none"/><rect x="28.5" y="14.5" width="7" height="6" rx="1.5" fill="#94a3b8" stroke="#475569" stroke-width="1"/><path d="M20 8 h-3 M44 8 h3 M23 0 l-2 -2 M41 0 l2 -2" stroke="#fde047" stroke-width="1.8" stroke-linecap="round"/>';
+        break;
+      case 'sprout':
+        hat = '<path d="M32 21 Q31 14 32 9" stroke="#15803d" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M32 11 Q20 12 19 2 Q31 1 32 11 Z" fill="#4ade80" stroke="#15803d" stroke-width="1.2"/><path d="M32 9 Q34 -1 45 2 Q44 11 32 9 Z" fill="#86efac" stroke="#15803d" stroke-width="1.2"/>';
+        break;
       case 'cap':
         hat = '<path d="M16 20 q16 -12 32 0 l0 4 -32 0z" fill="#ef4444" stroke="#b91c1c" stroke-width="1.3"/>' +
               '<rect x="44" y="20" width="10" height="4" rx="2" fill="#b91c1c"/><circle cx="32" cy="9" r="1.8" fill="#fca5a5"/>';
@@ -1038,7 +1179,8 @@
   });
   // Expose the module public API on window.
   window.TLP_AVATAR = {
-    mount: mount, open: open, mini: mini, svg: svg,
+    mount: mount, open: open, mini: mini, svg: svg, crew: CREW,
+    petSvg: petSvg,
     isUnlocked: function (group, id) {
       load();
       var g = GROUPS.filter(function (x) { return x.key === group; })[0];

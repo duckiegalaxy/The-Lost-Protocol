@@ -615,3 +615,21 @@ html.reduce-fx #avMenu .av-group, html.reduce-fx #avMenu .av-tip, html.reduce-fx
   .econ-modal .econ-pan { width: 100%; max-height: 96vh; border-radius: 14px; }
   #econPane-shop .shop-showcase { border-radius: 12px; }
 }
+
+/* ---- Shop: daily deal and Nexus Crew ---- */
+.shop-deal { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 14px 0; padding: 12px 16px; border: 2px dashed var(--rc); border-radius: 18px; background: color-mix(in srgb, var(--rc) 12%, transparent); }
+.shop-deal > .econ-prev { flex: 0 0 132px; }
+.shop-deal > div { flex: 1 1 150px; display: grid; gap: 2px; }
+.shop-deal s { opacity: .65; }
+.shop-crew { margin: 18px 0; }
+.shop-crew-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.shop-crew-head p { margin: 4px 0 0; }
+.shop-crew-count { flex: none; padding: 8px 14px; border-radius: 999px; background: var(--a); color: #fff; font-weight: 800; }
+.crew-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(132px, 22%), 1fr)); gap: 12px; margin-top: 12px; }
+.crew-card.crew-card { --key: color-mix(in srgb, var(--c1) 38%, #141b30); display: grid; justify-items: center; gap: 2px; padding: 12px 8px; text-align: center; }
+.crew-card small { color: #e3e9f7; }
+.crew-card.owned b::after { content: " \2713"; }
+.crew-card.selected { outline: 3px solid var(--c2); outline-offset: 2px; }
+.crew-card svg { transition: transform .2s; }
+.crew-card:hover svg { transform: translateY(-4px) scale(1.06); }
+html.reduce-fx .crew-card:hover svg { transform: none; }

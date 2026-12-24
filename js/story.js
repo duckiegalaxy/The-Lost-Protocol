@@ -431,11 +431,11 @@
   window.TLP_STORY = {
     WHO: WHO,
     opening: function (path) {
-      return { title: OPENING.title, scenes: OPENING.scenes.map(function (s) { return pick(path, s); }),
+      return { power: 'down', title: OPENING.title, scenes: OPENING.scenes.map(function (s) { return pick(path, s); }),
                objective: pick(path, OPENING.objective), button: OPENING.button };
     },
     ending: function (path) {
-      return { title: ENDING.title, scenes: ENDING.scenes.map(function (s) { return pick(path, s); }), button: ENDING.button };
+      return { power: 'up', title: ENDING.title, scenes: ENDING.scenes.map(function (s) { return pick(path, s); }), button: ENDING.button };
     },
     act: function (si, path, all) {
       var a = ACTS[si];
