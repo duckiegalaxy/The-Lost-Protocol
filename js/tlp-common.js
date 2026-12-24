@@ -352,13 +352,16 @@
     '#tlpIdle .bubble:after{content:"";position:absolute;left:50%;bottom:-12px;margin-left:-12px;border:12px solid transparent;border-top-color:#efe9dd;border-bottom:0}' +
     '#tlpIdle .bubble b{font-weight:900;color:var(--a,#35c9e8)}' +
     '#tlpIdle svg{width:clamp(130px,26vw,210px);height:auto;overflow:visible}' +
-    '#tlpIdle .rb *{stroke:var(--a,#35c9e8);stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round}' +
-    '#tlpIdle .rb .fl{fill:var(--a,#35c9e8);stroke:none}' +
+    '#tlpIdle .rb{--r1:#a5f3ff;--r2:#35c9e8;--r3:#1583b8;--r4:#eafcff;--r5:#ffc93c;filter:drop-shadow(0 14px 18px #0006)}' +
+    '#tlpIdle .ib-s1{stop-color:var(--r1)}#tlpIdle .ib-s2{stop-color:var(--r2)}#tlpIdle .ib-s3{stop-color:var(--r3)}' +
+    '#tlpIdle .ib-bd{fill:url(#rbG)}#tlpIdle .ib-hd,#tlpIdle .ib-ft{fill:var(--r1);stroke:var(--r3);stroke-width:3}#tlpIdle .ib-gl{fill:var(--r5);stroke:#fff8;stroke-width:3}' +
+    '#tlpIdle .ib-ln,#tlpIdle .ib-ar,#tlpIdle .ib-mo,#tlpIdle .ib-hi{fill:none;stroke-linecap:round}#tlpIdle .ib-ln{stroke:var(--r3);stroke-width:6}#tlpIdle .ib-ar{stroke:var(--r2);stroke-width:17}' +
+    '#tlpIdle .ib-mo{stroke:var(--r4);stroke-width:5}#tlpIdle .ib-hi{stroke:#fff9;stroke-width:6}#tlpIdle .ib-sc{fill:#0a1122}#tlpIdle .ib-lt{fill:var(--r4)}#tlpIdle .ib-sh{fill:#0006}' +
     '#tlpIdle .eye{transform-box:fill-box;transform-origin:center;animation:tlpBlink 3.2s infinite}' +
-    '#tlpIdle .arm{transform-box:fill-box;transform-origin:20% 90%;animation:tlpWave 1.2s ease-in-out infinite}' +
+    '#tlpIdle .arm{transform-box:view-box;transform-origin:148px 160px;animation:tlpWave 1.2s ease-in-out infinite}#tlpIdle .arm.l{transform-origin:72px 160px;animation:tlpSway 2s ease-in-out infinite}' +
     '#tlpIdle .ant{transform-box:fill-box;transform-origin:50% 100%;animation:tlpSway 2s ease-in-out infinite}' +
     '@keyframes tlpBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}' +
-    '@keyframes tlpWave{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(22deg)}}' +
+    '@keyframes tlpWave{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(16deg)}}' +
     '@keyframes tlpSway{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}' +
     '#tlpIdle button{min-height:52px;padding:0 34px;border-radius:999px;border:0;background:var(--a,#35c9e8);color:#0b0f14;font:800 18px var(--sans,system-ui,sans-serif);cursor:pointer}' +
     '#tlpIdle button:focus-visible{outline:3px solid #fff;outline-offset:3px}' +
@@ -385,8 +388,7 @@
     '#tlpIdle.idle-kid .bubble:after{border-top-color:#ffe9f3}' +
     '#tlpIdle.idle-kid .bubble b{color:#d81b74}' +
     '#tlpIdle.idle-kid .rb{animation:kidBob 1.5s ease-in-out infinite}' +
-    '#tlpIdle.idle-kid .rb *{stroke:#ff9ec7}' +
-    '#tlpIdle.idle-kid .rb .fl{fill:#ff9ec7}' +
+    '#tlpIdle.idle-kid .rb{--r1:#ffe0ee;--r2:#ff9ec7;--r3:#d8588f}' +
     '#tlpIdle.idle-kid button{background:#ff9ec7;color:#2a0a1d}' +
     '@keyframes kidBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-14px) rotate(2deg)}}' +
     'html.reduce-fx #tlpIdle.idle-jump{animation:jdFade .5s ease-out both}' +
@@ -647,6 +649,18 @@
   function kidPlayer() {
     try { return document.body.classList.contains('path-g16') || document.body.classList.contains('kid-fx'); } catch (e) { return false; }
   }
+  // The robot of the "still here?" check. Colours come from --r1 (light), --r2 (body) and --r3 (dark).
+  var IDLE_BOT = '<svg class="rb" viewBox="0 0 220 240" aria-hidden="true"><defs><linearGradient id="rbG" x1="0" y1="0" x2="0" y2="1"><stop class="ib-s1" offset="0"/><stop class="ib-s2" offset=".55"/><stop class="ib-s3" offset="1"/></linearGradient></defs>' +
+    '<ellipse class="ib-sh" cx="110" cy="230" rx="56" ry="8"/>' +
+    '<g class="ant"><path class="ib-ln" d="M110 46V22"/><circle class="ib-gl" cx="110" cy="17" r="10"/></g>' +
+    '<g class="arm l"><path class="ib-ar" d="M72 160 46 184"/><circle class="ib-hd" cx="41" cy="189" r="14"/></g>' +
+    '<g class="arm r"><path class="ib-ar" d="M148 160l30-30"/><circle class="ib-hd" cx="184" cy="124" r="14"/></g>' +
+    '<rect class="ib-ft" x="74" y="202" width="30" height="24" rx="12"/><rect class="ib-ft" x="116" y="202" width="30" height="24" rx="12"/>' +
+    '<rect class="ib-bd" x="64" y="142" width="92" height="68" rx="28"/><circle class="ib-gl" cx="110" cy="174" r="11"/>' +
+    '<rect class="ib-ft" x="32" y="74" width="20" height="36" rx="10"/><rect class="ib-ft" x="168" y="74" width="20" height="36" rx="10"/>' +
+    '<rect class="ib-bd" x="42" y="42" width="136" height="100" rx="40"/><rect class="ib-sc" x="58" y="58" width="104" height="68" rx="28"/>' +
+    '<g class="eye"><ellipse class="ib-lt" cx="88" cy="87" rx="9" ry="12"/></g><g class="eye"><ellipse class="ib-lt" cx="132" cy="87" rx="9" ry="12"/></g><path class="ib-mo" d="M97 106q13 10 26 0"/>' +
+    '<path class="ib-hi" d="M64 62q10-11 26-12"/></svg>';
   function showIdle() {
     if ($('#tlpIdle')) return;
     var n = idleName(), jump = jumpOn(), kid = !jump && kidPlayer();
@@ -663,17 +677,13 @@
     } else if (kid) {
       p.className = 'idle-kid';
       p.innerHTML = '<div class="bubble" id="tlpIdleTxt">Are you still here, <b>' + esc(n || 'Player') + '</b>? Hello?</div>' +
-        '<svg class="rb" viewBox="0 0 200 220" aria-hidden="true"><g class="ant"><line x1="100" y1="14" x2="100" y2="48"/><circle class="fl" cx="100" cy="12" r="8"/></g>' +
-        '<rect x="40" y="48" width="120" height="86" rx="26"/><g class="eye"><circle class="fl" cx="75" cy="88" r="13"/></g><g class="eye"><circle class="fl" cx="125" cy="88" r="13"/></g><path d="M78 116q22 18 44 0"/>' +
-        '<rect x="56" y="142" width="88" height="62" rx="18"/><path d="M56 160l-22 22"/><g class="arm"><path d="M144 160l30-34"/><circle class="fl" cx="177" cy="122" r="7"/></g></svg>' +
+        IDLE_BOT +
         '<button type="button" id="tlpIdleBtn">Yes, I am here!</button>';
       kidSting();
       sayIdle('Are you still here? Hello?');
     } else {
       p.innerHTML = '<div class="bubble" id="tlpIdleTxt">' + (n ? 'Are you still here, <b>' + esc(n) + '</b>? Hello?' : 'Are you still here? Hello?') + '</div>' +
-        '<svg class="rb" viewBox="0 0 200 220" aria-hidden="true"><g class="ant"><line x1="100" y1="14" x2="100" y2="48"/><circle class="fl" cx="100" cy="12" r="8"/></g>' +
-        '<rect x="40" y="48" width="120" height="86" rx="26"/><g class="eye"><circle class="fl" cx="75" cy="88" r="11"/></g><g class="eye"><circle class="fl" cx="125" cy="88" r="11"/></g><path d="M80 114q20 14 40 0"/>' +
-        '<rect x="56" y="142" width="88" height="62" rx="18"/><path d="M56 160l-22 22"/><g class="arm"><path d="M144 160l30-34"/><circle class="fl" cx="177" cy="122" r="7"/></g></svg>' +
+        IDLE_BOT +
         '<button type="button" id="tlpIdleBtn">I am here</button>';
     }
     document.body.appendChild(p);

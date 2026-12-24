@@ -1049,7 +1049,7 @@
       return '<button type="button" class="av-item' + (on ? ' on' : '') + (ok ? '' : ' locked') + '" data-g="' + currentGroup.key + '" data-id="' + it.id + '"' +
         ' aria-pressed="' + on + '" aria-label="' + esc(it.name + '. ' + (on ? 'Equipped' : ok ? 'Unlocked' : 'Locked. ' + hintFor(it, st, currentGroup.key))) + '"' +
         (ok ? '' : ' aria-disabled="true"') + ' title="' + esc(hintFor(it, st, currentGroup.key)) + '">' +
-        '<span class="av-prev">' + svg(pickCfg(currentGroup.key, it.id), 42) + '</span>' +
+        '<span class="av-prev' + (currentGroup.key === 'anim' ? ' av-' + it.id : '') + '">' + svg(pickCfg(currentGroup.key, it.id), 42) + '</span>' +
         '<b>' + esc(it.name) + '</b>' + swatches +
         (on ? '<span class="av-equipped">EQUIPPED</span>' : '') +
         (ok ? '' : '<i class="av-lock" aria-hidden="true">&#128274;</i><small class="av-need">' + esc(it.hint) + '</small>') +

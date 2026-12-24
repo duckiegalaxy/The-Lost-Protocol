@@ -358,7 +358,7 @@ html[data-theme="light"] .mini-pan > .mini-stage { background: color-mix(in srgb
 /* The flat board under the 3D one is invisible, so nothing in it needs to move. */
 .stage3d .track, .stage3d .track::before, .stage3d .track::after, .stage3d .track :not(.bub), .stage3d .track *::before, .stage3d .track *::after { animation: none !important; }
 /* Tiny endless loops keep the whole page redrawing, which delays every tap. */
-#run#run:not(:disabled), #ghXpFill::after, .gamebar .av-svg, .gamebar .av-svg *, .command-deck .av-svg, .command-deck .av-svg *, .db-eye, .coach .eye, .coach .ant::after, .lab::before { animation: none !important; }
+#run#run:not(:disabled), #ghXpFill::after, .in-game .gamebar .av-svg, .gamebar :not(.av-blink) > .av-svg *, .command-deck :not(.av-blink) > .av-svg *, .db-eye, .coach .eye, .coach .ant::after, .lab::before { animation: none !important; }
 
 /* ---- Base looks like the home page: the robot stands in the open world, with no box around it ---- */
 #homeView .hero.hero-cinematic.hero-cinematic { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 10px 40px; min-height: min(620px, calc(100vh - 230px)); margin: 0 !important; padding: 0 10px !important; border: 0 !important; background: none !important; box-shadow: none !important; overflow: visible; overflow-x: clip; }

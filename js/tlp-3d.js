@@ -344,12 +344,33 @@ const ACTS = {
   sad: [1.6, (k, p) => { const u = Math.sin(k * Math.PI); p.hx += .38 * u; p.sq = 1 - .07 * u; p.al = p.ar = .08; }],
   poke: [.55, (k, p) => { p.sq = 1 - Math.sin(k * Math.PI * 3) * .22 * (1 - k); }]
 };
+// The animation the player chose for their character, repeated for as long as nothing else happens.
+const LOOPS = {
+  idle: (t, p) => { p.y += .05 + Math.sin(t * 1.9) * .05; p.rz = Math.sin(t * .95) * .035; p.hz = -p.rz; },
+  wiggle: (t, p) => { const s = Math.sin(t * 4.5); p.rz = s * .12; p.hz = -s * .1; p.y += Math.abs(s) * .1; p.al = .6 + s * .3; p.ar = .6 - s * .3; },
+  spin: (t, p) => { const k = Math.min(1, t % 3 / 1.1), u = Math.sin(k * Math.PI); p.ry += ease(k) * Math.PI * 2; p.y += u * .25; p.al += u; p.ar += u; },
+  pulse: (t, p) => { const u = .5 + Math.sin(t * 3) * .5; p.glow = .6 + u * 2.4; p.sc = 1 + u * .05; },
+  float: (t, p) => { p.y += .24 + Math.sin(t * 1.7) * .16; p.rz = Math.sin(t * .85) * .08; p.al += .3; p.ar += .3; p.leg = .15; },
+  blink: (t, p) => { p.shut = t % .8 < .14; p.hz = Math.sin(t * 1.4) * .06; },
+  dance: (t, p) => { const s = Math.sin(t * 6); p.rz = s * .14; p.y += Math.abs(s) * .16; p.al = 1.5 + s; p.ar = 1.5 - s; p.hz = -s * .16; },
+  sway: (t, p) => { p.rz = Math.sin(t * 1.6) * .13; p.hz = p.rz * .6; },
+  zoom: (t, p) => { p.sc = 1.04 + Math.sin(t * 2.4) * .1; },
+  rocket: (t, p) => { p.y += .3 + Math.sin(t * 4.5) * .2; p.rz = Math.sin(t * 2.2) * .07; p.al = p.ar = .1; p.glow = 2; },
+  hop: (t, p) => { const u = Math.abs(Math.sin(t * 3.4)); p.y += u * .4; p.sq = 1 + (u - .5) * .14; p.al = p.ar = .4 + u * .8; },
+  wave: (t, p) => { const u = Math.max(0, Math.min(1, Math.sin(t * 1.6) * 3)); p.ar = lerp(p.ar, 2.5 + Math.sin(t * 9) * .35, u); p.hz = -.12 * u; },
+  bubble: (t, p) => { p.sc = 1 + Math.max(0, Math.sin(t * 4)) * .1; },
+  laser: (t, p) => { p.hy += Math.sin(t * 1.3) * .35; p.glow = 2 + Math.sin(t * 3.5) * 1.6; },
+  glitch: (t, p) => { if (t % 1.6 < .3) { p.x = Math.sin(t * 90) * .08; p.ry += Math.sin(t * 70) * .2; p.glow = 2.5; } },
+  moon: (t, p) => { p.y += .4 + Math.sin(t * 1.1) * .24; p.rz = Math.sin(t * .8) * .18; p.al = p.ar = .9; p.leg = .25; },
+  fire: (t, p) => { p.glow = 2 + Math.sin(t * 11) * .7 + Math.sin(t * 17) * .5; p.sc = 1.02 + Math.sin(t * 4.8) * .03; p.y += .06 + Math.sin(t * 2.4) * .06; },
+  bop: (t, p) => { const u = Math.abs(Math.sin(t * 4)); p.y += u * .12; p.sq = 1 + (u - .5) * .12; p.hx += u * .14; }
+};
 const FACE = { cheer: 'happy', jump: 'happy', dance: 'happy', wave: 'happy', spin: 'happy', sad: 'sad', shake: 'sad', poke: 'wow', think: 'think' };
 
 // look: optional fixed avatar settings. Without it the player's own avatar is used.
 function makeCharacter(look) {
   const root = new T.Group();
-  let body, head, armL, armR, legL, legR, top, tail, faceTex, core, extra, wear, pet, skin, faceKey = '', act = null, talkUntil = 0, blinkAt = 2, lx = 0, ly = 0;
+  let body, head, armL, armR, legL, legR, top, tail, faceTex, core, extra, wear, pet, skin, shine, own, faceKey = '', act = null, talkUntil = 0, blinkAt = 2, lx = 0, ly = 0;
   const cv = document.createElement('canvas'); cv.width = 768; cv.height = 528;
   const c = cv.getContext('2d'); c.scale(3, 3); // drawn at three times its 256 x 176 layout
 
@@ -359,6 +380,7 @@ function makeCharacter(look) {
     skin = !!kit && !kit.dark;
     const pal = cfg.pal || (av && av.palette(cfg.b)) || ['#35c9e8', '#67e8f9', '#fde047'];
     const main = toy(pal[0]), tip = toy(pal[1]), glow = lamp(pal[2], 1.3), dark = toy('#0a1122', { roughness: .12 });
+    shine = glow; own = LOOPS[cfg.anim] || LOOPS.idle;
     body = pivot(root, 0, 0, 0);
     core = null;
     if (!kit || kit.torso !== false) {
@@ -429,15 +451,16 @@ function makeCharacter(look) {
       const tx = Math.max(-1, Math.min(1, (pointer.x - r.left - r.width / 2) / (innerWidth * .4)));
       const ty = Math.max(-1, Math.min(1, (pointer.y - r.top - r.height * .4) / (innerHeight * .5)));
       lx = calm ? 0 : lerp(lx, tx, Math.min(1, dt * 7)); ly = calm ? 0 : lerp(ly, ty, Math.min(1, dt * 7));
-      const p = { y: 0, ry: lx * .22, rz: 0, hx: ly * .28, hy: lx * .55, hz: 0, al: .25 + Math.sin(t * 2) * .06, ar: .25 + Math.sin(t * 2 + 1) * .06, alx: 0, arx: 0, leg: 0, sq: 1 + Math.sin(t * 2.4) * .014 };
+      const p = { y: 0, ry: lx * .22, rz: 0, hx: ly * .28, hy: lx * .55, hz: 0, al: .25 + Math.sin(t * 2) * .06, ar: .25 + Math.sin(t * 2 + 1) * .06, alx: 0, arx: 0, leg: 0, sq: 1 + Math.sin(t * 2.4) * .014, x: 0, sc: 1, glow: 1, shut: false };
       let mood = '';
       if (walk) { const s = Math.sin(t * 20); p.alx = s * .9; p.arx = -s * .9; p.leg = s * .7; }
+      else if (!act && !calm) own(t, p);
       if (act) {
         const a = ACTS[act.name]; act.k += dt / a[0];
         if (act.k >= 1 || calm) act = null; else { a[1](act.k, p); mood = FACE[act.name] || ''; }
       }
-      body.position.y = p.y; body.rotation.set(0, p.ry, p.rz);
-      body.scale.set(2 - p.sq, p.sq, 2 - p.sq);
+      body.position.set(p.x, p.y, 0); body.rotation.set(0, p.ry, p.rz);
+      body.scale.set((2 - p.sq) * p.sc, p.sq * p.sc, (2 - p.sq) * p.sc); shine.emissiveIntensity = 1.3 * p.glow;
       head.rotation.set(p.hx, p.hy, p.hz); head.position.y = 1.82 + Math.sin(t * 2.4) * .02;
       armL.rotation.set(p.alx, 0, -p.al); armR.rotation.set(p.arx, 0, p.ar);
       legL.rotation.x = p.leg; legR.rotation.x = -p.leg;
@@ -449,7 +472,7 @@ function makeCharacter(look) {
       if (top) { top.position.y = top.userData.y + Math.sin(t * 3) * .02; if (top.type === 'Group') top.rotation.y = t * 9; }
       if (t > blinkAt + .13) blinkAt = t + 1.6 + Math.random() * 3;
       const talking = !calm && performance.now() < talkUntil;
-      draw(mood, !(t > blinkAt), talking ? 1 + Math.round(Math.abs(Math.sin(t * 13)) * 2) : 0, lx, ly);
+      draw(mood, !(p.shut || t > blinkAt), talking ? 1 + Math.round(Math.abs(Math.sin(t * 13)) * 2) : 0, lx, ly);
     }
   };
 }
@@ -1350,7 +1373,7 @@ let tries = 0;
 function start() {
   const file = location.pathname.split('/').pop().replace('.html', ''), book = /^archives/.test(file), page = book ? BOOK : PAGES[file], root = document.documentElement;
   const hero = $('#home .hero'), hub = $('.hero-stage'), intro = $('#intro'), at = page && page[1] && $(page[1]), look = page && page[0] ? crewLook(page[0]) : undefined;
-  try { if (intro) tunnel(intro); if (!book && file !== 'history') world(); } catch (e) { $$('.b3-cover, #b3World').forEach(c => c.remove()); if (tries++ < 2) setTimeout(start, 2500); return; }
+  try { if (intro) tunnel(intro); if (!book && file !== 'history') world(); } catch (e) { $$('.b3-cover, #b3World').forEach(c => c.remove()); if (tries++ < 2) setTimeout(start, 2500); else document.documentElement.classList.add('no-3d'); return; }
   if (window.TLP_ARENA) TLP_ARENA.mount = mountArena;
   // The opening story can already be playing when this file is ready.
   document.addEventListener('tlp-story', tellStory); tellStory();

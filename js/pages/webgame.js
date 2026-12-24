@@ -4231,6 +4231,11 @@ function initHub(){
   });
 }
 initHub();
+// A link such as webgame.html?go=profile opens its tab before the page is first shown.
+{const go={missions:'campaign',arcade:'arcade',daily:'arcade',multi:'multi',cup:'multi',profile:'profile',avatar:'profile',shop:'profile',quests:'profile',collections:'collections',rewards:'rewards',wheel:'rewards'}[new URLSearchParams(location.search).get('go')];
+ if(go)setHubTab(go,true);delete document.documentElement.dataset.go;
+ // No 3D after a while: the flat robot takes its place.
+ window.addEventListener('load',()=>setTimeout(()=>document.documentElement.classList.contains('has-3d')||document.documentElement.classList.add('no-3d'),6000))}
 
 // The styles ask "is a mission open?" through these two classes. Asking with :has() made the
 // browser restyle the whole page after every small change.

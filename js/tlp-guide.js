@@ -422,7 +422,9 @@
     if (id && byId(id)) {
       query.delete('go');
       history.replaceState(null, '', location.pathname + (query.size ? '?' + query : ''));
-      // The game builds its menu after load, so the place is opened a moment later.
+      // The game opens its own tabs at once (js/pages/webgame.js); only a window or a highlight is left to do.
+      var place = byId(id), tab = place.sel && !place.call && !place.hl && $(place.sel);
+      if (tab && tab.getAttribute('aria-selected') === 'true') return;
       var wait = setTimeout(function () { open(id); }, 700), dock = $('#dock');
       // Whatever the player taps in the meantime wins.
       if (dock) dock.addEventListener('click', function () { clearTimeout(wait); }, { once: true });

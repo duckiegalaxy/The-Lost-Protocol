@@ -18,7 +18,10 @@ html.has-3d body:is(:not([data-sitebg]), [data-sitebg="auto"]) :is(#bgGrid, #amb
 .b3-holder { position: relative; }
 .b3-holder > .b3-canvas { position: absolute; inset: 0; z-index: 3; cursor: pointer; }
 .b3-home { height: clamp(230px, 38vh, 340px); margin-bottom: 10px; }
-.has-3d .hero-stage :is(.hero-bot, .hero-spark, .hero-scan) { display: none; }
+/* The flat robot is only a stand-in for a browser that cannot draw the 3D one. */
+html:is(.has-3d, :not(.no-3d)) .hero-stage :is(.hero-bot, .hero-spark, .hero-scan) { display: none; }
+/* A link to another tab (?go=) never shows Base first. */
+html[data-go] #homeView { display: none; }
 
 /* ---- Speech ---- */
 .b3-say {
