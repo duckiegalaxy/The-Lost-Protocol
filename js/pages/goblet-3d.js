@@ -11,8 +11,10 @@ const VICTIM = { green: '#37d67a', yellow: '#ffd23f', red: '#ff4d5e', critical: 
 const TEAM = ['#ff4655', '#2f8dff'];
 
 export function mount(canvas) {
-  const gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true });
-  gl.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); gl.outputColorSpace = T.SRGBColorSpace;
+  // Without a graphics card the processor draws, with fewer pixels to stay quick.
+  let gl, soft = false; const o = { canvas, antialias: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true };
+  try { gl = new T.WebGLRenderer(o); } catch (e) { soft = true; gl = new T.WebGLRenderer({ ...o, antialias: false, failIfMajorPerformanceCaveat: false }); }
+  gl.setPixelRatio(soft ? .8 : Math.min(devicePixelRatio || 1, 2)); gl.outputColorSpace = T.SRGBColorSpace;
   const scene = new T.Scene(); scene.background = new T.Color('#0a0c14');
   const cam = new T.PerspectiveCamera(26, 1, .1, 200), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   scene.add(new T.HemisphereLight('#bcd0ff', '#3a2a22', 2.1));

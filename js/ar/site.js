@@ -3,6 +3,8 @@
 window.TLP_AR_MORE = Object.assign(window.TLP_AR_MORE || {}, {
   "Install the app": "ثبّت التطبيق",
   "Install now": "ثبّت الآن",
+  "Make the 3D smoother": "اجعل الـ 3D أكثر سلاسة",
+  "Graphics acceleration is off in this browser. Open its Settings, search for graphics acceleration, turn it on, then restart the browser.": "تسريع الرسومات (graphics acceleration) مغلق في هذا المتصفح. افتح الإعدادات Settings، وابحث عن graphics acceleration، وشغّله، ثم أعد تشغيل المتصفح.",
   "Open in Edge to install": "افتح في Edge للتثبيت",
   "Get The Lost Protocol as an app on your phone or computer. It is free, with no app store.": "ثبّت The Lost Protocol كتطبيق على هاتفك أو جهازك. مجاني وبدون متجر تطبيقات.",
   "Open this page in Chrome.": "افتح هذه الصفحة في Chrome.",

@@ -204,7 +204,7 @@
   async function play(R, canvas, opt) {
     const me = A = { R, t: opt.at || 0, speed: 1, on: true, last: 0, tick: -1, view: null, opt, size: () => me.view && me.view.size() };
     addEventListener('resize', me.size);
-    try { mod = mod || await import('./goblet-3d.js?v=1'); if (A !== me) return; me.view = mod.mount(canvas); }
+    try { mod = mod || await import('./goblet-3d.js?v=2'); if (A !== me) return; me.view = mod.mount(canvas); }
     catch (e) {
       if (A !== me) return;
       // A canvas that has tried WebGL cannot switch to a flat drawing.

@@ -45,25 +45,56 @@ const views = [];
 // Slow machines (frames that keep arriving late) get a lite version:
 // a still world behind the page, fewer extra pixels, 15 frames a second.
 let lite = false, late = 0, lastFrame = 0;
+// soft: the browser has no graphics card to use (often "graphics acceleration" is off in its settings), so the
+// processor draws. Fewer pixels keep that quick; if it is still too slow, this visit continues with the flat page.
+let soft = false, slow = 0;
+const tooSlow = () => { try { return sessionStorage.getItem('tlp-flat') === '1'; } catch (e) { return false; } };
+function goFlat() {
+  try { sessionStorage.setItem('tlp-flat', '1'); } catch (e) {}
+  views.forEach(v => v.swap(true));
+  const c = document.documentElement.classList; c.remove('has-3d'); c.add('no-3d');
+}
+function makeRenderer(canvas) {
+  const o = { canvas, alpha: true, antialias: !soft, powerPreference: 'low-power', failIfMajorPerformanceCaveat: !soft };
+  if (soft) return new T.WebGLRenderer(o);
+  try { return new T.WebGLRenderer(o); } catch (e) {
+    if (tooSlow()) throw e;
+    const r = new T.WebGLRenderer({ ...o, antialias: false, failIfMajorPerformanceCaveat: false });
+    soft = true; goLite(); setTimeout(tellSoft, 4000);
+    return r;
+  }
+}
+// Says once how to get the full picture back. A card that was only busy for a moment needs no message.
+function tellSoft() {
+  try { if (localStorage.getItem('tlp-soft-told')) return; } catch (e) {}
+  if ($('#intro, #cine, #installBox[open]') || document.body.classList.contains('in-game')) return setTimeout(tellSoft, 3000);
+  const test = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+  if (test) { const x = test.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); return; }
+  const box = document.createElement('div');
+  box.id = 'softTip'; box.setAttribute('role', 'status');
+  box.innerHTML = '<div><b>Make the 3D smoother</b><p>Graphics acceleration is off in this browser. Open its Settings, search for graphics acceleration, turn it on, then restart the browser.</p></div><button type="button">OK</button>';
+  $('button', box).onclick = () => { try { localStorage.setItem('tlp-soft-told', '1'); } catch (e) {} box.remove(); };
+  document.body.appendChild(box);
+}
 function goLite() {
   if (lite) return;
   lite = true; document.documentElement.classList.add('b3-lite');
   views.forEach(v => { v.gap = v.canvas.id === 'b3World' ? 1000 : 62; v.size(); });
 }
 function makeView(canvas, fov, tick, maxFps) {
-  // Without a real GPU this throws, and the page keeps its 2D interface.
-  const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
+  // Without any WebGL this throws, and the page keeps its 2D interface.
+  const renderer = makeRenderer(canvas);
   // Asking the graphics card for compile errors freezes the page, and the scenes are fixed.
   renderer.debug.checkShaderErrors = false;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(fov, 1, .1, 120);
-  const v = { canvas, renderer, scene, camera, tick, on: false, last: 0, t: 0, gap: lite ? 62 : maxFps ? 1000 / maxFps - 4 : 0, resized: null };
+  const v = { canvas, renderer, scene, camera, tick, on: false, last: 0, t: 0, gap: lite ? (soft && maxFps ? 125 : 62) : maxFps ? 1000 / maxFps - 4 : 0, resized: null };
   const size = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     // Character-sized pictures are drawn with extra pixels and scaled down, so their
     // edges stay clean on every screen. Page-sized ones are capped to protect speed.
     const dpr = devicePixelRatio || 1, small = w * h < 6e5;
-    renderer.setPixelRatio(small ? Math.min(Math.max(dpr, Math.sqrt(1.4e6 / (w * h))), lite ? Math.max(1.5, Math.min(dpr, 2)) : Math.min(3, Math.max(2, dpr * 1.25)))
+    renderer.setPixelRatio(soft ? (small ? 1 : .6) : small ? Math.min(Math.max(dpr, Math.sqrt(1.4e6 / (w * h))), lite ? Math.max(1.5, Math.min(dpr, 2)) : Math.min(3, Math.max(2, dpr * 1.25)))
       : lite ? 1 : Math.min(dpr, maxFps ? 1 : 2, Math.max(1, Math.sqrt(5e6 / (w * h)))));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
@@ -77,6 +108,7 @@ function makeView(canvas, fov, tick, maxFps) {
   // The graphics card can drop a picture at any time (sleep, driver restart, low memory):
   // show the flat page meanwhile, and come back when the browser gives the picture back.
   const swap = gone => { const c = canvas.closest('.game-stage'); v.gone = gone; canvas.style.display = gone ? 'none' : ''; if (c) c.classList.toggle('stage3d', !gone); if (!gone) { if (v.relight) v.relight(); size(); } };
+  v.swap = swap;
   canvas.addEventListener('webglcontextlost', () => swap(true));
   canvas.addEventListener('webglcontextrestored', () => setTimeout(swap, 0, false));
   views.push(v);
@@ -113,6 +145,8 @@ function loop(now) {
   const calm = still();
   // 40 more late frames (under 25 a second) than good ones means this device is struggling.
   if (!lite && wait < 1000) { late = Math.max(0, late + (wait > 40 ? 1 : -1)); if (late > 40) goLite(); }
+  // Under 10 pictures a second for a while: even the light drawing is too much here.
+  if (soft && wait < 1000 && (slow = Math.max(0, slow + (wait > 100 ? 1 : -1))) > 40) { soft = false; goFlat(); }
   for (let i = views.length - 1; i >= 0; i--) {
     const v = views[i];
     if (cover && !cover.contains(v.canvas)) continue;
