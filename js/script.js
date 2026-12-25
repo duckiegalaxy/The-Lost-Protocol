@@ -241,60 +241,6 @@ $('#fx').onclick = () => {
 
 fxSet();
 
-
-
-
-
-
-
-/* ==== Install prompt ==== */
-// Browsers differ here: Chrome/Edge fire beforeinstallprompt, while iOS has no
-// programmatic install, so iPhone/iPad users get a manual "how to" tip.
-const installBtn = $('#install');
-const installTip = $('#installTip');
-const alreadyInstalled = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-const iosDevice = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-let installEvent = null;
-let installTipTimer = 0;
-
-// Shows the iOS instructions and auto hides them after a while; repeated taps
-// reset the timer instead of stacking timeouts.
-function showInstallTip() {
-    installTip.hidden = false;
-    clearTimeout(installTipTimer);
-    installTipTimer = setTimeout(() => {
-        installTip.hidden = true;
-    }, 6000);
-}
-
-if (installBtn && !alreadyInstalled) {
-    if (iosDevice) {
-        installBtn.hidden = false;
-        installBtn.addEventListener('click', showInstallTip);
-        installTip.addEventListener('click', () => {
-            installTip.hidden = true;
-        });
-    } else {
-        addEventListener('beforeinstallprompt', e => {
-            e.preventDefault();
-            installEvent = e;
-            installBtn.hidden = false;
-        });
-        installBtn.addEventListener('click', async () => {
-            if (!installEvent) {
-                return;
-            }
-            installEvent.prompt();
-            await installEvent.userChoice;
-            installEvent = null;
-            installBtn.hidden = true;
-        });
-        addEventListener('appinstalled', () => {
-            installEvent = null;
-            installBtn.hidden = true;
-        });
-    }
-}
 /* ==== About us page data ==== */
 // The three-person team behind the #/about route. Kept inline because the page
 // is a single static document with no build step. The team photo is used as the

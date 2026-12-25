@@ -19,7 +19,7 @@
 <script src="js/theme.js?v=63"></script>
 <link rel="stylesheet" href="css/style.css?v=63">
 <link rel="stylesheet" href="css/pages/wheel.css?v=11">
-<link rel="stylesheet" href="css/pages/home.css?v=17">
+<link rel="stylesheet" href="css/pages/home.css?v=18">
 <link rel="stylesheet" href="css/pages/about-us.css?v=7">
 <link rel="stylesheet" href="css/premium.css?v=63">
 <link rel="stylesheet" href="css/facility.css?v=64">
@@ -63,7 +63,7 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); }, intro = $('intro'), seen;
   try { seen = localStorage.getItem('tlp-seen'); } catch (e) {}
-  if (seen) { intro.remove(); return; }
+  if (seen || /[?&]install\b/.test(location.search)) { intro.remove(); return; }
   'The Lost Protocol'.split('').forEach(function (ch, i) {
     var s = document.createElement('span');
     s.textContent = ch === ' ' ? '\u00a0' : ch;
@@ -86,6 +86,39 @@
 })();
 </script>
 
+<dialog id="installBox" aria-labelledby="installT">
+  <img src="assets/brand/icon-192.png" alt="" width="88" height="88">
+  <h2 id="installT">Install the app</h2>
+  <p>Get The Lost Protocol on your home screen. It is free, with no app store.</p>
+  <button class="btn big" id="installGo" type="button" hidden>Install now</button>
+  <ol data-os="android"><li>Open this page in Chrome.</li><li>Tap the three dots at the top right.</li><li>Tap Install app, or Add to Home screen.</li></ol>
+  <ol data-os="ios"><li>Open this page in Safari.</li><li>Tap the Share button.</li><li>Tap Add to Home Screen.</li></ol>
+  <ol data-os="computer"><li>Open this page in Chrome or Edge.</li><li>Click the install icon in the address bar.</li></ol>
+  <p id="installDone" role="status" hidden>Installed! Open it from its icon.</p>
+  <button class="btn" id="installX" type="button">Close</button>
+</dialog>
+<script>
+// Installing: [data-install] buttons and index.html?install open the box. A page cannot install itself, so the
+// browser's own window opens when it offers one (beforeinstallprompt); otherwise the steps for this device show.
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, box = $('installBox'), root = document.documentElement, offer = null, ua = navigator.userAgent;
+  var os = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : /android/i.test(ua) ? 'android' : 'computer';
+  var draw = function (done) {
+    $('installGo').hidden = !offer; $('installDone').hidden = !done;
+    [].forEach.call(box.querySelectorAll('ol'), function (l) { l.hidden = !!offer || !!done || l.dataset.os !== os; });
+  };
+  draw();
+  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); offer = e; draw(); });
+  addEventListener('appinstalled', function () { offer = null; root.classList.add('installed'); draw(true); });
+  // Each offer works once; after "no" the steps stay as the way in.
+  $('installGo').onclick = function () { var o = offer; offer = null; o.prompt(); o.userChoice.then(function () { if (!root.classList.contains('installed')) draw(); }); };
+  $('installX').onclick = function () { box.close(); };
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-install]')) box.showModal(); });
+  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) root.classList.add('installed');
+  else if (/[?&]install\b/.test(location.search)) box.showModal();
+})();
+</script>
+
 <header><nav><div class="wrap">
   <a class="logo glitch" data-text="The Lost Protocol" href="index.html">The Lost Protocol</a>
   <a class="navlink" href="webgame.html"><span class="sp" aria-hidden="true"></span>Play Game</a>
@@ -93,7 +126,7 @@
   <a class="navlink" href="leaderboard.html"><span class="sp" aria-hidden="true"></span>Leaderboards</a>
   <span id="avSlot" class="av-slot"></span>
   <a class="navlink" href="auth.html" id="navAccount"><span class="sp" aria-hidden="true"></span>Account</a>
-  <div class="tools" id="themes"><button id="install" class="fxb" type="button" hidden>install app</button><button id="volBtn" class="fxb" type="button">volume</button><button id="fx" class="fxb" type="button" aria-pressed="true">effects: on</button><small>mood:</small></div>
+  <div class="tools" id="themes"><button class="fxb" type="button" data-install>install app</button><button id="volBtn" class="fxb" type="button">volume</button><button id="fx" class="fxb" type="button" aria-pressed="true">effects: on</button><small>mood:</small></div>
 </div></nav></header>
 
 <main>
@@ -106,6 +139,7 @@
         <div class="go-row">
           <a class="btn big tc-go" id="tcGo" href="webgame.html?continue=1"><span id="tcGoLabel">Play</span><i aria-hidden="true">&#9654;</i></a>
           <a class="btn go-2" id="findLevel" href="placement.html">Find my level</a>
+          <button class="btn go-2" id="installApp" type="button" data-install>Install the app</button>
         </div>
         <p class="home-who" id="homeWho"></p>
       </div>
@@ -176,7 +210,6 @@
 </div></footer>
 
 
-<p id="installTip" role="status" hidden>Tap Share, then Add to Home Screen.</p>
 <div id="fb" class="fbm" hidden>
   <div class="fbp" role="dialog" aria-modal="true" aria-labelledby="fbt">
     <button class="fbx" id="fbx" type="button" aria-label="Close">x</button>
@@ -217,7 +250,7 @@
 <script src="js/tlp-auth.js?v=25"></script>
 <script src="js/tlp-voice.js?v=2"></script>
 <script src="js/tlp-common.js?v=64"></script>
-<script src="js/ar/site.js?v=7"></script>
+<script src="js/ar/site.js?v=8"></script>
 <script src="js/tlp-arabic.js?v=69"></script>
 <script src="js/tlp-background.js?v=14"></script>
 <script src="js/tlp-presence.js?v=27"></script>
@@ -228,10 +261,10 @@
 <script src="js/tlp-avatar.js?v=35"></script>
 <script src="js/tlp-economy.js?v=61"></script>
 <script src="js/tlp-lifeline.js?v=13"></script>
-<script src="js/script.js?v=63"></script>
+<script src="js/script.js?v=64"></script>
 <script src="js/tlp-look.js?v=60"></script>
 <script src="js/tlp-dock.js?v=1"></script>
-<script src="js/tlp-guide.js?v=8" defer></script>
+<script src="js/tlp-guide.js?v=9" defer></script>
 <script src="js/tlp-jr.js?v=1" defer></script>
 <script type="module" src="js/tlp-3d.js?v=12"></script>
 </body>

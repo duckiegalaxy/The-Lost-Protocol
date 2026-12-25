@@ -413,7 +413,7 @@
     var calm = 0, timer = setInterval(function () {
       if (load('tlp-guide') === '1') { clearInterval(timer); return; }
       var busy = document.hidden || root.__adminPreview || !panel.hidden || (here === 'webgame' && !shown($('#menu'))) ||
-        ['#intro', '#cine', '#brk', '#res', '#liveOv', '.tour', '.tlpm:not([hidden])'].some(function (s) { return shown($(s)); });
+        ['#intro', '#installBox', '#cine', '#brk', '#res', '#liveOv', '.tour', '.tlpm:not([hidden])'].some(function (s) { return shown($(s)); });
       calm = busy ? 0 : calm + 1;
       if (calm < 3) return;
       clearInterval(timer);

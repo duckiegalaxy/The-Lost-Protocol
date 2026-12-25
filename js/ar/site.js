@@ -1,6 +1,18 @@
 /* Arabic for the game, menus, shop and every shared part of the site.
  * Read by tlp-arabic.js. Key: the English on the page. Value: the Arabic shown with it. */
 window.TLP_AR_MORE = Object.assign(window.TLP_AR_MORE || {}, {
+  "Install the app": "ثبّت التطبيق",
+  "Install now": "ثبّت الآن",
+  "Get The Lost Protocol on your home screen. It is free, with no app store.": "ضع The Lost Protocol على شاشتك الرئيسية. مجاني وبدون متجر تطبيقات.",
+  "Open this page in Chrome.": "افتح هذه الصفحة في Chrome.",
+  "Tap the three dots at the top right.": "اضغط النقاط الثلاث أعلى اليمين.",
+  "Tap Install app, or Add to Home screen.": "اضغط Install app أو Add to Home screen.",
+  "Open this page in Safari.": "افتح هذه الصفحة في Safari.",
+  "Tap the Share button.": "اضغط زر المشاركة Share.",
+  "Tap Add to Home Screen.": "اضغط Add to Home Screen.",
+  "Open this page in Chrome or Edge.": "افتح هذه الصفحة في Chrome أو Edge.",
+  "Click the install icon in the address bar.": "اضغط أيقونة التثبيت في شريط العنوان.",
+  "Installed! Open it from its icon.": "تم التثبيت! افتحه من أيقونته.",
   "Unison Jr": "Unison Jr",
   "Teach Unison Jr": "علّم Unison Jr",
   "What you say or type to Unison Jr is sent the same way so it can ask you a question back, without your name. Its notebook is kept only on this device. Do not tell it private things.": "ما تقوله أو تكتبه لـ Unison Jr يُرسل بنفس الطريقة ليسألك سؤالاً، دون اسمك. ويُحفظ دفتره على هذا الجهاز فقط. لا تخبره بأشياء خاصة.",
