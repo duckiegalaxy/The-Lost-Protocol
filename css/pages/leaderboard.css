@@ -18,6 +18,17 @@ table.t td.rk{font:800 16px var(--serif)}
 .pg{display:flex;gap:10px;align-items:center;justify-content:center;margin:12px 0}
 .pg button{min-height:40px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;font:700 14px var(--sans);cursor:pointer}
 .pg button:disabled{opacity:.4;cursor:default}
+.lb-pl{display:block;margin:3px 0;line-height:1.5}
+.lb-pl .lb-plate,.lb-platelist .lb-plate{margin:0;font-style:normal}
+.lbt .lb-pl{display:inline-block;margin:0 6px}
+.kcard>.lb-pl{grid-column:1/-1;margin:0}
+.srrow .lb-pl{display:inline-block;margin:0 8px}
+.arow.lead{max-width:none;margin:0}
+.lb-platebar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;align-items:center;margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--a) 8%,transparent)}
+.lb-platebar p{margin:0;font-size:15px;line-height:1.45}
+.lb-platebar .lbbtn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.lb-platelist{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.mr-get{font-weight:700}
 .rules{margin-top:22px;font-size:14px;color:var(--mut);line-height:1.6;max-width:80ch}
 .pidc{font:700 13px var(--sans);letter-spacing:.04em;opacity:.85}
 
@@ -534,4 +545,9 @@ html.reduce-fx .staff-board-link:hover { transform: none; }
   color: var(--mut);
   font: 700 13px var(--sans);
   letter-spacing: .04em;
+}
+@media (max-width: 700px) {
+  .lb-platebar { grid-template-columns: minmax(0, 1fr); }
+  .lb-platelist { flex-wrap: nowrap; overflow-x: auto; padding: 4px 0 8px; }
+  .lb-platelist .lb-plate { flex: none; }
 }

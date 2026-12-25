@@ -2693,11 +2693,17 @@ html.reduce-fx .econ-prevspin { animation: none; }
   font-size: 13px; font-weight: 900; letter-spacing: .07em; text-transform: uppercase;
   vertical-align: middle; white-space: nowrap;
 }
-.lb-plate.t-rookie  { background: #38bdf822; color: #7dd3fc; border: 1px solid #38bdf855; }
-.lb-plate.t-coder   { background: #a78bfa22; color: #c4b5fd; border: 1px solid #a78bfa55; font-family: 'Courier New', monospace; }
-.lb-plate.t-hero    { background: linear-gradient(90deg,#f472b655,#ffd36a55); color: #ffd36a; border: 1px solid #f472b688; animation: titleGlow 2.4s ease-in-out infinite; }
-.lb-plate.t-legend  { background: linear-gradient(90deg,#ffd36a,#ff6b7f,#9b5cf0); color: #fff; border: none; animation: titleGlow 1.6s ease-in-out infinite, plateSlide 3s ease-in-out infinite; }
-.lb-plate.t-coadmin { background: linear-gradient(90deg,#3ddc8455,#38bdf855); color: #a7f3d0; border: 1px solid #3ddc8488; animation: titleGlow 2s ease-in-out infinite; }
+.lb-plate.t-rookie  { background: #0c4a6e; color: #bae6fd; border: 1px solid #38bdf8; }
+.lb-plate.t-coder   { background: #3b2a7a; color: #e4dcff; border: 1px solid #a78bfa; font-family: 'Courier New', monospace; }
+.lb-plate.t-hero    { background: linear-gradient(90deg,#9d174d,#92400e); color: #ffe9a8; border: 1px solid #f472b6; animation: titleGlow 2.4s ease-in-out infinite; }
+.lb-plate.t-legend  { background: linear-gradient(90deg,#b45309,#be185d,#6d28d9); color: #fff; border: 1px solid #ffd36a; animation: titleGlow 1.6s ease-in-out infinite, plateSlide 3s ease-in-out infinite; }
+.lb-plate.t-coadmin { background: linear-gradient(90deg,#065f46,#075985); color: #d1fae5; border: 1px solid #3ddc8488; animation: titleGlow 2s ease-in-out infinite; }
+.lb-plate.t-app { background: linear-gradient(90deg,#0f766e,#1d4ed8); color: #fff; border: 1px solid #5eead4; }
+/* Each plate has its own sign, so it is recognised at a glance. The empty text after "/" keeps it out of screen readers. */
+.lb-plate::before { margin-inline-end: 5px; font-style: normal; font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+.lb-plate.t-rookie::before { content: "🌱" / ""; } .lb-plate.t-coder::before { content: "💻" / ""; } .lb-plate.t-hero::before { content: "🛡️" / ""; }
+.lb-plate.t-legend::before { content: "🔥" / ""; } .lb-plate.t-star::before { content: "⭐" / ""; } .lb-plate.t-champ::before { content: "🏆" / ""; }
+.lb-plate.t-overlord::before { content: "👑" / ""; } .lb-plate.t-mythic::before { content: "💎" / ""; } .lb-plate.t-app::before { content: "🚀" / ""; } .lb-plate.t-coadmin::before { content: "🔧" / ""; }
 @keyframes plateSlide {
   0%,100% { box-shadow: 0 0 6px #ffd36a55; }
   50%     { box-shadow: 0 0 16px #ff6b7faa, 0 0 30px #9b5cf066; }
@@ -2816,8 +2822,8 @@ html.reduce-fx .wheel-rim::before { animation: none; }
 .econ-music { background:var(--panel,#141a2e); color:var(--fg,#e8ecf8); border:1px solid var(--line,#2a3350); border-radius:9px; padding:5px 8px; font:inherit; font-size:.82rem; max-width:130px; }
 
 .lb-plate.t-star { background:linear-gradient(135deg,#ffe27a,#ff9d2e); color:#3a2400; }
-.lb-plate.t-champ { background:linear-gradient(135deg,#ffb84d,#ff5e3a); color:#fff; animation:platePulse 2.4s ease-in-out infinite; }
-.lb-plate.t-overlord { background:linear-gradient(135deg,#c77dff,#5b2bff); color:#fff; animation:plateSlide 5s linear infinite; }
+.lb-plate.t-champ { background:linear-gradient(135deg,#c2410c,#b91c1c); color:#fff; animation:platePulse 2.4s ease-in-out infinite; }
+.lb-plate.t-overlord { background:linear-gradient(135deg,#9333ea,#4c1d95); color:#fff; animation:plateSlide 5s linear infinite; }
 .lb-plate.t-mythic { background:linear-gradient(135deg,#fff,#ffd24d 30%,#ff5e9c 55%,#7be0ff 80%,#fff); background-size:300% 100%; color:#1a1030; font-weight:800; animation:plateSlide 4s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
   .wheel.spinning { filter:none; }
@@ -2919,3 +2925,19 @@ body.page-home #scan { display: none !important; }
 /* The header mood row uses its own selector; keep it touch friendly too. */
 .top .sw { width: 26px; height: 26px; }
 @media (max-width: 620px) { .top .sw { width: 30px; height: 30px; } }
+
+/* ---- Name plate as others see it, and the reward for installing the app ---- */
+.plate-demo { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; text-align: start; }
+.plate-demo > .av-svg { flex: none; }
+.plate-demo > span { min-width: 0; display: grid; justify-items: start; gap: 4px; }
+.plate-demo b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font: 800 15px/1.2 var(--sans); }
+.plate-demo .lb-plate { margin: 0; }
+.app-gift { width: min(400px, calc(100vw - 24px)); margin: auto; padding: 26px 22px; border: 3px solid #ffd36a; border-radius: 26px; background: #1b1450; color: #fff; font: 600 17px/1.5 var(--sans); text-align: center; }
+.app-gift::backdrop { background: rgba(5, 5, 30, .8); }
+.app-gift h2 { margin: 4px 0 8px; color: #fff; font: 800 28px/1.2 var(--serif); }
+.app-gift .ag-kick { color: #ffd36a; font-size: 14px; font-weight: 800; }
+.app-gift .ag-sparks { display: block; margin-bottom: 14px; color: #ffd36a; font: 800 34px/1.1 var(--serif); }
+.app-gift .plate-demo { padding: 12px 18px; border-radius: 18px; background: #2a2f86; }
+.app-gift p { margin: 12px 0 16px; color: #e6e3ff; }
+.app-gift .btn { width: 100%; min-height: 48px; margin: 0; justify-content: center; }
+.app-gift .ag-later { margin-top: 10px; background: #4a55d6 !important; border-color: #8d97ff !important; color: #fff !important; }

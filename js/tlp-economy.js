@@ -327,6 +327,7 @@
     { id: 'title:champ',   kind: 'title', name: 'Champ plate',  rarity: 'legendary',price: 560, desc: '“Champion” — for the fearless.' },
     { id: 'title:overlord',kind: 'title', name: 'Overlord plate',rarity:'legendary',price: 680, desc: '“Overlord” of the Protocol.' },
     { id: 'title:mythic',  kind: 'title', name: 'Mythic plate', rarity: 'legendary',price: 820, desc: '“Mythic” — print it in gold.' },
+    { id: 'title:app',     kind: 'title', name: 'App plate',    rarity: 'epic',     price: 0,   gift: true, desc: 'Free when you install the app and open it.' },
     { id: 'face:cool',     kind: 'av', name: 'Cool shades',    rarity: 'common',   price: 95,  desc: 'Too cool for syntax errors.' },
     { id: 'pet:mini',      kind: 'av', name: 'Pocket bot',     rarity: 'common',   price: 100, desc: 'A tiny R-067 assistant.' },
     { id: 'gear:apron',    kind: 'av', name: 'Chef apron',     rarity: 'rare',     price: 175, desc: 'Five-star debugging chef.' },
@@ -396,11 +397,13 @@
   function buy(id) {
     load();
     var it = SHOP.filter(function (x) { return x.id === id; })[0];
-    if (!it) return;
+    if (!it || it.gift) return;
     var k = it.kind === 'av' ? 'av:' + it.id : it.id;
     if (it.kind === 'title' ? titleOwned(it.id.slice(6)) : S.owned[k]) { toast('Already bought — check your avatar menu!'); return; }
     if (!spend(priceOf(it))) { toast('Not enough sparks — win missions and quests to earn more.'); return; }
-    S.owned[k] = 1; persist();
+    S.owned[k] = 1;
+    if (it.kind === 'title') S.titlePref = it.id.slice(6);
+    persist();
     toast('Purchased: ' + it.name);
     renderShop();
   }
@@ -874,6 +877,7 @@
     champ:   { name: 'Champion',        cls: 't-champ',   phrase: 'Undefeated. Mostly.' },
     overlord:{ name: 'Overlord',        cls: 't-overlord',phrase: 'The Protocol fears you.' },
     mythic:  { name: 'Mythic',          cls: 't-mythic',  phrase: 'Legends are printed with your name.' },
+    app:     { name: 'App Explorer',    cls: 't-app',     phrase: 'Took the Protocol home.' },
     coadmin: { name: 'Co-Admin',        cls: 't-coadmin', phrase: 'Second-in-command of the Protocol.' }
   };
   function titleOwned(id) { return !!((S.titles && (S.titles[id] || S.titles['title:' + id])) || S.owned['title:' + id]); }
@@ -883,14 +887,14 @@
     if (S.titlePref === 'coadmin' && coadmin()) return 'coadmin';
     if (S.titlePref && titleOwned(S.titlePref) && TITLES[S.titlePref]) return S.titlePref;
     if (coadmin()) return 'coadmin';
-    var pref = ['mythic', 'overlord', 'champ', 'legend', 'star', 'hero', 'coder', 'rookie'];
+    var pref = ['mythic', 'overlord', 'champ', 'legend', 'star', 'hero', 'coder', 'rookie', 'app'];
     for (var i = 0; i < pref.length; i++) if (titleOwned(pref[i])) return pref[i];
     return '';
   }
   function titleHtml() {
     var k = titleKey(); if (!k || !TITLES[k]) return '';
     var t = TITLES[k];
-    return '<span class="econ-title ' + t.cls + '" title="' + esc(t.phrase) + '">' + t.name + '</span>';
+    return '<span class="econ-title lb-plate ' + t.cls + '" title="' + esc(t.phrase) + '">' + t.name + '</span>';
   }
   function ownedTitleIds() {
     var ids = Object.keys(S.titles || {}).map(function (k) { return k.indexOf('title:') === 0 ? k.slice(6) : k; }).concat(Object.keys(S.owned || {}).filter(function (k) { return k.indexOf('title:') === 0; }).map(function (k) { return k.slice(6); }));
@@ -902,6 +906,42 @@
     if (id !== 'none' && !(id === 'coadmin' && coadmin()) && !titleOwned(id)) return;
     S.titlePref = id; persist(); renderAvatarExtras();
     toast(id === 'none' ? 'Name plate hidden.' : 'Equipped ' + TITLES[id].name + '.');
+  }
+  // A name plate the way other players see it on the leaderboard: avatar, name, plate.
+  function plateDemo(id, cfg, size) {
+    var l = null, art = '';
+    try { l = TLP_AUTH.getActiveLearner(); } catch (e) {}
+    try { art = TLP_AVATAR.svg(cfg || TLP_AVATAR.get(), size || 52); } catch (e) {}
+    return '<span class="plate-demo">' + art + '<span><b>' + esc((l && l.display_name) || 'Player') + '</b><span class="lb-plate ' + TITLES[id].cls + '">' + esc(TITLES[id].name) + '</span></span></span>';
+  }
+
+  // The reward for installing the game. A website cannot see an install, but the installed app opens in its own
+  // window, so that is what counts. Owning the plate marks the reward as paid, and it syncs with the wallet.
+  // ponytail: checked in the browser like every Sparks reward; move to a database function if Sparks ever matter for ranking.
+  var APP_GIFT = 300, giftT = 0;
+  function appWindow() {
+    try { return matchMedia('(display-mode: standalone), (display-mode: window-controls-overlay)').matches || navigator.standalone === true; } catch (e) { return false; }
+  }
+  // Called when the player is known. Waits until no story, intro or mission is on the screen.
+  function appGift() {
+    clearTimeout(giftT); load();
+    if (!appWindow() || titleOwned('app')) return;
+    giftT = setTimeout(function () {
+      var busy = ['#intro', '#cine', '#game', '#res', '#liveOv', '.tour', 'dialog[open]', '.tlpm:not([hidden])'].some(function (s) { var e = document.querySelector(s); return e && e.getClientRects().length; });
+      if (busy || document.hidden) { appGift(); return; }
+      load(); if (titleOwned('app')) return;
+      S.owned['title:app'] = 1;
+      var n = earnAmount(APP_GIFT); earn(APP_GIFT, '', true);
+      var d = document.createElement('dialog');
+      d.className = 'app-gift'; d.setAttribute('aria-labelledby', 'appGiftT');
+      d.innerHTML = '<span class="ag-kick">Thank you for installing</span><h2 id="appGiftT">Your app reward</h2><b class="ag-sparks">+' + n + ' sparks</b>' + plateDemo('app', null, 84) +
+        '<p>Players see your name plate on the leaderboard.</p><button type="button" class="btn" data-wear-app>Wear the plate</button><button type="button" class="btn ag-later">Maybe later</button>';
+      document.body.appendChild(d);
+      d.querySelector('[data-wear-app]').onclick = function () { setTitle('app'); d.close(); };
+      d.querySelector('.ag-later').onclick = function () { d.close(); };
+      d.onclose = function () { d.remove(); };
+      d.showModal(); sndTick(); wheelWin();
+    }, 1500);
   }
   function renderAvatarExtras() {
     var menu = document.getElementById('avMenu'), meta = menu && menu.querySelector('#avMeta');
@@ -959,16 +999,24 @@
     var currentCfg = { animal: 'robot', b: 'blue', gear: 'none', hat: 'none', face: 'std', speech: '', pet: 'none', anim: 'idle' };
     try { if (window.TLP_AVATAR) currentCfg = TLP_AVATAR.get(); } catch (e) {}
     var displayCfg = previewConfig(selected, currentCfg);
-    var hero = ''; try { if (window.TLP_AVATAR) hero = TLP_AVATAR.svg(displayCfg, 160); } catch (e) {}
+    var hero = ''; try { if (window.TLP_AVATAR && selected.kind !== 'title') hero = TLP_AVATAR.svg(displayCfg, 160); } catch (e) {}
     var selectedOwned = selected && (selected.kind === 'title' ? titleOwned(selected.id.slice(6)) : !!S.owned[selected.kind === 'av' ? 'av:' + selected.id : selected.id]);
     var rarity = selected ? RARITY[selected.rarity] : RARITY.common;
+    var wearing = titleKey();
+    // Owned plates can be put on or taken off here; the app plate leads to the install box.
+    function plateButton(it, cls) {
+      var id = it.id.slice(6);
+      if (!titleOwned(id)) return '<a class="econ-btn' + cls + '" href="index.html?install">Install the app</a>';
+      return wearing === id ? '<button type="button" class="econ-btn on" data-plate="none" aria-pressed="true">Wearing it</button>' : '<button type="button" class="econ-btn' + cls + '" data-plate="' + id + '">Wear plate</button>';
+    }
     var showcase = '<section class="shop-showcase" style="--rc:' + rarity.c + '" aria-label="Featured cosmetic"><div class="shop-show-art">' + hero +
-      (selected && selected.kind === 'title' ? '<span class="lb-plate t-' + esc(selected.id.split(':')[1]) + '">' + esc(selected.name) + '</span>' : '') +
+      (selected && selected.kind === 'title' ? '<span class="shop-show-plate">' + plateDemo(selected.id.slice(6), currentCfg, 84) + '</span>' : '') +
       '</div><div class="shop-show-copy"><span class="shop-show-kicker">' + (selectedOwned ? 'IN YOUR COLLECTION' : 'FEATURED ITEM') + '</span>' +
       '<h3>' + esc(selected ? selected.name : 'Your explorer') + '</h3><p>' + esc(selected ? selected.desc : 'Choose an item to preview it on your character.') + '</p>' +
+      (selected && selected.kind === 'title' ? '<p class="shop-plate-note">Every player sees it under your name on the leaderboard.</p>' : '') +
       '<div class="shop-show-tags"><span style="--tag:' + rarity.c + '">' + rarity.label + '</span><span>' + esc(catLabel(selected)) + '</span>' + swatchesHtml(selected) + '</div>' +
       '<div class="shop-show-actions">' + (selected && selected.kind === 'av' && selectedOwned ? '<button type="button" class="econ-btn pri" data-wear="' + esc(selected.id) + '">Wear item</button>' :
-      (selected && !selectedOwned ? '<button type="button" class="econ-btn pri" data-buy="' + esc(selected.id) + '">Get for ' + priceOf(selected) + ' sparks</button>' : '')) +
+      (selected && selected.kind === 'title' && (selectedOwned || selected.gift) ? plateButton(selected, ' pri') : selected && !selectedOwned ? '<button type="button" class="econ-btn pri" data-buy="' + esc(selected.id) + '">Get for ' + priceOf(selected) + ' sparks</button>' : '')) +
       '<span class="shop-balance">' + S.sparks + ' sparks available</span></div></div></section>';
     var deal = SHOP.filter(function (it) { return it.id === dealId(); })[0];
     function has(it) { return it.kind === 'title' ? titleOwned(it.id.slice(6)) : !!S.owned['av:' + it.id]; }
@@ -984,6 +1032,9 @@
         art({ animal: id, b: 'blue', pal: c.pal, gear: 'none', hat: 'none', face: 'std', speech: '', pet: 'none', anim: 'idle' }, 104) + '<b>' + esc(it.name) + '</b><small>' + esc(c.idea) + '</small></button>';
     }).join('');
     var crewHtml = '<section class="shop-crew"><div class="shop-crew-head"><div><span class="shop-show-kicker">ORIGINAL CHARACTERS</span><h3>The Nexus Crew</h3><p>Every member is a coding idea that came alive. Collect all ' + crewIds.length + '.</p></div><span class="shop-crew-count">' + got + ' / ' + crewIds.length + '</span></div><div class="crew-row">' + crewCards + '</div></section>';
+    var plateItems = SHOP.filter(function (it) { return it.kind === 'title'; });
+    var platesHtml = '<section class="shop-crew shop-plates"><div class="shop-crew-head"><div><span class="shop-show-kicker">SEEN BY EVERY PLAYER</span><h3>Name plates</h3><p>Wear a title under your name on the leaderboard.</p></div><button type="button" class="econ-btn pri" data-cat="plates">See all name plates</button></div><div class="plate-row">' +
+      plateItems.map(function (it) { return '<button type="button" data-cat="plates" data-pick="' + it.id + '"><span class="lb-plate ' + TITLES[it.id.slice(6)].cls + '">' + esc(TITLES[it.id.slice(6)].name) + '</span></button>'; }).join('') + '</div></section>';
     var tabs = CATS.map(function (c) {
       var n = c[0] === 'all' ? SHOP.length : SHOP.filter(function (it) { return catOf(it) === c[0]; }).length;
       return '<button type="button" class="shop-cat' + (shopCat === c[0] ? ' on' : '') + '" data-cat="' + c[0] + '" style="--cc:' + c[2] + '">' + c[1] + ' <i>' + n + '</i></button>';
@@ -992,14 +1043,14 @@
       var owned = has(it), cost = priceOf(it), afford = S.sparks >= cost;
       var rc = RARITY[it.rarity], cc = (CATS.filter(function (c) { return c[0] === catOf(it); })[0] || CATS[0])[2];
       var cfg = previewConfig(it, currentCfg);
-      var preview = ''; try { if (window.TLP_AVATAR) preview = TLP_AVATAR.svg(cfg, 76); } catch (e) {}
+      var preview = it.kind === 'title' ? plateDemo(it.id.slice(6), currentCfg) : ''; try { if (window.TLP_AVATAR && !preview) preview = TLP_AVATAR.svg(cfg, 76); } catch (e) {}
       return '<article class="es' + (owned ? ' owned' : '') + (selected && selected.id === it.id ? ' selected' : '') + '" style="--rc:' + rc.c + ';--cc:' + cc + '">' +
         '<button type="button" class="econ-prev" data-preview="' + esc(it.id) + '" aria-label="Preview ' + esc(it.name) + '">' + preview + '</button>' +
         '<span class="es-rar">' + rc.label + '</span><b>' + esc(it.name) + '</b><small>' + esc(it.desc) + '</small>' + swatchesHtml(it) +
-        (owned ? '<button type="button" class="econ-btn econ-btn--owned" disabled>In collection</button>' : '<button type="button" class="econ-btn" data-buy="' + esc(it.id) + '" ' + (!afford ? 'disabled' : '') + '>' + (afford ? cost + ' sparks' : 'Need ' + cost + ' sparks') + '</button>') +
+        (it.kind === 'title' && (owned || it.gift) ? plateButton(it, '') : owned ? '<button type="button" class="econ-btn econ-btn--owned" disabled>In collection</button>' : '<button type="button" class="econ-btn" data-buy="' + esc(it.id) + '" ' + (!afford ? 'disabled' : '') + '>' + (afford ? cost + ' sparks' : 'Need ' + cost + ' sparks') + '</button>') +
         '</article>';
     }).join('');
-    el.innerHTML = showcase + dealHtml + (query || shopCat !== 'all' ? '' : crewHtml) + '<div class="shop-toolbar"><div><span class="shop-show-kicker">THE COLLECTION</span><h3>Find your look</h3></div><label class="shop-search"><span class="sr-only">Search items</span><input id="shopSearch" type="search" value="' + esc(shopQuery) + '" placeholder="Search outfits, pets, effects" autocomplete="off"></label><button type="button" class="econ-btn" id="shopRandom">Surprise me</button></div>' +
+    el.innerHTML = showcase + (query || shopCat !== 'all' ? '' : dealHtml + platesHtml + crewHtml) + '<div class="shop-toolbar"><div><span class="shop-show-kicker">THE COLLECTION</span><h3>Find your look</h3></div><label class="shop-search"><span class="sr-only">Search items</span><input id="shopSearch" type="search" value="' + esc(shopQuery) + '" placeholder="Search outfits, pets, effects" autocomplete="off"></label><button type="button" class="econ-btn" id="shopRandom">Surprise me</button></div>' +
       '<div class="shop-tabs">' + tabs + '</div><div class="shop-result-count">' + items.length + ' item' + (items.length === 1 ? '' : 's') + '</div><div class="es-grid">' + (grid || '<p class="crew-desc">No items match this search.</p>') + '</div>';
     var search = el.querySelector('#shopSearch'); if (search) search.oninput = function () { var at = search.selectionStart; shopQuery = search.value; renderShop(); var next = el.querySelector('#shopSearch'); if (next) { next.focus(); next.setSelectionRange(at, at); } };
     // A random full outfit to try on. Nothing is bought or saved.
@@ -1013,7 +1064,8 @@
       el.querySelector('.shop-show-copy').innerHTML = '<span class="shop-show-kicker">RANDOM LOOK</span><h3>Trying it on</h3><p>' + esc(names.join(' + ')) + '</p><div class="shop-show-actions"><span class="shop-balance">Tap Surprise me again for another one.</span></div>';
       el.querySelector('.shop-showcase').scrollIntoView({ block: 'nearest' });
     };
-    el.querySelectorAll('.shop-cat').forEach(function (button) { button.onclick = function () { shopCat = button.dataset.cat; renderShop(); }; });
+    el.querySelectorAll('[data-cat]').forEach(function (button) { button.onclick = function () { shopCat = button.dataset.cat; shopQuery = ''; shopPreviewId = button.dataset.pick || ''; renderShop(); if (!button.classList.contains('shop-cat')) el.querySelector('.shop-showcase').scrollIntoView({ block: 'center' }); }; });
+    el.querySelectorAll('[data-plate]').forEach(function (button) { button.onclick = function () { setTitle(button.dataset.plate); renderShop(); }; });
     el.querySelectorAll('[data-preview]').forEach(function (button) { button.onclick = function () { shopPreviewId = button.dataset.preview; renderShop(); }; });
     el.querySelectorAll('[data-buy]').forEach(function (button) { button.onclick = function () { buy(button.dataset.buy); }; });
     el.querySelectorAll('[data-wear]').forEach(function (button) { button.onclick = function () { var parts = button.dataset.wear.split(':'); if (window.TLP_AVATAR) TLP_AVATAR.set(parts[0], parts[1]); toast('Equipped ' + selected.name); }; });
@@ -1267,6 +1319,9 @@
     injectButton();
     injectMenuBar();
     load(); updateBadge();
+    // A link such as webgame.html?shop=plates opens the shop on that group.
+    var cat = new URLSearchParams(location.search).get('shop');
+    if (CATS.some(function (c) { return c[0] === cat; })) { shopCat = cat; open('shop'); }
     patchAvatarMeta();
     setInterval(updateMenuBar, 30000);
 
@@ -1280,6 +1335,7 @@
   window.addEventListener('tlp-auth-ready', function () {
     if (spinning && spinContext && learnerId() !== spinContext.learner) cancelSpin('Spin cancelled because the learner changed. Your Sparks were refunded.');
     load(); updateBadge(); updateMenuBar(); if (modal && !modal.hidden) renderAll();
+    appGift();
   });
   document.addEventListener('tlp-econ-change', updateBadge);
   document.addEventListener('visibilitychange', function () {
@@ -1295,6 +1351,7 @@
     track: track, claimQuest: claimQuest, owns: owns, buy: buy,
     guardianDown: guardianDown,
     titleHtml: titleHtml, titleKey: titleKey, setTitle: setTitle, renderAvatarExtras: renderAvatarExtras, isCoAdmin: coadmin,
+    appGift: function () { load(); return titleOwned('app') ? 0 : earnAmount(APP_GIFT); },
     recent: function () { load(); return S.recent.slice(); },
     quests: todayQuests, wheelCost: function () { return WHEEL_COST; },
     spin: spinWheel, stats: stats

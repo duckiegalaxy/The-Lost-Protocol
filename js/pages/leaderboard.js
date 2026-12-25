@@ -42,13 +42,14 @@ const PLATES = {
   champ:   ['Champion',        't-champ',   'Undefeated. Mostly.'],
   overlord:['Overlord',        't-overlord','The Protocol fears you.'],
   mythic:  ['Mythic',          't-mythic',  'Legends are printed with your name.'],
+  app:     ['App Explorer',    't-app',     'Took the Protocol home.'],
   coadmin: ['Co-Admin',        't-coadmin', 'Second-in-command of the Protocol.']
 };
 // Handle plate logic.
 function plate(r) {
   const t = r && r.avatar && r.avatar.look && r.avatar.look.title;
   const p = t && PLATES[t];
-  return p ? '<span class="lb-plate ' + p[1] + '" title="' + esc(p[2]) + '">' + p[0] + '</span>' : '';
+  return p ? '<span class="lb-pl"><span class="lb-plate ' + p[1] + '" title="' + esc(p[2]) + '">' + p[0] + '</span></span>' : '';
 }
 
 
@@ -97,8 +98,9 @@ function kidCards(list) {
     '<article class="kcard r' + (r.rank <= 3 ? r.rank : 0) + '">' +
       '<span class="krank" aria-label="Rank ' + r.rank + '">' + r.rank + '</span>' +
       '<span class="kface">' + av(r, 30) + '</span>' +
-      '<div class="kwho"><b>' + esc(r.display_name) + plate(r) + '</b><small>' + esc(r.player_id) + '</small></div>' +
+      '<div class="kwho"><b>' + esc(r.display_name) + '</b><small>' + esc(r.player_id) + '</small></div>' +
       '<div class="kscore"><b>' + r.total_score + '</b><span>points</span></div>' +
+      plate(r) +
       '<div class="kstars">★ ' + r.total_stars + ' stars · ' + r.chapters_cleared + ' chapters · ' + r.badges + ' guardians</div>' +
     '</article>').join('') + '</div>';
 }
@@ -106,19 +108,19 @@ function kidCards(list) {
 function podium(list) {
   const order = [list[1], list[0], list[2]].filter(Boolean);
   return '<div class="lbpodium">' + order.map((r) =>
-    '<article class="pcard p' + r.rank + '"><span class="prank">' + medal(r.rank) + '</span><span class="pav">' + av(r, 40) + '</span><b>' + esc(r.display_name) + plate(r) + '</b><small>' + esc(r.player_id) + '</small><strong>' + r.total_score + '</strong><span>' + r.total_stars + ' stars · ' + r.chapters_cleared + ' chapters</span></article>').join('') + '</div>';
+    '<article class="pcard p' + r.rank + '"><span class="prank">' + medal(r.rank) + '</span><span class="pav">' + av(r, 40) + '</span><b>' + esc(r.display_name) + '</b>' + plate(r) + '<small>' + esc(r.player_id) + '</small><strong>' + r.total_score + '</strong><span>' + r.total_stars + ' stars · ' + r.chapters_cleared + ' chapters</span></article>').join('') + '</div>';
 }
 // Handle teen table logic.
 function teenTable(list) {
   return '<div class="tw"><table class="t lbt"><thead><tr><th>Rank</th><th>Player</th><th>Score</th><th>Stars</th><th>Chapters</th><th>Guardians</th><th>Updated</th></tr></thead><tbody>' +
-    list.map((r) => '<tr class="' + (r.rank <= 3 ? 'top' + r.rank : '') + '"><td class="rk">' + r.rank + '</td><td><span class="tav">' + av(r, 24) + '</span><b>' + esc(r.display_name) + plate(r) + '</b> <span class="pidc">' + esc(r.player_id) + '</span></td><td class="n">' + r.total_score + '</td><td class="n">' + r.total_stars + '</td><td class="n">' + r.chapters_cleared + '</td><td class="n">' + r.badges + '/6</td><td class="n">' + esc(fmtDate(r.updated_at)) + '</td></tr>').join('') +
+    list.map((r) => '<tr class="' + (r.rank <= 3 ? 'top' + r.rank : '') + '"><td class="rk">' + r.rank + '</td><td><span class="tav">' + av(r, 24) + '</span><b>' + esc(r.display_name) + '</b>' + plate(r) + ' <span class="pidc">' + esc(r.player_id) + '</span></td><td class="n">' + r.total_score + '</td><td class="n">' + r.total_stars + '</td><td class="n">' + r.chapters_cleared + '</td><td class="n">' + r.badges + '/6</td><td class="n">' + esc(fmtDate(r.updated_at)) + '</td></tr>').join('') +
     '</tbody></table></div>';
 }
 // Handle senior grid logic.
 function seniorGrid(list) {
   const max = Math.max.apply(null, list.map((r) => r.total_score).concat([1]));
   return '<div class="lbterm"><div class="thead"><span>#</span><span>player</span><span>score</span><span>sig</span></div>' +
-    list.map((r) => '<div class="trow' + (r.rank <= 3 ? ' hot' : '') + '"><span class="trk">' + String(r.rank).padStart(2, '0') + '</span><span class="twho"><span class="tav">' + av(r, 24) + '</span><b>' + esc(r.display_name) + plate(r) + '</b><small>' + esc(r.player_id) + ' · ' + esc(fmtDate(r.updated_at)) + '</small></span><span class="tnum">' + r.total_score + '</span><span class="tbar" aria-hidden="true"><i style="width:' + Math.max(4, Math.round(r.total_score / max * 100)) + '%"></i></span></div>').join('') +
+    list.map((r) => '<div class="trow' + (r.rank <= 3 ? ' hot' : '') + '"><span class="trk">' + String(r.rank).padStart(2, '0') + '</span><span class="twho"><span class="tav">' + av(r, 24) + '</span><b>' + esc(r.display_name) + '</b>' + plate(r) + '<small>' + esc(r.player_id) + ' · ' + esc(fmtDate(r.updated_at)) + '</small></span><span class="tnum">' + r.total_score + '</span><span class="tbar" aria-hidden="true"><i style="width:' + Math.max(4, Math.round(r.total_score / max * 100)) + '%"></i></span></div>').join('') +
     '</div><p class="tfootline">stars ' + list.reduce((a, r) => a + r.total_stars, 0) + ' · chapters ' + list.reduce((a, r) => a + r.chapters_cleared, 0) + ' · guardians ' + list.reduce((a, r) => a + r.badges, 0) + '</p>';
 }
 // Handle adult list logic.
@@ -130,7 +132,7 @@ function adultList(list) {
     list.map((r) =>
       '<article class="arow' + (r.rank <= 3 ? ' lead r' + r.rank : '') + '">' +
         '<span class="arank">' + r.rank + '</span>' +
-        '<div class="awho"><span class="aav" aria-hidden="true">' + av(r, 30) + '</span><div class="aname"><b>' + esc(r.display_name) + plate(r) + '</b><small title="' + esc(fmtDate(r.updated_at)) + '">' + esc(r.player_id) + ' · ' + esc(ago(r.updated_at)) + '</small></div></div>' +
+        '<div class="awho"><span class="aav" aria-hidden="true">' + av(r, 30) + '</span><div class="aname"><b>' + esc(r.display_name) + '</b>' + plate(r) + '<small title="' + esc(fmtDate(r.updated_at)) + '">' + esc(r.player_id) + ' · ' + esc(ago(r.updated_at)) + '</small></div></div>' +
         '<div class="ameta"><span><b>' + r.total_stars + '</b> stars</span><span><b>' + r.chapters_cleared + '</b> chapters</span><span><b>' + r.badges + '</b> guardians</span></div>' +
         '<div class="ascore"><strong>' + r.total_score + '</strong><span class="abar" aria-hidden="true"><i style="width:' + Math.max(3, Math.round(r.total_score / max * 100)) + '%"></i></span></div>' +
       '</article>').join('') +
@@ -208,7 +210,7 @@ function renderSearchAll(hits) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'srrow';
     b.dataset.path = h.path; b.dataset.diff = h.diff;
-    b.innerHTML = '<span class="srav">' + av(h, 30) + '</span><b>' + esc(h.display_name) + '</b><small>' + esc(h.player_id) + ' · ' + esc(pn[h.path] || h.path) + ' · ' + esc(dn[h.diff] || h.diff) + '</small><strong>' + (h.total_score || 0) + '</strong>';
+    b.innerHTML = '<span class="srav">' + av(h, 30) + '</span><b>' + esc(h.display_name) + plate(h) + '</b><small>' + esc(h.player_id) + ' · ' + esc(pn[h.path] || h.path) + ' · ' + esc(dn[h.diff] || h.diff) + '</small><strong>' + (h.total_score || 0) + '</strong>';
     body.appendChild(b);
   });
 }
@@ -222,7 +224,7 @@ async function loadMyRank() {
     const r = await A().getLeaderboardRank({ path, diff, playerId: l.player_id });
     if (!r) { el.hidden = true; return; }
     el.hidden = false;
-    el.innerHTML = '<span class="mr-avatar">' + av(r.row, 30) + '</span><span class="mr-lbl">Your position</span><b>#' + r.rank + '</b><span>' + esc(r.row.display_name) + ' · ' + r.row.total_score + ' points · ' + esc(r.row.player_id) + '</span>';
+    el.innerHTML = '<span class="mr-avatar">' + av(r.row, 30) + '</span><span class="mr-lbl">Your position</span><b>#' + r.rank + '</b><span>' + esc(r.row.display_name) + ' · ' + r.row.total_score + ' points · ' + esc(r.row.player_id) + '</span>' + (plate(r.row) || '<a class="mr-get" href="webgame.html?shop=plates">Add a name plate</a>');
   } catch (e) { el.hidden = true; }
 }
 $('#indPrev').onclick = () => { indPage = Math.max(0, indPage - 1); loadInd(); };
@@ -274,6 +276,7 @@ if (_lb) {
   if (today) { const _tc = $('#todayChip'); if (_tc) _tc.setAttribute('aria-pressed', 'true'); }
   if (weekOnly) { const _wc = $('#weekChip'); if (_wc) _wc.setAttribute('aria-pressed', 'true'); }
 }
+$('#plateList').innerHTML = Object.keys(PLATES).filter((k) => k !== 'coadmin').map((k) => '<span class="lb-plate ' + PLATES[k][1] + '" title="' + esc(PLATES[k][2]) + '">' + PLATES[k][0] + '</span>').join('');
 buildTabs(); loadInd();
 
 // Handle save lb logic.

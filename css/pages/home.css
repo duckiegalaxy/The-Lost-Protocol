@@ -924,3 +924,8 @@ html.installed [data-install] { display: none !important; }
 #installBox :is(#installGo, #installEdge) { margin-bottom: 12px; }
 #installBox #installX { background: #4a55d6 !important; border-color: #8d97ff !important; color: #fff !important; }
 #installBox [hidden] { display: none !important; }
+#installBox .install-gift { padding: 12px 14px; border: 2px solid #ffd36a; border-radius: 18px; background: #2a2f86; }
+#installBox .install-gift :is(b, span) { display: block; }
+#installBox .install-gift b { color: #ffe08a; }
+#installBox .install-gift span { margin-top: 4px; font-size: 15px; }
+.gift-chip { margin-inline-start: 8px; padding: 2px 9px; border-radius: 99px; background: #ffd36a; color: #2a1a00; font: 800 14px/1.5 var(--sans); white-space: nowrap; }
