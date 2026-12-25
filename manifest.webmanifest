@@ -15,6 +15,11 @@
     { "src": "assets/brand/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "assets/brand/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ],
+  "screenshots": [
+    { "src": "assets/brand/shot-home.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "The home page" },
+    { "src": "assets/brand/shot-mission.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "A mission" },
+    { "src": "assets/brand/shot-phone.jpg", "sizes": "720x1280", "type": "image/jpeg", "form_factor": "narrow", "label": "On a phone" }
+  ],
   "shortcuts": [
     { "name": "Play", "short_name": "Play", "url": "webgame.html", "icons": [{ "src": "assets/brand/icon-192.png", "sizes": "192x192" }] },
     { "name": "Leaderboards", "short_name": "Boards", "url": "leaderboard.html", "icons": [{ "src": "assets/brand/icon-192.png", "sizes": "192x192" }] },

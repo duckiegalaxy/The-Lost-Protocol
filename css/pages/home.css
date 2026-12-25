@@ -921,6 +921,6 @@ html.installed [data-install] { display: none !important; }
 #installBox ol { margin: 0 0 18px; padding: 14px 18px; padding-inline-start: 40px; border-radius: 18px; background: #2a2f86; text-align: start; }
 #installBox li { margin: 6px 0; }
 #installBox .btn { width: 100%; min-height: 48px; margin: 0; justify-content: center; }
-#installBox #installGo { margin-bottom: 12px; }
+#installBox :is(#installGo, #installEdge) { margin-bottom: 12px; }
 #installBox #installX { background: #4a55d6 !important; border-color: #8d97ff !important; color: #fff !important; }
 #installBox [hidden] { display: none !important; }

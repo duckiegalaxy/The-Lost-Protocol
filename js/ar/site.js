@@ -3,7 +3,8 @@
 window.TLP_AR_MORE = Object.assign(window.TLP_AR_MORE || {}, {
   "Install the app": "ثبّت التطبيق",
   "Install now": "ثبّت الآن",
-  "Get The Lost Protocol on your home screen. It is free, with no app store.": "ضع The Lost Protocol على شاشتك الرئيسية. مجاني وبدون متجر تطبيقات.",
+  "Open in Edge to install": "افتح في Edge للتثبيت",
+  "Get The Lost Protocol as an app on your phone or computer. It is free, with no app store.": "ثبّت The Lost Protocol كتطبيق على هاتفك أو جهازك. مجاني وبدون متجر تطبيقات.",
   "Open this page in Chrome.": "افتح هذه الصفحة في Chrome.",
   "Tap the three dots at the top right.": "اضغط النقاط الثلاث أعلى اليمين.",
   "Tap Install app, or Add to Home screen.": "اضغط Install app أو Add to Home screen.",

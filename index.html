@@ -19,7 +19,7 @@
 <script src="js/theme.js?v=63"></script>
 <link rel="stylesheet" href="css/style.css?v=63">
 <link rel="stylesheet" href="css/pages/wheel.css?v=11">
-<link rel="stylesheet" href="css/pages/home.css?v=18">
+<link rel="stylesheet" href="css/pages/home.css?v=19">
 <link rel="stylesheet" href="css/pages/about-us.css?v=7">
 <link rel="stylesheet" href="css/premium.css?v=63">
 <link rel="stylesheet" href="css/facility.css?v=64">
@@ -89,8 +89,9 @@
 <dialog id="installBox" aria-labelledby="installT">
   <img src="assets/brand/icon-192.png" alt="" width="88" height="88">
   <h2 id="installT">Install the app</h2>
-  <p>Get The Lost Protocol on your home screen. It is free, with no app store.</p>
+  <p>Get The Lost Protocol as an app on your phone or computer. It is free, with no app store.</p>
   <button class="btn big" id="installGo" type="button" hidden>Install now</button>
+  <a class="btn big" id="installEdge" href="microsoft-edge:https://the-lost-protocol-v2.vercel.app/?install" hidden>Open in Edge to install</a>
   <ol data-os="android"><li>Open this page in Chrome.</li><li>Tap the three dots at the top right.</li><li>Tap Install app, or Add to Home screen.</li></ol>
   <ol data-os="ios"><li>Open this page in Safari.</li><li>Tap the Share button.</li><li>Tap Add to Home Screen.</li></ol>
   <ol data-os="computer"><li>Open this page in Chrome or Edge.</li><li>Click the install icon in the address bar.</li></ol>
@@ -108,6 +109,8 @@
     [].forEach.call(box.querySelectorAll('ol'), function (l) { l.hidden = !!offer || !!done || l.dataset.os !== os; });
   };
   draw();
+  // Firefox and others on Windows cannot install it, but every Windows computer has Edge.
+  $('installEdge').hidden = !/windows/i.test(ua) || !!window.chrome;
   addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); offer = e; draw(); });
   addEventListener('appinstalled', function () { offer = null; root.classList.add('installed'); draw(true); });
   // Each offer works once; after "no" the steps stay as the way in.
@@ -250,7 +253,7 @@
 <script src="js/tlp-auth.js?v=25"></script>
 <script src="js/tlp-voice.js?v=2"></script>
 <script src="js/tlp-common.js?v=64"></script>
-<script src="js/ar/site.js?v=8"></script>
+<script src="js/ar/site.js?v=9"></script>
 <script src="js/tlp-arabic.js?v=69"></script>
 <script src="js/tlp-background.js?v=14"></script>
 <script src="js/tlp-presence.js?v=27"></script>

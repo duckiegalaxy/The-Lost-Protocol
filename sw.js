@@ -5,12 +5,13 @@
  * offline fallback, and serves cached scripts and styles with revalidation.
  */
 
-const CACHE = 'tlp-2026-12-24-ui-v37';
+const CACHE = 'tlp-2026-12-24-ui-v38';
 const CDN = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net)\//;
 const SHELL = [
   'index.html', 'webgame.html', 'bonus.html', 'auth.html', 'parent.html',
   'leaderboard.html', 'friends.html', 'admin.html', 'privacy.html', 'progress.html',
-  'tutor.html', 'placement.html', 'history.html', 'archives.html', 'goblet.html',
+  'tutor.html', 'placement.html', 'history.html', 'archives.html', 'archives-02.html', 'archives-03.html', 'archives-04.html', 'archives-05.html', 
+  'archives-06.html', 'archives-07.html', 'archives-08.html', 'archives-09.html', 'goblet.html',
   'manifest.webmanifest',
   'css/style.css',
   'css/premium.css', 'css/facility.css', 'css/immersive.css', 'css/tlp-guide.css', 'css/play.css',
@@ -32,6 +33,7 @@ const SHELL = [
   'js/pages/parent.js', 'js/pages/progress.js', 'js/pages/webgame.js', 'js/pages/live-match.js',
   'js/pages/tutor.js', 'js/pages/archives.js', 'js/pages/history.js', 'js/tlp-seeded.js',
   'js/goblet-core.js', 'js/pages/goblet.js', 'js/pages/goblet-3d.js',
+  'assets/history/era-1950s.svg', 'assets/history/era-ai.svg', 'assets/history/era-classic.svg', 'assets/history/era-mobile.svg', 'assets/history/era-origin.svg', 'assets/history/era-web.svg',
   'assets/brand/icon.svg', 'assets/brand/icon-192.png',
   'assets/brand/icon-512.png', 'assets/brand/maskable-512.png',
   'assets/brand/apple-touch-icon.png', 'assets/brand/favicon-32.png',
@@ -102,7 +104,7 @@ self.addEventListener('fetch', (e) => {
     caches.match(req).then((hit) => {
       // A numbered file never changes, so a saved copy needs no second download.
       if (hit && url.searchParams.has('v')) return hit;
-      const net = fetch(req).then((res) => put(req, res)).catch(() => hit);
+      const net = fetch(req).then((res) => put(req, res)).catch(() => hit || caches.match(req, { ignoreSearch: true }).then((old) => old || Response.error()));
       return hit || net;
     })
   );
