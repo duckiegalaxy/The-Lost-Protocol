@@ -95,13 +95,9 @@ body:is(.in-game, :has(#cine, #intro, #liveOv, #sc-body)) :is(#gdBtn, #gdPanel) 
 .jr-eye.l { left: 11px; } .jr-eye.r { right: 11px; }
 .jr-mouth { position: absolute; bottom: 7px; left: 50%; width: 12px; height: 5px; margin-left: -6px; border-radius: 0 0 8px 8px; background: #0a1122; }
 @keyframes jrBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
-.jr-promo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; width: fit-content; max-width: 560px; margin-top: 20px; padding: 9px 12px; border: 3px solid #ffc21f; border-radius: 22px; background: #1b1450; color: #fff; text-align: start; }
-.jr-promo > div { flex: 1 1 200px; } .jr-promo b { font: 800 19px/1.2 var(--serif); color: #fff; }
-.jr-promo em { margin-inline-start: 8px; padding: 2px 9px; border-radius: 99px; background: #ffc21f; color: #221a52; font: 800 13px var(--sans); }
-#home .jr-promo p, #homeView .jr-promo p { max-width: none; margin: 3px 0 0; color: #e6e3ff; font: 600 15px/1.35 var(--sans); text-shadow: none; }
-.jr-promo button, #jrBox button { min-height: 44px; padding: 8px 16px; border: 0; border-radius: 14px; background: #ffc21f !important; color: #221a52 !important; font: 800 16px var(--serif); box-shadow: 0 4px 0 rgba(5, 5, 40, .45) !important; text-shadow: none !important; cursor: pointer; }
-.jr-promo button.call { background: #3fd06a !important; } .jr-teach { background: #ffc21f !important; color: #221a52 !important; }
-.jr-promo button:focus-visible, #jrBox button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#jrBox button { min-height: 44px; padding: 8px 16px; border: 0; border-radius: 14px; background: #ffc21f !important; color: #221a52 !important; font: 800 16px var(--serif); box-shadow: 0 4px 0 rgba(5, 5, 40, .45) !important; text-shadow: none !important; cursor: pointer; }
+.jr-teach { background: #ffc21f !important; color: #221a52 !important; }
+#jrBox button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 #jrBox { width: min(480px, calc(100vw - 20px)); height: min(640px, calc(100dvh - 20px)); margin: auto; padding: 0; border: 3px solid #4a55b8; border-radius: 26px; background: #1b1450; color: #fff; font: 600 16px/1.45 var(--sans, system-ui, sans-serif); overflow: hidden; }
 #jrBox[open] { display: flex; flex-direction: column; } #jrBox::backdrop { background: rgba(5, 5, 30, .7); }
 #jrBox header { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: #2a2f86; } #jrBox header > div { flex: 1; min-width: 0; }
@@ -122,7 +118,6 @@ body:is(.in-game, :has(#cine, #intro, #liveOv, #sc-body)) :is(#gdBtn, #gdPanel) 
 @keyframes jrBob { 50% { transform: translateY(-4px); } } @keyframes jrRing { 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
 html.reduce-fx :is(.jr-eye, #jrBox .jr-face) { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .jr-eye, #jrBox .jr-face { animation: none !important; } }
-@media (max-width: 760px) { .jr-promo { margin-inline: auto; } }
 #jrBtn { position: fixed !important; z-index: 64; left: max(14px, env(safe-area-inset-left)); bottom: 84px; display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 5px 14px 5px 8px !important; border: 3px solid #ffc21f !important; border-radius: 18px !important; background: #1b1450 !important; color: #fff !important; font: 800 15px var(--serif); box-shadow: 0 5px 0 rgba(5, 5, 40, .5) !important; cursor: pointer; }
 #jrBtn .jr-face { scale: .85; margin: -4px; } #jrBtn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; } body:is(.in-game, :has(#cine, #intro, #liveOv, #sc-body)) #jrBtn { display: none; }
 @media (max-width: 1040px) { #jrBtn { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 150px); padding: 5px 6px !important; } #jrBtn span:not(.jr-face) { display: none; } }

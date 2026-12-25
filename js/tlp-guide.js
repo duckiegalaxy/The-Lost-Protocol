@@ -349,14 +349,14 @@
       { t: 'Welcome to The Lost Protocol', ta: 'أهلاً بك في The Lost Protocol', d: 'You will help a robot called R-067 by solving puzzles. Each puzzle teaches you a real programming idea. No experience needed.', da: 'ستساعد روبوتاً اسمه R-067 بحل الألغاز. كل لغز يعلمك فكرة حقيقية في البرمجة. لا تحتاج إلى أي خبرة.' },
       { sel: '#tcGo', t: 'Play here', ta: 'العب من هنا', d: 'This opens the game. Your progress is saved on this device, even without an account.', da: 'يفتح هذا الزر اللعبة. يُحفظ تقدمك على هذا الجهاز حتى بدون حساب.' },
       { sel: '#findLevel', t: 'Not sure where to start?', ta: 'لا تعرف من أين تبدأ؟', d: 'Take a short test. The AI looks at your answers and suggests the right level for you.', da: 'أجب عن اختبار قصير. يقرأ الـ AI إجاباتك ويقترح المستوى المناسب لك.' },
-      { sel: '#home .jr-promo', t: 'Meet Unison Jr', ta: 'تعرّف على Unison Jr', d: 'Your curious little student. Explain what you learned, and it asks you questions. You can also call it.', da: 'تلميذك الصغير الفضولي. اشرح له ما تعلمته وسيسألك أسئلة. ويمكنك الاتصال به أيضاً.' },
+      { sel: '#jrBtn', t: 'Meet Unison Jr', ta: 'تعرّف على Unison Jr', d: 'Your curious little student. Explain what you learned, and it asks you questions. You can also call it.', da: 'تلميذك الصغير الفضولي. اشرح له ما تعلمته وسيسألك أسئلة. ويمكنك الاتصال به أيضاً.' },
       { sel: '#navMenuBtn', t: 'The menu', ta: 'القائمة', d: 'Your AI teacher, the leaderboard and your account are in here.', da: 'هنا المعلم الذكي ولوحة الصدارة وحسابك.' },
       MENU_AR, GUIDE_STEP
     ],
     webgame: [
       { sel: '#dock', before: function () { $('#tabHome').click(); scrollTo(0, 0); }, t: 'This is your base', ta: 'هذه قاعدتك', d: 'These six buttons are on every page. Tap one to go there, any time.', da: 'هذه الأزرار الستة موجودة في كل صفحة. اضغط أي زر لتذهب إلى مكانه في أي وقت.' },
       { sel: '#enterFacility', t: 'Your next mission', ta: 'مهمتك التالية', d: 'Press this button any time to carry on with the story.', da: 'اضغط هذا الزر في أي وقت لتكمل القصة.' },
-      { sel: '#homeView .jr-promo', t: 'Meet Unison Jr', ta: 'تعرّف على Unison Jr', d: 'Your curious little student. Explain what you learned, and it asks you questions. You can also call it.', da: 'تلميذك الصغير الفضولي. اشرح له ما تعلمته وسيسألك أسئلة. ويمكنك الاتصال به أيضاً.' },
+      { sel: '#jrBtn', t: 'Meet Unison Jr', ta: 'تعرّف على Unison Jr', d: 'Your curious little student. Explain what you learned, and it asks you questions. You can also call it.', da: 'تلميذك الصغير الفضولي. اشرح له ما تعلمته وسيسألك أسئلة. ويمكنك الاتصال به أيضاً.' },
       { sel: '#dock [data-id=arcade]', t: 'Arcade', ta: 'الأركيد', d: 'Short challenges and mini-games for when you want a break from the story.', da: 'تحديات قصيرة وألعاب صغيرة عندما تريد استراحة من القصة.' },
       { sel: '#dock [data-id=multi]', t: 'Play with a friend', ta: 'العب مع صديق', d: 'Race in a duel, win the Robo Goblet, or solve puzzles as a team.', da: 'تنافس في مبارزة، أو اربح كأس الـ Robo Goblet، أو حلّ الألغاز مع فريقك.' },
       { sel: '#econSlot', t: 'Your Sparks', ta: 'رصيدك من الـ Sparks', d: 'You earn Sparks by playing. Tap here to spend them in the shop.', da: 'تكسب الـ Sparks باللعب. اضغط هنا لتنفقها في المتجر.' },

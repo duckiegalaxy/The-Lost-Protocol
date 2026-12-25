@@ -2,9 +2,6 @@
  * Read by tlp-arabic.js. Key: the English on the page. Value: the Arabic shown with it. */
 window.TLP_AR_MORE = Object.assign(window.TLP_AR_MORE || {}, {
   "Unison Jr": "Unison Jr",
-  "Explain code to it, and it asks you questions.": "اشرح له البرمجة وسيسألك أسئلة.",
-  "Teach": "علّم",
-  "📞 Call": "اتصل",
   "Teach Unison Jr": "علّم Unison Jr",
   "What you say or type to Unison Jr is sent the same way so it can ask you a question back, without your name. Its notebook is kept only on this device. Do not tell it private things.": "ما تقوله أو تكتبه لـ Unison Jr يُرسل بنفس الطريقة ليسألك سؤالاً، دون اسمك. ويُحفظ دفتره على هذا الجهاز فقط. لا تخبره بأشياء خاصة.",
   "Experience": "الخبرة XP",
