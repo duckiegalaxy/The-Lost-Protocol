@@ -53,6 +53,9 @@ function plate(r) {
 }
 
 
+// The player's name with the plate beside it. The plate moves below only when there is no room.
+function named(r) { return '<span class="lb-name"><b>' + esc(r.display_name) + '</b>' + plate(r) + '</span>'; }
+
 function av(r, px) {
   if (window.TLP_AVATAR) {
     const cfg = r && r.avatar && typeof r.avatar === 'object' && !Array.isArray(r.avatar) ? r.avatar : {};
@@ -98,9 +101,8 @@ function kidCards(list) {
     '<article class="kcard r' + (r.rank <= 3 ? r.rank : 0) + '">' +
       '<span class="krank" aria-label="Rank ' + r.rank + '">' + r.rank + '</span>' +
       '<span class="kface">' + av(r, 30) + '</span>' +
-      '<div class="kwho"><b>' + esc(r.display_name) + '</b><small>' + esc(r.player_id) + '</small></div>' +
+      '<div class="kwho">' + named(r) + '<small>' + esc(r.player_id) + '</small></div>' +
       '<div class="kscore"><b>' + r.total_score + '</b><span>points</span></div>' +
-      plate(r) +
       '<div class="kstars">★ ' + r.total_stars + ' stars · ' + r.chapters_cleared + ' chapters · ' + r.badges + ' guardians</div>' +
     '</article>').join('') + '</div>';
 }
@@ -108,19 +110,19 @@ function kidCards(list) {
 function podium(list) {
   const order = [list[1], list[0], list[2]].filter(Boolean);
   return '<div class="lbpodium">' + order.map((r) =>
-    '<article class="pcard p' + r.rank + '"><span class="prank">' + medal(r.rank) + '</span><span class="pav">' + av(r, 40) + '</span><b>' + esc(r.display_name) + '</b>' + plate(r) + '<small>' + esc(r.player_id) + '</small><strong>' + r.total_score + '</strong><span>' + r.total_stars + ' stars · ' + r.chapters_cleared + ' chapters</span></article>').join('') + '</div>';
+    '<article class="pcard p' + r.rank + '"><span class="prank">' + medal(r.rank) + '</span><span class="pav">' + av(r, 40) + '</span>' + named(r) + '<small>' + esc(r.player_id) + '</small><strong>' + r.total_score + '</strong><span>' + r.total_stars + ' stars · ' + r.chapters_cleared + ' chapters</span></article>').join('') + '</div>';
 }
 // Handle teen table logic.
 function teenTable(list) {
   return '<div class="tw"><table class="t lbt"><thead><tr><th>Rank</th><th>Player</th><th>Score</th><th>Stars</th><th>Chapters</th><th>Guardians</th><th>Updated</th></tr></thead><tbody>' +
-    list.map((r) => '<tr class="' + (r.rank <= 3 ? 'top' + r.rank : '') + '"><td class="rk">' + r.rank + '</td><td><span class="tav">' + av(r, 24) + '</span><b>' + esc(r.display_name) + '</b>' + plate(r) + ' <span class="pidc">' + esc(r.player_id) + '</span></td><td class="n">' + r.total_score + '</td><td class="n">' + r.total_stars + '</td><td class="n">' + r.chapters_cleared + '</td><td class="n">' + r.badges + '/6</td><td class="n">' + esc(fmtDate(r.updated_at)) + '</td></tr>').join('') +
+    list.map((r) => '<tr class="' + (r.rank <= 3 ? 'top' + r.rank : '') + '"><td class="rk">' + r.rank + '</td><td><span class="tav">' + av(r, 24) + '</span>' + named(r) + ' <span class="pidc">' + esc(r.player_id) + '</span></td><td class="n">' + r.total_score + '</td><td class="n">' + r.total_stars + '</td><td class="n">' + r.chapters_cleared + '</td><td class="n">' + r.badges + '/6</td><td class="n">' + esc(fmtDate(r.updated_at)) + '</td></tr>').join('') +
     '</tbody></table></div>';
 }
 // Handle senior grid logic.
 function seniorGrid(list) {
   const max = Math.max.apply(null, list.map((r) => r.total_score).concat([1]));
   return '<div class="lbterm"><div class="thead"><span>#</span><span>player</span><span>score</span><span>sig</span></div>' +
-    list.map((r) => '<div class="trow' + (r.rank <= 3 ? ' hot' : '') + '"><span class="trk">' + String(r.rank).padStart(2, '0') + '</span><span class="twho"><span class="tav">' + av(r, 24) + '</span><b>' + esc(r.display_name) + '</b>' + plate(r) + '<small>' + esc(r.player_id) + ' · ' + esc(fmtDate(r.updated_at)) + '</small></span><span class="tnum">' + r.total_score + '</span><span class="tbar" aria-hidden="true"><i style="width:' + Math.max(4, Math.round(r.total_score / max * 100)) + '%"></i></span></div>').join('') +
+    list.map((r) => '<div class="trow' + (r.rank <= 3 ? ' hot' : '') + '"><span class="trk">' + String(r.rank).padStart(2, '0') + '</span><span class="twho"><span class="tav">' + av(r, 24) + '</span>' + named(r) + '<small>' + esc(r.player_id) + ' · ' + esc(fmtDate(r.updated_at)) + '</small></span><span class="tnum">' + r.total_score + '</span><span class="tbar" aria-hidden="true"><i style="width:' + Math.max(4, Math.round(r.total_score / max * 100)) + '%"></i></span></div>').join('') +
     '</div><p class="tfootline">stars ' + list.reduce((a, r) => a + r.total_stars, 0) + ' · chapters ' + list.reduce((a, r) => a + r.chapters_cleared, 0) + ' · guardians ' + list.reduce((a, r) => a + r.badges, 0) + '</p>';
 }
 // Handle adult list logic.
@@ -132,7 +134,7 @@ function adultList(list) {
     list.map((r) =>
       '<article class="arow' + (r.rank <= 3 ? ' lead r' + r.rank : '') + '">' +
         '<span class="arank">' + r.rank + '</span>' +
-        '<div class="awho"><span class="aav" aria-hidden="true">' + av(r, 30) + '</span><div class="aname"><b>' + esc(r.display_name) + '</b>' + plate(r) + '<small title="' + esc(fmtDate(r.updated_at)) + '">' + esc(r.player_id) + ' · ' + esc(ago(r.updated_at)) + '</small></div></div>' +
+        '<div class="awho"><span class="aav" aria-hidden="true">' + av(r, 30) + '</span><div class="aname">' + named(r) + '<small title="' + esc(fmtDate(r.updated_at)) + '">' + esc(r.player_id) + ' · ' + esc(ago(r.updated_at)) + '</small></div></div>' +
         '<div class="ameta"><span><b>' + r.total_stars + '</b> stars</span><span><b>' + r.chapters_cleared + '</b> chapters</span><span><b>' + r.badges + '</b> guardians</span></div>' +
         '<div class="ascore"><strong>' + r.total_score + '</strong><span class="abar" aria-hidden="true"><i style="width:' + Math.max(3, Math.round(r.total_score / max * 100)) + '%"></i></span></div>' +
       '</article>').join('') +
@@ -210,7 +212,7 @@ function renderSearchAll(hits) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'srrow';
     b.dataset.path = h.path; b.dataset.diff = h.diff;
-    b.innerHTML = '<span class="srav">' + av(h, 30) + '</span><b>' + esc(h.display_name) + plate(h) + '</b><small>' + esc(h.player_id) + ' · ' + esc(pn[h.path] || h.path) + ' · ' + esc(dn[h.diff] || h.diff) + '</small><strong>' + (h.total_score || 0) + '</strong>';
+    b.innerHTML = '<span class="srav">' + av(h, 30) + '</span>' + named(h) + '<small>' + esc(h.player_id) + ' · ' + esc(pn[h.path] || h.path) + ' · ' + esc(dn[h.diff] || h.diff) + '</small><strong>' + (h.total_score || 0) + '</strong>';
     body.appendChild(b);
   });
 }

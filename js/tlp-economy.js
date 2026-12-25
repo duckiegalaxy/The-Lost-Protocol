@@ -319,11 +319,11 @@
     { id: 'animal:dragon', kind: 'av', name: 'Dragon',         rarity: 'legendary', price: 1400,desc: 'The rarest companion alive.' },
     { id: 'hat:visor',     kind: 'av', name: 'Data visor',     rarity: 'legendary', price: 1100,desc: 'All 30 chapters of sight.' },
     { id: 'b:chrome',      kind: 'av', name: 'Chrome signal',  rarity: 'legendary', price: 1000,desc: 'Brushed steel, pearl white and cyan light.' },
-    { id: 'title:rookie',  kind: 'title', name: 'Rookie plate', rarity: 'common',   price: 50,  desc: '“Rookie” under your name.' },
+    { id: 'title:rookie',  kind: 'title', name: 'Rookie plate', rarity: 'common',   price: 50,  desc: '“Rookie” beside your name.' },
     { id: 'title:coder',   kind: 'title', name: 'Coder plate',  rarity: 'rare',     price: 180, desc: '“Certified Coder” plate.' },
     { id: 'title:hero',    kind: 'title', name: 'Hero plate',   rarity: 'epic',     price: 420, desc: 'Animated hero plate.' },
     { id: 'title:legend',  kind: 'title', name: 'Legend plate', rarity: 'legendary',price: 950, desc: 'The shiniest plate in the game.' },
-    { id: 'title:star',    kind: 'title', name: 'Star plate',   rarity: 'epic',     price: 430, desc: '“Star Coder” under your name.' },
+    { id: 'title:star',    kind: 'title', name: 'Star plate',   rarity: 'epic',     price: 430, desc: '“Star Coder” beside your name.' },
     { id: 'title:champ',   kind: 'title', name: 'Champ plate',  rarity: 'legendary',price: 560, desc: '“Champion” — for the fearless.' },
     { id: 'title:overlord',kind: 'title', name: 'Overlord plate',rarity:'legendary',price: 680, desc: '“Overlord” of the Protocol.' },
     { id: 'title:mythic',  kind: 'title', name: 'Mythic plate', rarity: 'legendary',price: 820, desc: '“Mythic” — print it in gold.' },
@@ -1013,7 +1013,7 @@
       (selected && selected.kind === 'title' ? '<span class="shop-show-plate">' + plateDemo(selected.id.slice(6), currentCfg, 84) + '</span>' : '') +
       '</div><div class="shop-show-copy"><span class="shop-show-kicker">' + (selectedOwned ? 'IN YOUR COLLECTION' : 'FEATURED ITEM') + '</span>' +
       '<h3>' + esc(selected ? selected.name : 'Your explorer') + '</h3><p>' + esc(selected ? selected.desc : 'Choose an item to preview it on your character.') + '</p>' +
-      (selected && selected.kind === 'title' ? '<p class="shop-plate-note">Every player sees it under your name on the leaderboard.</p>' : '') +
+      (selected && selected.kind === 'title' ? '<p class="shop-plate-note">Every player sees it beside your name on the leaderboard.</p>' : '') +
       '<div class="shop-show-tags"><span style="--tag:' + rarity.c + '">' + rarity.label + '</span><span>' + esc(catLabel(selected)) + '</span>' + swatchesHtml(selected) + '</div>' +
       '<div class="shop-show-actions">' + (selected && selected.kind === 'av' && selectedOwned ? '<button type="button" class="econ-btn pri" data-wear="' + esc(selected.id) + '">Wear item</button>' :
       (selected && selected.kind === 'title' && (selectedOwned || selected.gift) ? plateButton(selected, ' pri') : selected && !selectedOwned ? '<button type="button" class="econ-btn pri" data-buy="' + esc(selected.id) + '">Get for ' + priceOf(selected) + ' sparks</button>' : '')) +
@@ -1033,7 +1033,7 @@
     }).join('');
     var crewHtml = '<section class="shop-crew"><div class="shop-crew-head"><div><span class="shop-show-kicker">ORIGINAL CHARACTERS</span><h3>The Nexus Crew</h3><p>Every member is a coding idea that came alive. Collect all ' + crewIds.length + '.</p></div><span class="shop-crew-count">' + got + ' / ' + crewIds.length + '</span></div><div class="crew-row">' + crewCards + '</div></section>';
     var plateItems = SHOP.filter(function (it) { return it.kind === 'title'; });
-    var platesHtml = '<section class="shop-crew shop-plates"><div class="shop-crew-head"><div><span class="shop-show-kicker">SEEN BY EVERY PLAYER</span><h3>Name plates</h3><p>Wear a title under your name on the leaderboard.</p></div><button type="button" class="econ-btn pri" data-cat="plates">See all name plates</button></div><div class="plate-row">' +
+    var platesHtml = '<section class="shop-crew shop-plates"><div class="shop-crew-head"><div><span class="shop-show-kicker">SEEN BY EVERY PLAYER</span><h3>Name plates</h3><p>Wear a title beside your name on the leaderboard.</p></div><button type="button" class="econ-btn pri" data-cat="plates">See all name plates</button></div><div class="plate-row">' +
       plateItems.map(function (it) { return '<button type="button" data-cat="plates" data-pick="' + it.id + '"><span class="lb-plate ' + TITLES[it.id.slice(6)].cls + '">' + esc(TITLES[it.id.slice(6)].name) + '</span></button>'; }).join('') + '</div></section>';
     var tabs = CATS.map(function (c) {
       var n = c[0] === 'all' ? SHOP.length : SHOP.filter(function (it) { return catOf(it) === c[0]; }).length;
@@ -1051,7 +1051,7 @@
         '</article>';
     }).join('');
     el.innerHTML = showcase + (query || shopCat !== 'all' ? '' : dealHtml + platesHtml + crewHtml) + '<div class="shop-toolbar"><div><span class="shop-show-kicker">THE COLLECTION</span><h3>Find your look</h3></div><label class="shop-search"><span class="sr-only">Search items</span><input id="shopSearch" type="search" value="' + esc(shopQuery) + '" placeholder="Search outfits, pets, effects" autocomplete="off"></label><button type="button" class="econ-btn" id="shopRandom">Surprise me</button></div>' +
-      '<div class="shop-tabs">' + tabs + '</div><div class="shop-result-count">' + items.length + ' item' + (items.length === 1 ? '' : 's') + '</div><div class="es-grid">' + (grid || '<p class="crew-desc">No items match this search.</p>') + '</div>';
+      '<div class="shop-tabs">' + tabs + '</div><div class="shop-result-count">' + items.length + ' item' + (items.length === 1 ? '' : 's') + '</div><div class="es-grid' + (shopCat === 'plates' ? ' plates' : '') + '">' + (grid || '<p class="crew-desc">No items match this search.</p>') + '</div>';
     var search = el.querySelector('#shopSearch'); if (search) search.oninput = function () { var at = search.selectionStart; shopQuery = search.value; renderShop(); var next = el.querySelector('#shopSearch'); if (next) { next.focus(); next.setSelectionRange(at, at); } };
     // A random full outfit to try on. Nothing is bought or saved.
     el.querySelector('#shopRandom').onclick = function () {

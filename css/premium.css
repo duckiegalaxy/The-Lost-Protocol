@@ -639,7 +639,7 @@ html.reduce-fx .crew-card:hover svg { transform: none; }
 .plate-row > button { min-height: 44px; padding: 4px; border: 0; background: none; box-shadow: none; cursor: pointer; }
 .plate-row .lb-plate { margin: 0; padding: 5px 12px; font-size: 14px; }
 #econPane-shop .econ-prev .plate-demo { flex-direction: column; gap: 4px; text-align: center; }
-#econPane-shop .econ-prev .plate-demo > span { justify-items: center; }
+#econPane-shop .econ-prev .plate-demo > span { justify-content: center; }
 #econPane-shop .econ-prev .plate-demo .av-svg { width: 56px; height: 56px; }
 #econPane-shop .shop-show-plate .av-svg { width: 84px; height: 84px; }
 #econPane-shop .shop-show-plate .plate-demo { padding: 12px 14px; border-radius: 18px; background: #14104a; }
@@ -647,3 +647,5 @@ html.reduce-fx .crew-card:hover svg { transform: none; }
 #econPane-shop a.econ-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 #econPane-shop .econ-btn.on { background: #137a4a; border-color: #56d6a0; color: #fff; }
 #econPane-shop .econ-prev .lb-plate { max-width: 100%; padding: 1px 7px 2px; font-family: inherit; letter-spacing: .01em; }
+#econPane-shop .es-grid.plates { grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); }
+#econPane-shop .plate-demo b { text-transform: none; }

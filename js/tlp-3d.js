@@ -46,7 +46,8 @@ const views = [];
 // a still world behind the page, fewer extra pixels, 15 frames a second.
 let lite = false, late = 0, lastFrame = 0;
 // soft: the browser has no graphics card to use (often "graphics acceleration" is off in its settings), so the
-// processor draws. Fewer pixels keep that quick; if it is still too slow, this visit continues with the flat page.
+// processor draws. The world behind the page is then drawn sharply once and stays still, which leaves the time for
+// the characters; if it is still too slow, this visit continues with the flat page.
 let soft = false, slow = 0;
 const tooSlow = () => { try { return sessionStorage.getItem('tlp-flat') === '1'; } catch (e) { return false; } };
 function goFlat() {
@@ -54,12 +55,13 @@ function goFlat() {
   views.forEach(v => v.swap(true));
   const c = document.documentElement.classList; c.remove('has-3d'); c.add('no-3d');
 }
-function makeRenderer(canvas) {
-  const o = { canvas, alpha: true, antialias: !soft, powerPreference: 'low-power', failIfMajorPerformanceCaveat: !soft };
+function makeRenderer(canvas, board) {
+  // Smooth edges cost the processor more than half its speed on a mission board, so only the other pictures get them.
+  const o = { canvas, alpha: true, antialias: !(soft && board), powerPreference: 'low-power', failIfMajorPerformanceCaveat: !soft };
   if (soft) return new T.WebGLRenderer(o);
   try { return new T.WebGLRenderer(o); } catch (e) {
     if (tooSlow()) throw e;
-    const r = new T.WebGLRenderer({ ...o, antialias: false, failIfMajorPerformanceCaveat: false });
+    const r = new T.WebGLRenderer({ ...o, antialias: !board, failIfMajorPerformanceCaveat: false });
     soft = true; goLite(); setTimeout(tellSoft, 4000);
     return r;
   }
@@ -83,24 +85,24 @@ function goLite() {
 }
 function makeView(canvas, fov, tick, maxFps) {
   // Without any WebGL this throws, and the page keeps its 2D interface.
-  const renderer = makeRenderer(canvas);
+  const renderer = makeRenderer(canvas, !maxFps);
   // Asking the graphics card for compile errors freezes the page, and the scenes are fixed.
   renderer.debug.checkShaderErrors = false;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(fov, 1, .1, 120);
-  const v = { canvas, renderer, scene, camera, tick, on: false, last: 0, t: 0, gap: lite ? (soft && maxFps ? 125 : 62) : maxFps ? 1000 / maxFps - 4 : 0, resized: null };
+  const v = { canvas, renderer, scene, camera, tick, on: false, last: 0, t: 0, drawn: 0, gap: lite ? 62 : maxFps ? 1000 / maxFps - 4 : 0, resized: null };
   const size = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     // Character-sized pictures are drawn with extra pixels and scaled down, so their
     // edges stay clean on every screen. Page-sized ones are capped to protect speed.
     const dpr = devicePixelRatio || 1, small = w * h < 6e5;
-    renderer.setPixelRatio(soft ? (small ? 1 : .6) : small ? Math.min(Math.max(dpr, Math.sqrt(1.4e6 / (w * h))), lite ? Math.max(1.5, Math.min(dpr, 2)) : Math.min(3, Math.max(2, dpr * 1.25)))
+    renderer.setPixelRatio(soft ? 1 : small ? Math.min(Math.max(dpr, Math.sqrt(1.4e6 / (w * h))), lite ? Math.max(1.5, Math.min(dpr, 2)) : Math.min(3, Math.max(2, dpr * 1.25)))
       : lite ? 1 : Math.min(dpr, maxFps ? 1 : 2, Math.max(1, Math.sqrt(5e6 / (w * h)))));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     if (v.resized) v.resized();
-    v.last = 0;
+    v.last = v.drawn = 0;
   };
   v.size = size;
   v.ro = new ResizeObserver(size); v.ro.observe(canvas);
@@ -151,6 +153,7 @@ function loop(now) {
     const v = views[i];
     if (cover && !cover.contains(v.canvas)) continue;
     // Reduced effects: the picture refreshes four times a second with time frozen.
+    if (soft && v.drawn > 2 && v.canvas.id === 'b3World') continue;
     if (v.gone || !v.on || now - v.last < (calm ? 250 : v.gap)) continue;
     const dt = calm ? 0 : Math.min(.05, (now - v.last) / 1000);
     v.last = now; v.t += dt;
@@ -161,7 +164,7 @@ function loop(now) {
     // First picture: the card prepares the scene in the background, so moving between pages stays smooth.
     if (!v.warm) { v.warm = v.renderer.compile(v.scene, v.camera); v.until = now + 1500; continue; }
     v.until = 0;
-    v.renderer.render(v.scene, v.camera);
+    v.renderer.render(v.scene, v.camera); v.drawn++;
   }
 }
 
@@ -683,7 +686,7 @@ function world() {
   v.camera.position.set(0, 2.2, 8);
   sky = livingSky(v, .62);
   function make() {
-    v.scene.remove(v.camera); free(v.scene); v.scene.clear(); v.scene.add(v.camera); bits = []; clouds = []; isles = []; hills = []; stars = null;
+    v.drawn = 0; v.scene.remove(v.camera); free(v.scene); v.scene.clear(); v.scene.add(v.camera); bits = []; clouds = []; isles = []; hills = []; stars = null;
     const light = document.documentElement.dataset.theme === 'light', hill = css('--hill'), sky = css('--sky2'), mat = c => new T.MeshLambertMaterial({ color: c }), wide = Math.min(1.25, Math.max(.42, v.camera.aspect / 1.7));
     v.scene.fog = new T.Fog(sky, 16, 62);
     hemi = new T.HemisphereLight(light ? '#ffffff' : '#c9d2ff', hill, light ? 2.6 : 1.7); v.scene.add(hemi);
@@ -725,7 +728,7 @@ function world() {
   function tint() {
     const hill = css('--hill'), ink = new T.Color(document.documentElement.dataset.theme === 'light' ? '#ffffff' : '#0c0f3a');
     v.scene.fog.color.copy(css('--sky2')); hemi.groundColor.copy(hill);
-    hills.forEach(m => m.material.color.copy(hill).lerp(ink, m.userData.mix));
+    v.drawn = 0; hills.forEach(m => m.material.color.copy(hill).lerp(ink, m.userData.mix));
   }
   const remake = () => { clearTimeout(paint); paint = setTimeout(make, 80); };
   new MutationObserver(remake).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

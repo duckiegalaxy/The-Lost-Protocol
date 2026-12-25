@@ -18,11 +18,16 @@ table.t td.rk{font:800 16px var(--serif)}
 .pg{display:flex;gap:10px;align-items:center;justify-content:center;margin:12px 0}
 .pg button{min-height:40px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;font:700 14px var(--sans);cursor:pointer}
 .pg button:disabled{opacity:.4;cursor:default}
-.lb-pl{display:block;margin:3px 0;line-height:1.5}
+.lb-name{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;min-width:0}
+.lb-name>b{min-width:0;max-width:100%;margin:0!important}
+.lb-pl{flex:none;line-height:1.5}
+.pcard .lb-name{justify-content:center;margin-top:4px}
 .lb-pl .lb-plate,.lb-platelist .lb-plate{margin:0;font-style:normal}
-.lbt .lb-pl{display:inline-block;margin:0 6px}
-.kcard>.lb-pl{grid-column:1/-1;margin:0}
-.srrow .lb-pl{display:inline-block;margin:0 8px}
+.lbt .lb-name{display:inline-flex;flex-wrap:nowrap;margin-inline-end:8px;vertical-align:middle}
+.lb-g16 .lbkid{grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr))}
+.lbkid .kcard{grid-template-columns:44px 36px minmax(0,1fr) auto;grid-template-areas:"rank face who who" "stars stars stars score"}
+.lbkid .kscore{display:flex;align-items:baseline;gap:6px}
+.srrow .lb-name{grid-column:2}
 .arow.lead{max-width:none;margin:0}
 .lb-platebar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;align-items:center;margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--a) 8%,transparent)}
 .lb-platebar p{margin:0;font-size:15px;line-height:1.45}
@@ -550,4 +555,7 @@ html.reduce-fx .staff-board-link:hover { transform: none; }
   .lb-platebar { grid-template-columns: minmax(0, 1fr); }
   .lb-platelist { flex-wrap: nowrap; overflow-x: auto; padding: 4px 0 8px; }
   .lb-platelist .lb-plate { flex: none; }
+  .lb-name { column-gap: 6px; }
+  .lb-name .lb-plate { padding: 1px 6px 2px; font-size: 12px; letter-spacing: 0; }
+  .lb-name .lb-plate::before { margin-inline-end: 3px; }
 }
