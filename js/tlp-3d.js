@@ -859,7 +859,8 @@ function stage() {
   const canvas = document.createElement('canvas');
   canvas.className = 'b3-canvas b3-stage'; canvas.setAttribute('aria-hidden', 'true');
   card.insertBefore(canvas, card.firstChild);
-  const GAP = 1.16, UP = .87, BACK = .5, who = makeCharacter(), up = y => new T.Vector3(0, y, 0);
+  // The camera looks down at 50 degrees, so the whole character shows. SIDE: it stands left of the numbers.
+  const GAP = 1.16, UP = .766, BACK = .643, SIDE = .16, who = makeCharacter(), up = y => new T.Vector3(0, y, 0);
   let cells = [], pts = [], blocks = [], sig = '', shape = '', cur = 0, hop = null, goal = -1, win = 0, seen = '', taken = 0, hurt = 0, dist = 9, shake = 0, due = 0;
   const mid = new T.Vector3(), look = new T.Vector3(), tmp = new T.Vector3();
   const pathGroup = new T.Group(), prize = new T.Group(), foe = new T.Group(), ghost = new T.Group();
@@ -923,7 +924,7 @@ function stage() {
   });
   lights(v);
   v.scene.add(pathGroup, prize, foe, ghost, who.root);
-  who.root.scale.setScalar(.42);
+  who.root.scale.setScalar(.42); who.root.rotation.x = -.2; // the face leans up to the player
 
   // Goal crystal with a light beam.
   const gold = toy('#ffb21f', { metalness: .5, roughness: .18, emissive: '#ff9d00', emissiveIntensity: .35, flatShading: true });
@@ -958,8 +959,8 @@ function stage() {
       const edge = add(tile, new T.TorusGeometry(.69, .024, 6, 4), new T.MeshStandardMaterial({ color: a, emissive: a, emissiveIntensity: .8 }), 0, 0, 0, Math.PI / 2, 0, Math.PI / 4);
       add(tile, new T.PlaneGeometry(.5, .5), new T.MeshBasicMaterial({ map: label(String(i)), color: '#1a1145', transparent: true }), .27, .014, .25, -Math.PI / 2);
       cells.push({ tile, edge, top, face: new T.Color(face), rim: a, col: a.clone(), lit: .5, g });
-      pts.push(new T.Vector3(x * GAP, y + .02, z * GAP));
-      if (i) { const A = pts[i - 1], B = pts[i], l = add(g, new T.BoxGeometry(.07, .03, A.distanceTo(B) - .9), lamp(a, .7)); l.position.copy(A).lerp(B, .5).sub(g.position); l.position.y -= .16; l.rotation.y = Math.atan2(B.x - A.x, B.z - A.z); }
+      pts.push(new T.Vector3(x * GAP - SIDE, y + .02, z * GAP));
+      if (i) { const A = pts[i - 1], B = pts[i], l = add(g, new T.BoxGeometry(.07, .03, A.distanceTo(B) - .9), lamp(a, .7)); l.position.copy(A).lerp(B, .5).sub(g.position); l.position.x += SIDE; l.position.y -= .16; l.rotation.y = Math.atan2(B.x - A.x, B.z - A.z); }
     });
     if (maze) $$('.wall', track).forEach(el => {
       const x = +el.style.getPropertyValue('--x') * GAP, z = +el.style.getPropertyValue('--y') * GAP;
@@ -972,7 +973,7 @@ function stage() {
     new T.Box3().setFromPoints(pts.concat(blocks)).getCenter(mid); mid.y += .25;
     // Step the camera back until every platform and the robot on it fit.
     const cam = v.camera, probe = [];
-    pts.forEach(p => [-1, 1].forEach(s => probe.push(new T.Vector3(p.x + s * .36, p.y + 1.25, p.z), new T.Vector3(p.x + s * .57, p.y, p.z + .57))));
+    pts.forEach(p => [-1, 1].forEach(s => probe.push(new T.Vector3(p.x + s * .36, p.y + 1.25, p.z), new T.Vector3(p.x + SIDE + s * .57, p.y, p.z + .57))));
     blocks.forEach(p => [-.5, .5].forEach(dx => probe.push(new T.Vector3(p.x + dx, p.y, p.z + .5))));
     for (dist = 4; dist < 30; dist += .2) {
       cam.position.set(mid.x, mid.y + dist * UP, mid.z + dist * BACK); cam.lookAt(mid); cam.updateMatrixWorld();
@@ -1012,7 +1013,7 @@ function stage() {
     if (l2 !== palLook) {
       if (pal) { v.scene.remove(pal.root); free(pal.root); }
       palLook = l2; pal = l2 ? makeCharacter(JSON.parse(l2)) : null;
-      if (pal) { pal.root.scale.setScalar(.32); pal.root.position.copy(pts[0]); v.scene.add(pal.root); }
+      if (pal) { pal.root.scale.setScalar(.32); pal.root.rotation.x = -.2; pal.root.position.copy(pts[0]); v.scene.add(pal.root); }
     }
     ghost.visible = !!g2; ghost.children[0].visible = !pal;
     beam.material.opacity = fog ? .08 : .26; gold.transparent = fog; gold.opacity = fog ? .25 : 1;
