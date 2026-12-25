@@ -113,11 +113,12 @@
   height: 38px;
   flex: none;
   place-items: center;
-  overflow: hidden;
   border-radius: 50%;
   background: color-mix(in srgb, var(--a) 12%, var(--bg));
 }
 
+/* the button fills the round frame, so the avatar sits in its middle */
+.page-tutor .hud-who .av-btn { width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; }
 .page-tutor .hud-who .av-slot svg {
   width: 36px;
   height: 36px;
