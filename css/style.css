@@ -169,9 +169,17 @@ em {
   pointer-events: none;
 }
 
+#introNext {
+  margin-top: 22px;
+  opacity: 0;
+  animation: up .6s .8s forwards;
+}
+
 #intro.two #s1 {
+  visibility: hidden;
   opacity: 0;
   transform: translateY(-16px);
+  transition: opacity .9s, transform .9s, visibility .9s;
 }
 
 #intro.two #s2 {
@@ -961,6 +969,7 @@ footer .wrap {
     transition-duration: .01s!important;
   }
   #s1 p,
+  #introNext,
   #ttl span {
     opacity: 1;
     transform: none;

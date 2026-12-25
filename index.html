@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,800;1,9..144,500;1,9..144,800&family=DM+Sans:wght@400;500;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
 <script src="js/theme.js?v=62"></script>
-<link rel="stylesheet" href="css/style.css?v=62">
+<link rel="stylesheet" href="css/style.css?v=63">
 <link rel="stylesheet" href="css/pages/wheel.css?v=11">
 <link rel="stylesheet" href="css/pages/home.css?v=17">
 <link rel="stylesheet" href="css/pages/about-us.css?v=7">
@@ -38,6 +38,7 @@
     <p>A protocol went missing.</p>
     <p>Only logic can bring it back.</p>
     <p class="small">This is the home of The Lost Protocol. Play it right in your browser, nothing to install.</p>
+    <button class="btn big" id="introNext" type="button">Continue</button>
   </div>
   <div id="s2">
     <div class="intro-crest" aria-hidden="true">
@@ -57,6 +58,33 @@
     <button class="btn big" id="enter" type="button">Begin Mission</button>
   </div>
 </div>
+<script>
+// The intro works on its own: on a slow connection the other files can take half a minute.
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, intro = $('intro'), seen;
+  try { seen = localStorage.getItem('tlp-seen'); } catch (e) {}
+  if (seen) { intro.remove(); return; }
+  'The Lost Protocol'.split('').forEach(function (ch, i) {
+    var s = document.createElement('span');
+    s.textContent = ch === ' ' ? '\u00a0' : ch;
+    s.style.animationDelay = (.2 + i * .05) + 's'; s.style.animationPlayState = 'paused';
+    $('ttl').appendChild(s);
+  });
+  // The second screen comes after 5.3 seconds, or at once with Continue.
+  var next = function () {
+    clearTimeout(timer); intro.classList.add('two');
+    [].forEach.call($('ttl').children, function (s) { s.style.animationPlayState = 'running'; });
+  };
+  var timer = setTimeout(next, 5300);
+  var leave = function () {
+    clearTimeout(timer);
+    try { localStorage.setItem('tlp-seen', '1'); } catch (e) {}
+    intro.classList.add('out');
+    setTimeout(function () { intro.remove(); }, 1000);
+  };
+  $('introNext').onclick = next; $('enter').onclick = $('skip').onclick = leave;
+})();
+</script>
 
 <header><nav><div class="wrap">
   <a class="logo glitch" data-text="The Lost Protocol" href="index.html">The Lost Protocol</a>
@@ -200,7 +228,7 @@
 <script src="js/tlp-avatar.js?v=35"></script>
 <script src="js/tlp-economy.js?v=61"></script>
 <script src="js/tlp-lifeline.js?v=13"></script>
-<script src="js/script.js?v=62"></script>
+<script src="js/script.js?v=63"></script>
 <script src="js/tlp-look.js?v=60"></script>
 <script src="js/tlp-dock.js?v=1"></script>
 <script src="js/tlp-guide.js?v=8" defer></script>

@@ -215,50 +215,7 @@ function reveals(c) {
 split($('.hero h1'));
 reveals($('#home'));
 
-/* ==== Intro sequence ==== */
-// Build the animated title one span per character. The non breaking space keeps
-// the gap visible, and every span is pre paused until the curtain opens.
-const ttl = $('#ttl');
-
-"The Lost Protocol".split('').forEach((c, i) => {
-    const s = document.createElement('span');
-    s.textContent = c === ' ' ? '\u00a0' : c;
-    s.style.animationDelay = (.2 + i * .05) + 's';
-    s.style.animationPlayState = 'paused';
-    ttl.appendChild(s);
-});
-
-// Second stage of the intro: reveal the tagline and start the title letters.
-// 5300ms lines up with the CSS timeline of the first stage.
-let t1 = setTimeout(() => {
-    $('#intro').classList.add('two');
-    $$('#ttl span').forEach(s => s.style.animationPlayState = 'running');
-}, 5300);
-
-// Dismisses the intro for this browser and remembers it. The 1s delay matches
-// the fade out animation before the overlay is removed from the DOM.
-function leave() {
-    clearTimeout(t1);
-    try {
-        localStorage.setItem('tlp-seen', '1');
-    } catch (e) {
-    }
-    $('#intro').classList.add('out');
-    setTimeout(() => $('#intro')?.remove(), 1000);
-}
-
-$('#enter').onclick = leave;
-$('#skip').onclick = leave;
-
-// Returning visitors skip the intro entirely so the home page is immediate.
-try {
-    if (localStorage.getItem('tlp-seen')) {
-        clearTimeout(t1);
-        $('#intro').remove();
-    }
-} catch (e) {
-}
-
+/* ==== Intro sequence: the intro itself runs from index.html, before this file arrives ==== */
 // "Replay intro" clears the flag and reloads rather than trying to rebuild the
 // staged animation state in place.
 $('#replay').onclick = e => {
