@@ -7,6 +7,10 @@
 
 (function () {
   'use strict';
+  // The game's fonts load in the background, so a slow font server never holds the page back.
+  var fonts = document.createElement('link');
+  fonts.rel = 'stylesheet'; fonts.href = 'https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;700;800&family=Nunito:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;600&display=swap';
+  document.head.appendChild(fonts);
   // Storage key holding the user's explicit choice: 'auto', 'light' or 'dark'.
   // Keeping it short and namespaced avoids clashing with other local data.
   var KEY = 'tlp-theme';
