@@ -18,6 +18,8 @@
  */
 (function () {
   'use strict';
+  // The desktop app exposes window.TLP_DESKTOP through its preload script. Mark the page so the website-only parts hide.
+  if (window.TLP_DESKTOP) document.documentElement.classList.add('is-desktop');
   if (window.TLP) return;
   /*
  * 

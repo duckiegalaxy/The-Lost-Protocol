@@ -44,6 +44,8 @@
   };
 
   function message(key, ar) {
+    // The desktop app's browser engine has no speech service key, so every voice request fails the same way there.
+    if (key === 'network' && root.TLP_DESKTOP) return ar ? 'الإدخال الصوتي غير متاح في تطبيق سطح المكتب بعد. اكتب سؤالك، أو استخدم الموقع في Chrome أو Edge.' : 'Voice input is not available in the desktop app yet. Type your question, or use the website in Chrome or Edge.';
     var m = MSG[key] || MSG.other;
     return ar ? m[1] : m[0];
   }

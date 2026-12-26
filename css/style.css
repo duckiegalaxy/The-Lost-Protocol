@@ -2941,3 +2941,6 @@ body.page-home #scan { display: none !important; }
 .app-gift p { margin: 12px 0 16px; color: #e6e3ff; }
 .app-gift .btn { width: 100%; min-height: 48px; margin: 0; justify-content: center; }
 .app-gift .ag-later { margin-top: 10px; background: #4a55d6 !important; border-color: #8d97ff !important; color: #fff !important; }
+
+/* The desktop app is already installed, so the website's install buttons are hidden there. */
+.is-desktop [data-install], .is-desktop #installApp, .is-desktop #installBox { display: none !important; }

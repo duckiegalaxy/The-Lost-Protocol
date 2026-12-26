@@ -79,6 +79,26 @@
   }
 
   // Formats a timestamp as a short local time string.
+  // Game invites travel as chat messages: the text starts with this tag followed by JSON (see tlp-live.js).
+  const INVITE_TAG = '\u2063invite:';
+  function inviteOf(text) {
+    if (typeof text !== 'string' || text.indexOf(INVITE_TAG) !== 0) return null;
+    try { const d = JSON.parse(text.slice(INVITE_TAG.length)); return d && d.c && d.k ? d : null; } catch (e) { return null; }
+  }
+  // The sender sees what the friend answered; the friend sees the invite and can join for two minutes.
+  function inviteHtml(d, mine, message) {
+    const game = esc(d.g || 'a game'), from = esc(d.n || 'A friend'), friend = esc(d.f || 'your friend');
+    if (mine) {
+      const status = (function () { try { return localStorage.getItem('tlp-invite-status-' + d.c) || 'waiting'; } catch (e) { return 'waiting'; } })();
+      const text = { waiting: 'Waiting for ' + friend + '…', yes: friend + ' joined ' + game + '.', no: friend + ' declined.', busy: friend + ' is busy right now.', none: friend + ' did not answer.' }[status] || 'Invite sent.';
+      return '<span class="ci-kick">' + game + '</span> ' + text;
+    }
+    const fresh = Date.now() - new Date(message.created_at).getTime() < 120000;
+    if (!fresh) return '<span class="ci-kick">' + game + '</span> ' + from + ' invited you. This invite has expired.';
+    return '<span class="ci-kick">' + game + '</span> <b>' + from + '</b> invited you to play ' + game + '. ' +
+      '<button type="button" class="chat-invite-join" data-invite-join="' + esc(d.c) + '" data-invite-kind="' + esc(d.k) + '">Join</button>';
+  }
+
   function formatTime(value) {
     const date = new Date(value);
     if (!date.getTime()) return '';
@@ -318,7 +338,9 @@
       body.className = 'chat-message-body';
       body.lang = /[\u0600-\u06ff]/.test(message.body) ? 'ar' : 'en';
       body.dir = /[\u0600-\u06ff]/.test(message.body) ? 'rtl' : 'ltr';
-      body.textContent = message.body;
+      const card = inviteOf(message.body);
+      if (card) { body.className = 'chat-message-body chat-invite-card'; body.innerHTML = inviteHtml(card, mine, message); }
+      else body.textContent = message.body;
       content.append(meta, body);
       if (!mine) {
         const report = document.createElement('button');
@@ -711,6 +733,13 @@
       if (decline) respondInvite(decline.dataset.inviteDecline, false);
     });
     $('#chatMessages').addEventListener('click', (event) => {
+      const join = event.target.closest('[data-invite-join]');
+      if (join) {
+        // Same room the live invite uses: duels and co-op open the arena, a voice call opens the call.
+        const call = join.dataset.inviteKind === 'call';
+        location.href = 'webgame.html?' + (call ? 'comms=' : 'live=') + encodeURIComponent(join.dataset.inviteJoin);
+        return;
+      }
       const report = event.target.closest('[data-report-message]');
       if (report) openReport(report.dataset.reportMessage);
     });

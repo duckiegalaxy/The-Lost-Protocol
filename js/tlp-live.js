@@ -106,12 +106,31 @@
    * @param {(answer:'yes'|'no'|'busy'|'none'|'refused')=>void} cb Called once.
    * @returns {{stop:Function}}
    */
+  // The invite also appears in the friend's chat as a card: "X invited you to play Y", with Join.
+  // The card is a chat message whose text starts with INVITE_TAG, so older chat pages show it as plain text.
+  var INVITE_TAG = '\u2063invite:';
+  function setStatus(code, status) { try { localStorage.setItem('tlp-invite-status-' + code, status); } catch (e) {} }
+  function sendCard(o) {
+    var c = sb(), A = window.TLP_AUTH, lr = A && A.getFriendsLearner ? A.getFriendsLearner() : null;
+    if (!c || !o.game || !lr || lr.isGuest || !(window.TLP_CONFIG && TLP_CONFIG.CHAT_ENABLED)) return;
+    setStatus(o.code, 'waiting');
+    var from = o.from || (me() && me().name) || 'A friend';
+    var client = window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + String(Math.random()).slice(2);
+    c.rpc('chat_start_dm', { p_learner_id: lr.id, p_friend_learner_id: o.to }).then(function (r) {
+      if (r.error || !r.data || !r.data.id) return;
+      var body = INVITE_TAG + JSON.stringify({ k: o.kind, c: String(o.code), g: o.game, n: from, f: o.toName || '', t: Date.now() }).slice(0, 900);
+      return c.rpc('chat_send_message', { p_learner_id: lr.id, p_conversation_id: r.data.id, p_body: body, p_client_id: client });
+    }).then(function () {}, function () {});
+  }
+
   function invite(o, cb) {
     var m = me(), c = sb(), timer = 0, id = '', over = false;
     var ch = c.channel(PRE + 'inbox-' + o.to);
+    sendCard(o);
     function stop(ans) {
       if (over) return; over = true;
       clearInterval(timer); delete waiting[o.code];
+      setStatus(o.code, ans || 'none');
       if (ans !== 'yes') send(ch, { type: 'cancel', code: o.code });
       setTimeout(function () { try { c.removeChannel(ch); } catch (e) {} }, 400);
       if (ans && cb) cb(ans);

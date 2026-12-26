@@ -65,7 +65,7 @@
   function ring() {
     if (L.inv) L.inv.stop();
     const f = L.to, mine = L; L.ringing = 'ring';
-    L.inv = TLP_LIVE.invite({ to: f.id, kind: L.M.kind, code: L.code }, a => { if (L === mine) { L.ringing = a; L.inv = null; draw(); } });
+    L.inv = TLP_LIVE.invite({ to: f.id, kind: L.M.kind, code: L.code, game: nameOf(L.M), from: L.me.name, toName: f.name }, a => { if (L === mine) { L.ringing = a; L.inv = null; draw(); } });
     draw();
   }
   function send(m) { if (L && L.ch && L.on) try { L.ch.send({ type: 'broadcast', event: 'm', payload: m }); } catch (e) {} }

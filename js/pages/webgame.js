@@ -4962,5 +4962,5 @@ async function startCall(room,to,name){
   try{await TLP_PRESENCE.start()}catch(e){}
   if(!TLP_PRESENCE.me()){commsStatus('Sign in to call a friend.');return}
   commsStatus('Calling '+name+'...');
-  commsRing=TLP_LIVE.invite({to:to,kind:'call',code:commsRoom},a=>{commsRing=null;if(a!=='yes')commsStatus({no:name+' declined the call.',busy:name+' is busy right now.',none:name+' did not answer.',refused:'The call could not be sent. Check that you are still friends.'}[a]||'')});
+  commsRing=TLP_LIVE.invite({to:to,kind:'call',code:commsRoom,game:'Voice call',toName:name},a=>{commsRing=null;if(a!=='yes')commsStatus({no:name+' declined the call.',busy:name+' is busy right now.',none:name+' did not answer.',refused:'The call could not be sent. Check that you are still friends.'}[a]||'')});
 }

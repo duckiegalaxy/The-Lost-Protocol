@@ -158,3 +158,9 @@ html.reduce-fx .chat-icon-btn:hover{transform:none}
 .tlp-ar-on .chat-message.mine .chat-message-body{border-radius:15px 4px 15px 15px}
 .tlp-ar-on .chat-message:not(.mine) .chat-message-body{border-radius:4px 15px 15px 15px}
 .tlp-ar-on .chat-conversation-top time,.tlp-ar-on .chat-thread-heading small,.tlp-ar-on .chat-member small,.tlp-ar-on .chat-pending-list small,.tlp-ar-on .chat-block-list small,.tlp-ar-on .chat-friend-choice small{direction:ltr;unicode-bidi:isolate;text-align:start}
+
+/* Game invites in the chat: the game name, the status, and a Join button for the friend. */
+.chat-invite-card { display: block; line-height: 1.5; }
+.chat-invite-card .ci-kick { display: inline-block; margin-inline-end: 6px; padding: 2px 9px; border-radius: 999px; font: 800 11px var(--sans, system-ui); letter-spacing: .08em; text-transform: uppercase; background: color-mix(in srgb, var(--a, #ffc21f) 22%, transparent); color: var(--fg, inherit); }
+.chat-invite-join { margin-top: 8px; display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--a, #ffc21f); color: #221a52; font: 800 15px var(--sans, system-ui); cursor: pointer; }
+.chat-invite-join:focus-visible { outline: 3px solid color-mix(in srgb, var(--a, #ffc21f) 60%, #fff); outline-offset: 2px; }
