@@ -14,3 +14,24 @@
 #dock a { min-width: 0; }
 #dock a span:not(.ar) { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 480px) { #dock a span:not(.ar) { font-size: 11px; } }
+
+/* Compete cards (duels, co-op, Robo Goblet) catch the eye: a moving colour sheen, a bobbing icon and a lift on hover. */
+.multi-card {
+  position: relative; overflow: hidden; isolation: isolate;
+  transition: transform .2s cubic-bezier(.2, .8, .3, 1), box-shadow .2s;
+}
+.multi-card::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; opacity: .22; pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, color-mix(in srgb, #fff 55%, transparent) 50%, transparent 70%);
+  background-size: 250% 100%; animation: multiSheen 4.5s ease-in-out infinite;
+}
+.multi-card:hover { transform: translateY(-4px); box-shadow: 0 16px 28px -12px color-mix(in srgb, var(--a, #ffc21f) 55%, transparent); }
+.multi-card .mc-ico { display: inline-block; animation: multiBob 2.6s ease-in-out infinite; }
+.multi-card:nth-child(2) .mc-ico { animation-delay: -.8s; }
+.multi-card:nth-child(3) .mc-ico { animation-delay: -1.6s; }
+@keyframes multiSheen { 0% { background-position: 120% 0; } 100% { background-position: -120% 0; } }
+@keyframes multiBob { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-4px) rotate(-6deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .multi-card::before, .multi-card .mc-ico { animation: none; }
+  .multi-card:hover { transform: none; }
+}

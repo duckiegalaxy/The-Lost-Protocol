@@ -164,7 +164,8 @@ function loop(now) {
     // First picture: the card prepares the scene in the background, so moving between pages stays smooth.
     if (!v.warm) { v.warm = v.renderer.compile(v.scene, v.camera); v.until = now + 1500; continue; }
     v.until = 0;
-    v.renderer.render(v.scene, v.camera); v.drawn++;
+    // A frame can fail while the graphics context starts up; skip it instead of stopping the picture.
+    try { v.renderer.render(v.scene, v.camera); v.drawn++; } catch (e) {}
   }
 }
 
