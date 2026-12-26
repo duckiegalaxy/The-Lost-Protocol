@@ -35,3 +35,24 @@
   .multi-card::before, .multi-card .mc-ico { animation: none; }
   .multi-card:hover { transform: none; }
 }
+
+/* Shop and Character Studio: the character is drawn in 3D; the flat picture only shows if 3D cannot start. */
+.shop-show-art.has-3d { position: relative; min-height: 230px; }
+.shop-show-art.has-3d > .av-svg { visibility: hidden; }
+.shop-show-art.has-3d > .tlp-preview3d { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+#avBig.has-3d { position: relative; min-height: 230px; }
+#avBig > .tlp-preview3d { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+
+/* Sparks Exchange (shop, lucky wheel, quests): the same purple sky and chunky buttons as the rest of the game. */
+.econ-modal { background: rgba(26, 10, 56, .72); }
+.tlpm.econ-modal .econ-pan.tlpm-pan, .tlpm.econ-modal .econ-pan.tlpm-pan:has(.wheel-stage) {
+  background: linear-gradient(165deg, #3b2a8c 0%, #5d2f9a 55%, #8a3a86 100%);
+  border: 2px solid rgba(255, 214, 110, .38); border-radius: 26px;
+  box-shadow: 0 10px 0 #1b1248, 0 30px 60px rgba(0, 0, 0, .45);
+}
+.tlpm.econ-modal .econ-head { border-bottom-color: rgba(255, 214, 110, .25); }
+.econ-modal .econ-head .lab, .econ-modal .lab { color: #ffd66e; }
+.econ-modal .econ-btn { border-radius: 14px; box-shadow: 0 5px 0 #1b1248; font-weight: 800; }
+.econ-modal .econ-btn.pri { background: linear-gradient(180deg, #ffd66e, #ff9f43); color: #2b1450; box-shadow: 0 5px 0 #8a4b12; }
+.econ-modal .econ-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #1b1248; }
+.econ-modal .shop-showcase, .econ-modal .wheel-panel, .econ-modal .shop-deal { background: rgba(20, 8, 46, .45); border-color: rgba(255, 214, 110, .22); }

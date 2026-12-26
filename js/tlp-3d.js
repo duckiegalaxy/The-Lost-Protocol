@@ -237,7 +237,7 @@ function hat(head, id, main, tip, glow) {
 const flat = c => toy(c, { flatShading: true, roughness: .18 });
 const CREW = {
   loopi: { hat: [.02, .78], face: [0, .6, .84], make(k) {
-    add(k.head, pillow(1.3, 1.24, 1.16, 2.3), k.main);
+    add(k.head, pillow(1.3, 1.24, 1.16, 2.3), k.flow);
     const ring = pivot(k.head, 0, 0, 0);
     add(ring, new T.TorusGeometry(.93, .13, 18, 56, 5.2), k.tip);
     add(ring, new T.ConeGeometry(.27, .46, 20), k.third, Math.cos(5.35) * .93, Math.sin(5.35) * .93, 0, 0, 0, 5.35);
@@ -406,18 +406,31 @@ const LOOPS = {
 const FACE = { cheer: 'happy', jump: 'happy', dance: 'happy', wave: 'happy', spin: 'happy', sad: 'sad', shake: 'sad', poke: 'wow', think: 'think' };
 
 // look: optional fixed avatar settings. Without it the player's own avatar is used.
+// A head material with a bright band of light that flows through it, like water moving inside the head.
+function flowing(mat) {
+  const u = { value: 0 };
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uFlow = u;
+    sh.fragmentShader = 'uniform float uFlow;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      float flow = sin(vViewPosition.y * 4.5 + vViewPosition.x * 2.5 - uFlow * 2.4) * .5 + .5;
+      totalEmissiveRadiance += diffuseColor.rgb * smoothstep(.5, .95, flow) * .6;`);
+  };
+  mat.userData.flow = u;
+  return mat;
+}
 function makeCharacter(look) {
   const root = new T.Group();
-  let body, head, armL, armR, legL, legR, top, tail, faceTex, core, extra, wear, pet, skin, shine, own, faceKey = '', act = null, talkUntil = 0, blinkAt = 2, lx = 0, ly = 0;
+  let flowU, body, head, armL, armR, legL, legR, top, tail, faceTex, core, extra, wear, pet, skin, shine, own, faceKey = '', act = null, talkUntil = 0, blinkAt = 2, lx = 0, ly = 0;
   const cv = document.createElement('canvas'); cv.width = 768; cv.height = 528;
   const c = cv.getContext('2d'); c.scale(3, 3); // drawn at three times its 256 x 176 layout
 
   function build() {
     free(root); root.clear(); faceKey = '';
-    const av = window.TLP_AVATAR, cfg = look || (av ? av.get() : {}), kit = CREW[cfg.animal];
+    const av = window.TLP_AVATAR, cfg = look || (av ? av.get() : {}), kit = CREW[cfg.animal] || ANIMAL_KIT[cfg.animal];
     skin = !!kit && !kit.dark;
     const pal = cfg.pal || (av && av.palette(cfg.b)) || ['#35c9e8', '#67e8f9', '#fde047'];
     const main = toy(pal[0]), tip = toy(pal[1]), glow = lamp(pal[2], 1.3), dark = toy('#0a1122', { roughness: .12 });
+    const flow = flowing(toy(pal[0])); flowU = flow.userData.flow;
     shine = glow; own = LOOPS[cfg.anim] || LOOPS.idle;
     body = pivot(root, 0, 0, 0);
     core = null;
@@ -433,9 +446,9 @@ function makeCharacter(look) {
     if (limbs) [armL, armR].forEach(a => { add(a, new T.CapsuleGeometry(.12, .34, 8, 24), main, 0, -.26, 0); add(a, new T.SphereGeometry(.19, 28, 20), tip, 0, -.56, 0); });
     head = pivot(body, 0, 1.82, 0);
     extra = null;
-    if (kit) extra = kit.make({ head, body, armL, armR, main, tip, glow, third: toy(pal[2]), pal });
+    if (kit) extra = kit.make({ head, body, armL, armR, main, tip, glow, flow, third: toy(pal[2]), pal });
     else {
-      add(head, pillow(1.62, 1.26, 1.24, 3.6), main);
+      add(head, pillow(1.62, 1.26, 1.24, 3.6), flow);
       add(head, pillow(1.28, .88, .3, 4.5), dark, 0, 0, .54);
     }
     faceTex = new T.CanvasTexture(cv); faceTex.colorSpace = T.SRGBColorSpace; faceTex.anisotropy = 8;
@@ -503,6 +516,7 @@ function makeCharacter(look) {
       armL.rotation.set(p.alx, 0, -p.al); armR.rotation.set(p.arx, 0, p.ar);
       legL.rotation.x = p.leg; legR.rotation.x = -p.leg;
       if (core) core.scale.setScalar(1 + Math.sin(t * 3.4) * .1);
+      if (flowU) flowU.value = t;
       if (extra) extra(t);
       if (wear) wear(t);
       if (pet) { pet.position.y = .5 + Math.sin(t * 2.6) * .1; pet.material.rotation = Math.sin(t * 1.9) * .1; }
@@ -515,6 +529,29 @@ function makeCharacter(look) {
   };
 }
 
+// Animals get the same kind of 3D kit as the Nexus Crew: a glossy head, dark crew-style eyes,
+// a ring that turns round the head, and the details that make each species recognisable.
+const ANIMAL_DETAIL = {
+  cat(k) { [-1, 1].forEach(s => [0, .16].forEach(dy => add(k.head, new T.CapsuleGeometry(.02, .6, 6, 12), k.glow, s * .66, .14 - dy, .66, 0, 0, Math.PI / 2 + s * .1))); },
+  dog(k) { add(k.head, new T.SphereGeometry(.13, 24, 18), toy('#0b1220', { roughness: .2 }), 0, .18, .68); },
+  fox(k) { [-1, 1].forEach(s => add(k.head, new T.SphereGeometry(.22, 24, 18), k.tip, s * .62, -.22, .42)); },
+  panda(k) { [-1, 1].forEach(s => add(k.head, new T.SphereGeometry(.24, 24, 18), toy('#0b1220', { roughness: .3 }), s * .32, .2, .6, 0, 0, 0)); },
+  tiger(k) { [-.34, 0, .34].forEach((x, i) => add(k.head, pillow(.14, .34, .18, 2), k.tip, x, .58 - Math.abs(i - 1) * .06, .3, 0, 0, x * .6)); },
+  horse(k) { [-.5, -.1, .3].forEach((z, i) => add(k.head, pillow(.36, .3, .36, 2), k.tip, 0, .6 + i * .05, z - .3)); },
+  dragon(k) { [-.5, 0, .5].forEach(z => add(k.head, new T.ConeGeometry(.12, .38, 16), k.glow, 0, .7, z - .1, 0, 0, 0)); },
+  bunny() {}, giraffe() {}, axolotl() {}
+};
+const ANIMAL_KIT = {};
+Object.keys(ANIMAL_DETAIL).forEach(id => {
+  ANIMAL_KIT[id] = { hat: [.1, .8], face: [0, .66, .9], make(k) {
+    add(k.head, pillow(1.6, 1.26, 1.22, 3.6), k.flow);
+    ears(k.head, EARS[id], k.main, k.tip, k.glow);
+    ANIMAL_DETAIL[id](k);
+    const ring = pivot(k.head, 0, .05, 0);
+    add(ring, new T.TorusGeometry(.98, .045, 14, 56), k.glow);
+    return t => { ring.rotation.z = t * 1.1; };
+  } };
+});
 // The fixed look of one crew member in its own colours.
 const crewLook = id => { const c = window.TLP_AVATAR && TLP_AVATAR.crew && TLP_AVATAR.crew[id]; return c && { animal: id, b: 'blue', pal: c.pal, gear: 'none', hat: 'none', pet: 'none' }; };
 
@@ -855,6 +892,21 @@ function tunnel(intro) {
 }
 // Frees a view that will not be shown again.
 function drop(v) { views.splice(views.indexOf(v), 1); v.ro.disconnect(); v.io.disconnect(); free(v.scene); v.renderer.dispose(); v.renderer.forceContextLoss(); }
+
+// One character as a small 3D picture, for the shop and the Character Studio.
+// release() frees its graphics context; call it before the holder is redrawn.
+function preview(holder, look, zoom) {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'b3-canvas tlp-preview3d'; canvas.setAttribute('aria-hidden', 'true');
+  holder.appendChild(canvas);
+  const who = makeCharacter(look);
+  const v = makeView(canvas, 30, (t, dt) => { who.update(t, dt, canvas); v.camera.lookAt(0, 1.3, 0); }, 30);
+  lights(v);
+  v.camera.position.set(0, 2.1, 9 / (zoom || 1));
+  v.scene.add(who.root);
+  return { view: v, release() { drop(v); canvas.remove(); } };
+}
+window.TLP_3D = Object.assign(window.TLP_3D || {}, { preview });
 
 /* ---------- Story: the Nexus city, whose lights follow the plot ---------- */
 let city;

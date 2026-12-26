@@ -202,7 +202,7 @@
   function stop() { if (A) { cancelAnimationFrame(A.raf); removeEventListener('resize', A.size); if (A.view) A.view.drop(); A = null; } }
   let mod = null;
   async function play(R, canvas, opt) {
-    const me = A = { R, t: opt.at || 0, speed: 1, on: true, last: 0, tick: -1, view: null, opt, size: () => me.view && me.view.size() };
+    const me = A = { R, t: opt.at || 0, speed: 1, on: true, last: 0, tick: -1, view: null, canvas, opt, size: () => me.view && me.view.size() };
     addEventListener('resize', me.size);
     try { mod = mod || await import('./goblet-3d.js?v=2'); if (A !== me) return; me.view = mod.mount(canvas); }
     catch (e) {
@@ -218,7 +218,13 @@
       // Ten ticks a second: a match takes about a minute.
       if (me.on && !document.hidden) me.t = Math.min(R.map.end, me.t + dt / 100 * me.speed);
       if (opt.demo && me.t >= R.map.end) me.t = 0;
-      me.view.draw(me.t, now);
+      try { me.view.draw(me.t, now); }
+      catch (e) {
+        // The 3D picture failed mid-match (its graphics context dropped): switch to the flat drawing and keep the match going.
+        if (A !== me) return;
+        try { me.view.drop(); } catch (x) {}
+        const c = me.canvas.cloneNode(); me.canvas.replaceWith(c); me.canvas = c; me.view = flat(c); me.view.load(R);
+      }
       if (!opt.demo && Math.floor(me.t) !== me.tick) { me.tick = Math.floor(me.t); board(R, me.tick); }
       if (!opt.demo && !opt.replay && me.t >= R.map.end) { me.wait = me.wait || now; if (now - me.wait > 1800) results(R); }
     };

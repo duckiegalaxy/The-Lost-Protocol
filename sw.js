@@ -5,7 +5,7 @@
  * offline fallback, and serves cached scripts and styles with revalidation.
  */
 
-const CACHE = 'tlp-2026-12-26-ui-v48';
+const CACHE = 'tlp-2026-12-26-ui-v49';
 const CDN = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net)\//;
 const SHELL = [
   'index.html', 'webgame.html', 'bonus.html', 'auth.html', 'parent.html',

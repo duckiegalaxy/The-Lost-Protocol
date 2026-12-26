@@ -383,6 +383,13 @@
     return c;
   }
   var shopCat = 'all', shopPreviewId = '', shopQuery = '';
+  // The shop's character is drawn in 3D when the 3D layer is there; the flat picture stays underneath as the fallback.
+  var preview3d = null;
+  function mountPreview(holder, cfg) {
+    if (preview3d) { preview3d.release(); preview3d = null; }
+    if (!holder || !window.TLP_3D || !TLP_3D.preview) return;
+    try { preview3d = TLP_3D.preview(holder, cfg, 1.15); holder.classList.add('has-3d'); } catch (e) { preview3d = null; }
+  }
   SHOP = SHOP.reduce(function (items, it) { var at = items.findIndex(function (x) { return x.id === it.id; }); if (at < 0) items.push(it); else if (it.price < items[at].price) items[at] = it; return items; }, []);
   // One item a day costs 30% less. The same day gives the same item to everyone,
   // and every price shown or charged goes through priceOf().
@@ -1052,6 +1059,7 @@
     }).join('');
     el.innerHTML = showcase + (query || shopCat !== 'all' ? '' : dealHtml + platesHtml + crewHtml) + '<div class="shop-toolbar"><div><span class="shop-show-kicker">THE COLLECTION</span><h3>Find your look</h3></div><label class="shop-search"><span class="sr-only">Search items</span><input id="shopSearch" type="search" value="' + esc(shopQuery) + '" placeholder="Search outfits, pets, effects" autocomplete="off"></label><button type="button" class="econ-btn" id="shopRandom">Surprise me</button></div>' +
       '<div class="shop-tabs">' + tabs + '</div><div class="shop-result-count">' + items.length + ' item' + (items.length === 1 ? '' : 's') + '</div><div class="es-grid' + (shopCat === 'plates' ? ' plates' : '') + '">' + (grid || '<p class="crew-desc">No items match this search.</p>') + '</div>';
+    if (selected && selected.kind !== 'title') mountPreview(el.querySelector('.shop-show-art'), displayCfg);
     var search = el.querySelector('#shopSearch'); if (search) search.oninput = function () { var at = search.selectionStart; shopQuery = search.value; renderShop(); var next = el.querySelector('#shopSearch'); if (next) { next.focus(); next.setSelectionRange(at, at); } };
     // A random full outfit to try on. Nothing is bought or saved.
     el.querySelector('#shopRandom').onclick = function () {
@@ -1060,7 +1068,9 @@
         var pool = SHOP.filter(function (it) { return it.id.indexOf(g + ':') === 0; }), it = pool[Math.floor(Math.random() * pool.length)];
         look = previewConfig(it, look); names.push(it.name);
       });
+      if (preview3d) { preview3d.release(); preview3d = null; }
       el.querySelector('.shop-show-art').innerHTML = art(look, 160);
+      mountPreview(el.querySelector('.shop-show-art'), look);
       el.querySelector('.shop-show-copy').innerHTML = '<span class="shop-show-kicker">RANDOM LOOK</span><h3>Trying it on</h3><p>' + esc(names.join(' + ')) + '</p><div class="shop-show-actions"><span class="shop-balance">Tap Surprise me again for another one.</span></div>';
       el.querySelector('.shop-showcase').scrollIntoView({ block: 'nearest' });
     };

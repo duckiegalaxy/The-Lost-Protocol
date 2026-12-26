@@ -978,7 +978,9 @@
 
 
   var modal = null, activeGroup = 'animal', modalOpener = null, bodyOverflow = '';
+  var big3d = null, big3dKey = '';
   function closeModal() {
+    if (big3d) { big3d.release(); big3d = null; }
     if (!modal || modal.hidden) return;
     modal.hidden = true;
     document.body.style.overflow = bodyOverflow;
@@ -1026,7 +1028,14 @@
     if (!modal || modal.hidden) return;
     var st = todayProg();
     var big = modal.querySelector('#avBig');
-    big.innerHTML = '<span class="av-anim ' + animClass() + '" aria-hidden="true">' + svg(cfg, 154) + '</span>';
+    // The explorer is drawn in 3D; it is redrawn only when its look changes, and the flat picture is the fallback.
+    var key3 = JSON.stringify([cfg.animal, cfg.b, cfg.pal, cfg.gear, cfg.hat, cfg.face, cfg.pet, cfg.anim]);
+    if (!(big3d && big3dKey === key3 && big.contains(big3d.view.canvas))) {
+      if (big3d) { big3d.release(); big3d = null; }
+      big.innerHTML = '';
+      try { if (window.TLP_3D && TLP_3D.preview) { big3d = TLP_3D.preview(big, cfg, 1.25); big3dKey = key3; big.classList.add('has-3d'); } } catch (e) { big3d = null; }
+      if (!big3d) { big.classList.remove('has-3d'); big.innerHTML = '<span class="av-anim ' + animClass() + '" aria-hidden="true">' + svg(cfg, 154) + '</span>'; }
+    }
     var meta = modal.querySelector('#avMeta');
     var learner = A() && A().getActiveLearner && A().getActiveLearner(), name = learner && learner.name || 'Player';
     var loadout = GROUPS.map(function (g) { var item = find(g.key, cfg[g.key]); return '<span><i>' + esc(g.title) + '</i><b>' + esc(item ? item.name : 'Default') + '</b></span>'; }).join('');
