@@ -25,3 +25,17 @@ a.deepStrictEqual([' Shop\n', 'id: shop', '**shop**', 'none.'].map(r => G.readRe
 a.strictEqual(G.readReply('leaderboard').id, 'board');
 for (const bad of ['admin', 'hello there', '']) a.strictEqual(G.readReply(bad), null, bad);
 console.log('guide ok, longest request', p.length);
+// Typos: a near miss finds the place, but only as a suggestion ("did you mean"), never by opening it.
+a.strictEqual(G.fuzzy('shpo').id, 'shop');
+a.strictEqual(G.fuzzy('cat').id, null, 'three letter words get no typo allowance');
+a.strictEqual(G.fuzzy('leaderbord').id, 'board');
+a.strictEqual(G.match('stop').id, null, 'a near miss is never an exact match');
+a.strictEqual(G.match('shpo').id, null, 'typos are not exact matches');
+// Suggestions while typing start with what was typed.
+a.ok(G.suggest('sho').some(p => p.id === 'shop'));
+a.strictEqual(G.suggest('a').length, 0);
+// Game questions are answered without the AI.
+a.ok(G.faq('what is the lifeline?') && G.faq('do I need an account') && G.faq('can I play offline'));
+a.strictEqual(G.faq('what is a loop'), null);
+console.log('guide typos + faq ok');
+

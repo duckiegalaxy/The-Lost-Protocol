@@ -74,6 +74,10 @@
 #home .todaycard[hidden] {
   display: none;
 }
+/* Keep the content at the top when the card is stretched to match its neighbours, and show daily progress at the bottom. */
+#home .todaycard { align-content: start; }
+#home .todaycard .tc-bar { margin-top: auto; height: 8px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--a) 14%, transparent); }
+#home .todaycard .tc-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--a), var(--b, var(--a))); transition: width .5s ease; }
 
 #home .tc-head {
   display: flex;

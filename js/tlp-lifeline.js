@@ -180,8 +180,7 @@
     el.innerHTML =
       '<div class="lf-head"><span class="lf-title">LIFELINE</span><span class="lf-count">' + s.left + '/' + s.max + '</span></div>' +
       '<div class="lf-bar" role="img" aria-label="Lifeline ' + s.left + ' of ' + s.max + '">' + cells + '</div>' +
-      '<div class="lf-sub">energy reserve · refills daily</div>' +
-      '<div class="lf-tip" role="tooltip">Refreshes in <b>' + fmtDur(msToMidnight()) + '</b></div>';
+      '<div class="lf-sub">Energy for guardian fights · refills in <b>' + fmtDur(msToMidnight()) + '</b></div>';
     if (widgets.indexOf(el) < 0) widgets.push(el);
     tick();
   }
@@ -202,8 +201,8 @@
       widgets = widgets.filter(function (el) { return el.isConnected; });
       if (!widgets.length) { clearInterval(tickT); tickT = null; return; }
       widgets.forEach(function (el) {
-        var tip = el.querySelector('.lf-tip b');
-        if (tip) tip.textContent = fmtDur(msToMidnight());
+        var left = el.querySelector('.lf-sub b');
+        if (left) left.textContent = fmtDur(msToMidnight());
         var day = today();
         if (state && state.day !== day) { state = localLoad(); if (el._lfRender) el._lfRender(); }
       });

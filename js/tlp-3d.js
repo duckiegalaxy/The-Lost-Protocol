@@ -575,18 +575,87 @@ function heroHost(holder, zoom, look) {
 function companion(look) {
   const box = document.createElement('div');
   box.id = 'b3';
-  box.innerHTML = '<canvas class="b3-canvas" aria-hidden="true"></canvas><button type="button" class="b3-hit" aria-label="Ask your robot for a tip"></button><button type="button" class="b3-x" aria-label="Hide the robot" title="Hide the robot">&times;</button>';
+  box.innerHTML = '<canvas class="b3-canvas" aria-hidden="true"></canvas><button type="button" class="b3-hit" aria-label="Ask your robot for a tip"></button><button type="button" class="b3-x" aria-label="Turn the robot off" title="Turn the robot off">&times;</button>';
   document.body.appendChild(box);
+  // The bin appears while the robot is dragged. Dropping the robot on it turns the robot off until Settings turns it on.
+  const bin = document.createElement('div');
+  bin.id = 'b3Bin'; bin.className = 'b3-bin'; bin.setAttribute('aria-hidden', 'true');
+  bin.innerHTML = '<span class="b3-lid">&#128465;</span><span class="b3-binlab">Drop here to turn off</span>';
+  document.body.appendChild(bin);
   const canvas = $('canvas', box), who = makeCharacter(look);
   const v = makeView(canvas, 30, (t, dt) => who.update(t, dt, canvas), 30);
   lights(v);
   v.camera.position.set(0, 2.1, 7.8); v.camera.lookAt(0, 1.62, 0);
   v.scene.add(who.root);
   hosts.push({ view: v, who, bubble: bubble(box), timer: 0 });
-  const off = on => { box.classList.toggle('off', on); try { localStorage.setItem('tlp-buddy-off', on ? '1' : '0'); } catch (e) {} };
-  try { box.classList.toggle('off', localStorage.getItem('tlp-buddy-off') === '1'); } catch (e) {}
-  $('.b3-hit', box).onclick = () => { if (box.classList.contains('off')) { off(false); setTimeout(() => say('I am back!', 'أنا رجعت!', 'wave', true), 150); } else poke(); };
-  $('.b3-x', box).onclick = () => off(true);
+
+  const store = (k, val) => { try { if (val == null) localStorage.removeItem(k); else localStorage.setItem(k, val); } catch (e) {} };
+  const load = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const setOff = on => { box.classList.toggle('off', on); store('tlp-buddy-off', on ? '1' : '0'); };
+
+  // Position: saved as left/top in pixels and kept inside the screen on every size.
+  const place = (x, y) => {
+    const w = box.offsetWidth || 128, h = box.offsetHeight || 150;
+    x = Math.max(4, Math.min(innerWidth - w - 4, x));
+    y = Math.max(4, Math.min(innerHeight - h - 4, y));
+    box.style.left = x + 'px'; box.style.top = y + 'px'; box.style.right = 'auto'; box.style.bottom = 'auto';
+    return { x, y };
+  };
+  const saved = (() => { try { return JSON.parse(load('tlp-buddy-pos') || 'null'); } catch (e) { return null; } })();
+  if (saved && typeof saved.x === 'number') place(saved.x, saved.y);
+  addEventListener('resize', () => { if (box.style.left) { const r = box.getBoundingClientRect(); place(r.left, r.top); } });
+
+  const hit = (el, x, y) => { const r = el.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
+  let drag = null, moved = false, justDragged = false;
+  box.addEventListener('pointerdown', e => {
+    if (e.target.closest('.b3-x') || box.classList.contains('off')) return;
+    const r = box.getBoundingClientRect();
+    drag = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top, sx: e.clientX, sy: e.clientY };
+    moved = false;
+  });
+  addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
+    if (!moved) { moved = true; box.classList.add('dragging'); bin.classList.add('on'); try { box.setPointerCapture(e.pointerId); } catch (err) {} }
+    place(e.clientX - drag.dx, e.clientY - drag.dy);
+    bin.classList.toggle('hot', hit(bin, e.clientX, e.clientY));
+  });
+  const end = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const wasMoved = moved, overBin = wasMoved && hit(bin, e.clientX, e.clientY);
+    drag = null; moved = false;
+    box.classList.remove('dragging'); bin.classList.remove('on', 'hot');
+    if (!wasMoved) return;
+    justDragged = true; setTimeout(() => { justDragged = false; }, 0);
+    if (overBin) {
+      box.classList.add('bye');
+      say('Bye bye! You can turn me back on in Settings.', 'باي باي! تقدر تشغّلني من الإعدادات.', 'wave', true);
+      setTimeout(() => { box.classList.remove('bye'); setOff(true); }, 900);
+      return;
+    }
+    const r = box.getBoundingClientRect();
+    store('tlp-buddy-pos', JSON.stringify(place(r.left, r.top)));
+  };
+  addEventListener('pointerup', end);
+  addEventListener('pointercancel', end);
+
+  // Only one click action: a plain tap asks for a tip, and a drag never counts as a tap.
+  $('.b3-hit', box).onclick = e => {
+    if (justDragged) { e.preventDefault(); return; }
+    if (box.classList.contains('off')) { setOff(false); setTimeout(() => say('I am back!', 'أنا رجعت!', 'wave', true), 150); } else poke();
+  };
+  $('.b3-x', box).onclick = () => {
+    box.classList.add('bye');
+    say('Bye bye! You can turn me back on in Settings.', 'باي باي! تقدر تشغّلني من الإعدادات.', 'wave', true);
+    setTimeout(() => { box.classList.remove('bye'); setOff(true); }, 900);
+  };
+  // Settings turns the robot on or off through this, and the page shows the current state.
+  window.TLP_BUDDY = {
+    isOff: () => box.classList.contains('off'),
+    set: on => { if (on) { setOff(false); say('I am back!', 'أنا رجعت!', 'wave', true); } else setOff(true); }
+  };
+  if (load('tlp-buddy-off') === '1') box.classList.add('off');
+
   // One character at a time: the corner robot steps aside for a hero or the mission stage.
   setInterval(() => {
     const other = hosts.some(h => h.view !== v && h.view.on), game = $('#game');

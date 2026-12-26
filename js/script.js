@@ -607,10 +607,12 @@ async function renderToday() {
         daily = JSON.parse(savedProgressItem('daily') || 'null');
     } catch (e) {
     }
+    let pct = 0;
     if (daily && daily.date === dayStamp() && Array.isArray(daily.ids)) {
         const goals = daily.goals || {};
         const claimed = daily.claimed || [];
         const done = daily.ids.filter((id) => (daily.prog[id] || 0) >= (goals[id] || Infinity)).length;
+        pct = Math.round(Math.min(3, done) / 3 * 100);
         const ready = daily.ids.filter((id) => claimed.indexOf(id) < 0 && (daily.prog[id] || 0) >= (goals[id] || Infinity)).length;
         if (!done) {
             $('#tcDaily').textContent = '3';
@@ -625,6 +627,9 @@ async function renderToday() {
         $('#tcDaily').textContent = '3';
         $('#tcDailyNote').textContent = 'daily goals waiting today';
     }
+
+    const bar = $('#tcBar');
+    if (bar) bar.style.width = pct + '%';
 
     let started = false;
     try {

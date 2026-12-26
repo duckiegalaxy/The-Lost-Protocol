@@ -79,6 +79,84 @@
     return { id: best && !tie ? best.id : null, go: GO.test(t), ask: ASK.test(t) };
   }
 
+  // ---- Typos, "did you mean" and suggestions ----------------------------------------------
+  // Typing distance: one step per inserted, removed or replaced letter, and one step for two swapped neighbours.
+  function edits(a, b) {
+    var rows = [], i, j, cost;
+    for (i = 0; i <= a.length; i++) { rows[i] = []; rows[i][0] = i; }
+    for (j = 0; j <= b.length; j++) rows[0][j] = j;
+    for (i = 1; i <= a.length; i++) {
+      for (j = 1; j <= b.length; j++) {
+        cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        rows[i][j] = Math.min(rows[i - 1][j] + 1, rows[i][j - 1] + 1, rows[i - 1][j - 1] + cost);
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) rows[i][j] = Math.min(rows[i][j], rows[i - 2][j - 2] + 1);
+      }
+    }
+    return rows[a.length][b.length];
+  }
+  // Short words get no typo allowance, so "cat" never turns into "cut" by accident.
+  function allowed(len) { return len <= 3 ? 0 : len <= 5 ? 1 : 2; }
+
+  // Forgives typos in single-word keywords. Returns { id, word } only when exactly one place fits best.
+  function fuzzy(text) {
+    var words = norm(text).split(' ').filter(function (w) { return w.length >= 3; });
+    var best = null, tie = false;
+    PLACES.forEach(function (p) {
+      var score = 0, hit = '';
+      p.keys.forEach(function (k) {
+        if (k.indexOf(' ') >= 0 || WEAK.test(k) || k.length < 4) return;
+        words.forEach(function (w) {
+          var d = edits(w, k);
+          if (d > 0 && d <= allowed(Math.min(k.length, w.length)) && 10 - d * 3 > score) { score = 10 - d * 3; hit = k; }
+        });
+      });
+      if (!score) return;
+      if (!best || score > best.score) { best = { id: p.id, score: score, word: hit }; tie = false; }
+      else if (score === best.score) tie = true;
+    });
+    return best && !tie ? best : { id: null };
+  }
+
+  // Suggestions while typing: places whose names or keywords start with the text, or hold one of its words.
+  function suggest(text, limit) {
+    var q = norm(text), words = q.split(' ').filter(Boolean), rank = [];
+    if (q.length < 2) return [];
+    PLACES.forEach(function (p) {
+      if (p.id === 'arabic') return;
+      var score = 0;
+      p.keys.forEach(function (k) {
+        if (k.indexOf(q) === 0) score = Math.max(score, 3);
+        else if (words.some(function (w) { return w.length >= 2 && k.indexOf(w) === 0; })) score = Math.max(score, 2);
+      });
+      if (score) rank.push({ id: p.id, score: score });
+    });
+    rank.sort(function (a, b) { return b.score - a.score; });
+    return rank.slice(0, limit || 5).map(function (r) { return byId(r.id); });
+  }
+
+  // Answers to questions about the game itself, so the Guide works without the AI. Every sentence is true for this game.
+  var FAQ = [
+    { k: 'lifeline|lives|life|energy|hearts|lose a life|حياه|حياة|طاقه|قلوب', q: ['What is the lifeline?', 'ما هي الحياة؟'],
+      en: 'The lifeline is your daily energy for guardian fights. Losing a guardian fight costs one. It refills every day at midnight UTC, and the bar shows how many you have left.',
+      ar: 'الحياة هي طاقتك اليومية لمعارك الحراس. خسارة معركة مع أحد الحراس تكلّفك واحدة. تتجدد كل يوم عند منتصف الليل بتوقيت UTC، والشريط يوضح كم بقي لك.' },
+    { k: 'account|sign in|login|log in|guest|without an account|no account|بدون حساب|حساب|تسجيل', q: ['Do I need an account?', 'هل أحتاج إلى حساب؟'],
+      en: 'No. You can play as a guest. Sign in only to save your progress online and to play with friends.',
+      ar: 'لا. يمكنك اللعب كضيف. سجّل الدخول فقط لحفظ تقدمك على الإنترنت وللعب مع الأصدقاء.' },
+    { k: 'offline|no internet|without internet|no connection|بدون انترنت|بدون إنترنت|اوفلاين|أوفلاين', q: ['Can I play offline?', 'هل يمكنني اللعب بدون إنترنت؟'],
+      en: 'Yes. Lessons you have opened once keep working without internet. Sign-in, scores and friends need a connection.',
+      ar: 'نعم. الدروس التي فتحتها مرة واحدة تعمل بدون إنترنت. تسجيل الدخول والنقاط والأصدقاء تحتاج إلى اتصال.' }
+  ];
+  FAQ.forEach(function (f) { f.keys = f.k.split('|').map(norm).filter(Boolean); });
+  function faq(text) {
+    var t = ' ' + norm(text) + ' ', best = null;
+    FAQ.forEach(function (f) {
+      f.keys.forEach(function (k) {
+        if (t.indexOf(' ' + k + ' ') >= 0 && (!best || k.length > best.len)) best = { f: f, len: k.length };
+      });
+    });
+    return best ? best.f : null;
+  }
+
   // ---- Asking the AI ----------------------------------------------------------------------
   // The function also serves the programming tutor, so the request states the task in full.
   // Only the names of the places and the typed text are sent, never the player's name or progress.
@@ -97,7 +175,7 @@
     return id ? { id: id } : null;
   }
 
-  var api = { PLACES: PLACES, norm: norm, match: match, prompt: prompt, readReply: readReply };
+  var api = { PLACES: PLACES, norm: norm, match: match, fuzzy: fuzzy, suggest: suggest, faq: faq, prompt: prompt, readReply: readReply };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
 
   // ---- Page helpers -----------------------------------------------------------------------
@@ -149,12 +227,14 @@
       return;
     }
     if (!p.page) return;
+    if (p.id === 'tutor' && lastQ && here === 'tutor') { var ti = document.getElementById('tutorInput'); if (ti) { ti.value = lastQ; ti.dispatchEvent(new Event('input')); ti.focus(); toggle(false); return; } }
+    if (p.id === 'tutor' && lastQ) { location.href = 'tutor.html?ask=' + encodeURIComponent(lastQ); return; }
     if (p.page === here && !p.sel && !p.call) { toggle(false); scrollTo(0, 0); return; }
     location.href = p.page + '.html' + (p.sel || p.call ? '?go=' + p.id : '');
   }
 
   // ---- Panel ------------------------------------------------------------------------------
-  var btn, panel, cache = {}, turn = 0, rec = null;
+  var btn, panel, cache = {}, turn = 0, rec = null, lastQ = '';
   var CHIPS = [['I am new here', 'أنا جديد هنا'], ['How do I get Sparks?', 'كيف أحصل على Sparks؟'], ['Play with a friend', 'العب مع صديق'], ['Which level suits me?', 'ما المستوى المناسب لي؟']];
 
   function build() {
@@ -183,9 +263,10 @@
     panel.innerHTML =
       '<header><b>' + L('Where do you want to go?', 'إلى أين تريد أن تذهب؟') + '</b><button type="button" class="gd-ic" data-voice></button>' +
       '<button type="button" class="gd-ic" data-close aria-label="' + L('Close', 'إغلاق') + '">✕</button></header>' +
-      '<form><input type="text" maxlength="200" autocomplete="off" aria-label="' + L('Ask the guide', 'اسأل المرشد') + '" placeholder="' + L('Try: change my character', 'جرّب: أريد تغيير شخصيتي') + '">' +
+      '<form><input type="text" maxlength="200" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="gdSugg" aria-expanded="false" aria-label="' + L('Ask the guide', 'اسأل المرشد') + '" placeholder="' + L('Try: change my character', 'جرّب: أريد تغيير شخصيتي') + '">' +
       '<button type="button" class="gd-ic" data-mic aria-label="' + L('Speak', 'تحدث') + '">🎤</button>' +
-      '<button type="submit" class="gd-send">' + L('Ask', 'اسأل') + '</button></form>' +
+      '<button type="submit" class="gd-send">' + L('Ask', 'اسأل') + '</button>' +
+      '<ul class="gd-sugg" id="gdSugg" role="listbox" hidden></ul></form>' +
       '<div class="gd-out" role="status" aria-live="polite" hidden></div>' +
       '<div class="gd-chips">' + CHIPS.map(function (c) { return '<button type="button" data-ask>' + L(c[0], c[1]) + '</button>'; }).join('') + '</div>' +
       '<button type="button" class="gd-tour" data-go="tour"><i aria-hidden="true">👋</i> ' + L('Show me around this page', 'خذني في جولة في هذه الصفحة') + '</button>' +
@@ -196,7 +277,13 @@
       }).join('');
     var vb = $('[data-voice]', panel), input = $('input', panel);
     voiceIcon(vb, 'Read answers aloud', 'اقرأ الإجابات بصوت');
-    $('form', panel).onsubmit = function (e) { e.preventDefault(); ask(input.value); };
+    $('form', panel).onsubmit = function (e) { e.preventDefault(); hideSugg(); ask(input.value); };
+    input.addEventListener('input', function () { showSugg(input.value); });
+    input.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideSugg(); });
+    $('.gd-sugg', panel).onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      input.value = b.dataset.label; hideSugg(); ask(b.dataset.label);
+    };
     panel.onclick = function (e) {
       var b = e.target.closest('button');
       if (!b) return;
@@ -207,6 +294,25 @@
       else if (b === vb) { save('tlp-guide-voice', voiceOn() ? '0' : '1'); hush(); voiceIcon(vb, 'Read answers aloud', 'اقرأ الإجابات بصوت'); }
     };
   }
+  // Shows suggestions while typing, and "did you mean" as the first one when the text has a typo.
+  function showSugg(text) {
+    var list = $('.gd-sugg', panel), input = $('input', panel), items = suggest(text, 5), near = fuzzy(text);
+    if (near.id && items.indexOf(byId(near.id)) < 0) items.unshift(byId(near.id));
+    items = items.slice(0, 5);
+    if (!items.length) return hideSugg();
+    list.innerHTML = items.map(function (p) {
+      var label = name(p);
+      return '<li role="none"><button type="button" role="option" data-label="' + esc(label) + '"><i aria-hidden="true">' + p.i + '</i> ' + esc(label) + '</button></li>';
+    }).join('');
+    list.hidden = false; input.setAttribute('aria-expanded', 'true');
+  }
+  function hideSugg() {
+    var list = $('.gd-sugg', panel);
+    if (list) list.hidden = true;
+    var input = $('input', panel);
+    if (input) input.setAttribute('aria-expanded', 'false');
+  }
+
   function toggle(on) {
     if (panel.hidden === !on) return;
     panel.hidden = !on;
@@ -215,10 +321,10 @@
     hush(); turn++;
     if (rec) rec.abort();
   }
-  function say(text, id, quiet) {
+  function say(text, id, quiet, label) {
     var out = $('.gd-out', panel), p = id && byId(id);
     out.hidden = false;
-    out.innerHTML = '<p>' + esc(text) + '</p>' + (p ? '<button type="button" class="gd-open" data-go="' + p.id + '"><i aria-hidden="true">' + p.i + '</i> ' + L('Open: ', 'افتح: ') + name(p) + '</button>' : '');
+    out.innerHTML = '<p>' + esc(text) + '</p>' + (p ? '<button type="button" class="gd-open" data-go="' + p.id + '"><i aria-hidden="true">' + p.i + '</i> ' + (label || L('Open: ', 'افتح: ')) + name(p) + '</button>' : '');
     if (!quiet) speak(text);
   }
 
@@ -245,11 +351,20 @@
   function ask(text) {
     text = String(text || '').trim();
     if (!text) return;
-    var m = match(text), p = m.id && byId(m.id), mine = ++turn;
+    var m = match(text), p = m.id && byId(m.id), mine = ++turn, f, near;
+    lastQ = text;
     if (p) {
       if (m.ask || (!m.go && p.id !== 'tour')) { say(L(p.den, p.dar), p.id); return; }
       say(L('Opening: ', 'سأفتح لك: ') + name(p), p.id);
       setTimeout(function () { if (mine === turn) open(p.id); }, 900);
+      return;
+    }
+    f = faq(text);
+    if (f) { say(L(f.en, f.ar)); return; }
+    near = fuzzy(text);
+    if (near.id) {
+      p = byId(near.id);
+      say(L('Did you mean ', 'هل تقصد ') + name(p) + '?', p.id, false, L('Yes, open: ', 'نعم، افتح: '));
       return;
     }
     say(L('Let me think…', 'دعني أفكر…'), null, true);
@@ -259,7 +374,7 @@
       if (r) cache[key] = r;
       p = r && r.id && byId(r.id);
       if (p) say(L(p.den, p.dar), p.id);
-      else say(L('I am not sure what you mean. Pick a place below, or ask our AI teacher about programming.', 'لم أفهم طلبك تماماً. اختر مكاناً من القائمة، أو اسأل المعلم الذكي عن البرمجة.'), 'tutor');
+      else say(L('I can answer questions about the game here. For programming, RoboUnison is the place to ask, and I can take you there with your question.', 'أجيب هنا عن أسئلة اللعبة. للبرمجة، RoboUnison هو المكان المناسب، ويمكنني أن آخذك إليه مع سؤالك.'), 'tutor', L('Ask RoboUnison: ', 'اسأل RoboUnison: '));
     });
   }
 

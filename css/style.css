@@ -2049,7 +2049,7 @@ select option, select optgroup, .fbp select option {
 .lifeline::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 46px, color-mix(in srgb, var(--a) 12%, transparent) 46px 48px); pointer-events: none; }
 .lf-head { display: flex; justify-content: space-between; align-items: baseline; position: relative; }
 .lf-title { font: 800 13px var(--sans); letter-spacing: .22em; color: var(--a); text-shadow: 0 0 10px color-mix(in srgb, var(--a) 60%, transparent); }
-.lf-count { font: 800 15px var(--sans); color: var(--fg); }
+.lf-count { font: 800 15px var(--sans); color: var(--fg, #eef2ff); }
 .lf-bar { display: flex; gap: 5px; margin: 8px 0 6px; position: relative; }
 .lfc { flex: 1; height: 12px; border-radius: 4px; background: color-mix(in srgb, var(--line) 70%, transparent); border: 1px solid color-mix(in srgb, var(--a) 25%, transparent); transition: background .3s, box-shadow .3s; }
 .lfc.on { background: linear-gradient(180deg, var(--a), color-mix(in srgb, var(--a) 55%, #000)); box-shadow: 0 0 8px color-mix(in srgb, var(--a) 55%, transparent); }

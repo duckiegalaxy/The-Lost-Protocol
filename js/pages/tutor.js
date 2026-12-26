@@ -1932,6 +1932,16 @@
         }
       });
       syncComposer();
+      // A question handed over from the Guide (tutor.html?ask=...) is placed in the box, ready to send.
+      try {
+        var handed = new URLSearchParams(location.search).get('ask');
+        if (handed) {
+          input.value = handed.slice(0, 320);
+          syncComposer();
+          input.focus();
+          history.replaceState(null, '', location.pathname);
+        }
+      } catch (e) {}
     }
 
     // Speak instead of typing: the words go into the question box, and the learner presses Ask to send.

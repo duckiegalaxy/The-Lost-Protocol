@@ -3357,6 +3357,7 @@ function openSettings(){
   row('setAmbient',pref('ambientfx',true),'Ambient animations','Gentle motion on the track, memory boxes, and cards.')+
   row('setBreaks',pref('breaks',PATH==='g16'),'Break reminders','A reminder to stretch and drink water.')+
   '<label class="setrow" for="setBreakMin"><span><b>Break every</b><small>How often the reminder appears.</small></span><select id="setBreakMin">'+[10,15,20,30].map(m=>'<option value="'+m+'"'+(m===breakEvery()?' selected':'')+'>'+m+' min</option>').join('')+'</select></label>'+
+  row('setBuddy',!(window.TLP_BUDDY&&TLP_BUDDY.isOff()),'R-067 robot','Shows the robot in the corner. Drag it anywhere, or drop it on the bin to turn it off.')+
   row('setAfk',pref('afk',true),'Idle surprise',PATH==='g16'?'A playful robot pop-up if you stop for a while.':'A short scare if you stop playing for too long.')+
   music+hard+
   '<div class="tlpm-row"><button class="tlpm-btn" id="setDiff" type="button">Difficulty</button><button class="tlpm-btn" id="setStory" type="button">Opening story</button><button class="tlpm-btn" id="setTour" type="button">How to play</button><button class="tlpm-btn pri" id="setClose" type="button">Close</button></div></div>';
@@ -3368,7 +3369,7 @@ function openSettings(){
  $('#setStory').onclick=()=>{m.hidden=true;try{storyScenes(TLP_STORY.opening(PATH),()=>TLP_STORY.mark('intro'))}catch(e){}};
  $('#setTour').onclick=()=>{m.hidden=true;runTour(true)};
  const wire=(id,key)=>{const el=$('#'+id);if(el)el.onchange=()=>setPref(key,el.checked)};
- wire('setGuide','guide');wire('setKid','kidfx');wire('setAmbient','ambientfx');wire('setBreaks','breaks');wire('setAfk','afk');
+ wire('setGuide','guide');wire('setKid','kidfx');wire('setAmbient','ambientfx');wire('setBreaks','breaks');wire('setAfk','afk');const sbud=$('#setBuddy');if(sbud)sbud.onchange=()=>{window.TLP_BUDDY&&TLP_BUDDY.set(sbud.checked)};
  const bm=$('#setBreakMin');if(bm)bm.onchange=()=>{setPref('breakmin',Number(bm.value));breakMin=0};
  if(window.TLP_VOL)TLP_VOL.wire(m,kind=>snd(kind));
  const tsel=$('#setTheme');if(tsel)tsel.onchange=()=>{if(window.TLP_THEME)TLP_THEME.set(tsel.value);snd('chime')};
