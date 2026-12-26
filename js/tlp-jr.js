@@ -81,7 +81,6 @@
   var L = function (en, ar) { return isAr() ? ar : en; };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var FACE = '<span class="jr-face" aria-hidden="true"><i class="jr-eye l"></i><i class="jr-eye r"></i><i class="jr-mouth"></i></span>';
-  var SR = root.SpeechRecognition || root.webkitSpeechRecognition;
   var dlg, feed, form, input, lines = [], asked = 0, first = '', turn = 0, calling = false, rec = null, ac = null, memory = [];
   try { memory = JSON.parse(localStorage.getItem('tlp-jr-memory') || '[]'); } catch (e) {}
   if (!Array.isArray(memory)) memory = [];
@@ -115,7 +114,7 @@
     dlg.id = 'jrBox'; dlg.className = 'ar-bilingual'; dlg.setAttribute('aria-labelledby', 'jrName');
     dlg.innerHTML = '<header>' + FACE + '<div><b id="jrName">Unison Jr</b><span class="jr-state" role="status"></span></div><button type="button" class="jr-ic" data-a="call"></button><button type="button" class="jr-ic" data-a="close">&times;</button></header>' +
       '<div class="jr-feed" role="log" aria-live="polite"></div><details class="jr-notes"><summary></summary><div></div></details>' +
-      '<form class="jr-form" autocomplete="off"><input type="text" maxlength="300" dir="auto">' + (SR ? '<button type="button" class="jr-ic" data-a="mic">🎤</button>' : '') + '<button type="submit" class="jr-send"></button></form>';
+      '<form class="jr-form" autocomplete="off"><input type="text" maxlength="300" dir="auto">' + '<button type="button" class="jr-ic" data-a="mic" aria-label="' + L('Speak', 'تحدث') + '">🎤</button>' + '<button type="submit" class="jr-send"></button></form>';
     document.body.appendChild(dlg);
     feed = $('.jr-feed'); form = $('.jr-form'); input = $('input');
     form.onsubmit = function (e) { e.preventDefault(); var v = input.value.trim(); if (v) { input.value = ''; hear(v); } };
@@ -137,7 +136,6 @@
     $('[data-a=close]').setAttribute('aria-label', L('Close', 'إغلاق'));
     input.placeholder = L('Explain it in your own words…', 'اشرح بكلماتك…'); input.setAttribute('aria-label', input.placeholder);
     $('.jr-send').textContent = L('Send', 'أرسل');
-    if (SR) $('[data-a=mic]').setAttribute('aria-label', L('Speak', 'تحدث'));
     idleState(); notes();
   }
   function fresh() { turn++; lines = []; asked = 0; first = ''; }
@@ -192,23 +190,21 @@
   }
 
   function listen() {
-    if (!SR || rec) { if (!SR) input.focus(); return; }
-    var heard = '', failed = '', mine = rec = new SR(), b = $('[data-a=mic]');
+    if (rec) return;
+    var b = $('[data-a=mic]');
     TLP_VOICE.stop();
-    mine.lang = isAr() ? 'ar-EG' : 'en-US'; mine.interimResults = true;
-    mine.onresult = function (e) { heard = [].map.call(e.results, function (r) { return r[0].transcript; }).join(' '); input.value = heard; };
-    mine.onerror = function (e) { failed = e.error; };
-    mine.onend = function () {
-      if (rec === mine) rec = null;
-      b.classList.remove('on');
-      if (failed === 'aborted' || !dlg.open) return;
-      input.value = '';
-      if (heard) hear(heard);
-      else if (/not-allowed|service|capture/.test(failed)) status('I cannot use the microphone. Allow it, or type to me.', 'لا أستطيع استخدام الميكروفون. اسمح به أو اكتب لي.');
-      else status('I did not hear you. Tap the microphone, or type.', 'لم أسمعك. اضغط الميكروفون أو اكتب.');
-    };
     b.classList.add('on'); status('Listening… speak now', 'أستمع إليك… تحدث');
-    try { mine.start(); } catch (e) { rec = null; b.classList.remove('on'); idleState(); }
+    rec = TLP_MIC.listen({
+      ar: isAr(), interim: true,
+      onText: function (t) { input.value = t; },
+      onEnd: function (text, err) {
+        rec = null; b.classList.remove('on');
+        if (!dlg.open) return;
+        input.value = '';
+        if (text) hear(text);
+        else if (err) status(TLP_MIC.message(err, false), TLP_MIC.message(err, true));
+      }
+    });
   }
 
   function show() {

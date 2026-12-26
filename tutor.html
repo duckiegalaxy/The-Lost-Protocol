@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="css/style.css?v=65">
 <link rel="stylesheet" href="css/pages/wheel.css?v=11">
 <link rel="stylesheet" href="css/pages/webgame.css?v=64">
-<link rel="stylesheet" href="css/pages/tutor.css?v=20">
+<link rel="stylesheet" href="css/pages/tutor.css?v=23">
 <link rel="stylesheet" href="css/premium.css?v=65">
 <link rel="stylesheet" href="css/facility.css?v=64">
 <link rel="stylesheet" href="css/immersive.css?v=6">
@@ -153,8 +153,12 @@
           <div class="tutor-field">
             <textarea id="tutorInput" rows="1" maxlength="320" placeholder="Ask any programming concept (e.g. How do loops work? What is 13 in binary?)" aria-label="Ask a programming question" required></textarea>
           </div>
+          <button type="button" class="tutor-mic" id="tutorMic" aria-pressed="false" aria-label="Speak your question" title="Speak your question">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
+          </button>
           <button type="submit" class="btn" id="tutorSend"><span>Ask</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13"/><path d="m12 5 7 7-7 7"/></svg></button>
         </div>
+        <div class="tutor-mic-msg" id="tutorMicMsg" role="status" aria-live="polite" hidden></div>
         <div class="tutor-compose-foot"><span>Enter to send &middot; Shift + Enter for a new line</span><span id="tutorCount">0 / 320</span></div>
       </form>
     </section>
@@ -172,10 +176,11 @@
 <script src="js/ar/tutor.js?v=1"></script>
 <script src="js/ar/site.js?v=12"></script>
 <script src="js/tlp-arabic.js?v=69"></script>
-<script src="js/pages/tutor.js?v=13"></script>
+<script src="js/pages/tutor.js?v=14"></script>
 <script src="js/tlp-dock.js?v=1"></script>
-<script src="js/tlp-guide.js?v=9" defer></script>
-<script src="js/tlp-jr.js?v=1" defer></script>
+<script src="js/tlp-mic.js?v=1"></script>
+<script src="js/tlp-guide.js?v=10" defer></script>
+<script src="js/tlp-jr.js?v=2" defer></script>
 <script type="module" src="js/tlp-3d.js?v=15"></script>
 </body>
 </html>

@@ -403,6 +403,7 @@
 
 
   var css = [
+    '.wotd-card,.wotd-card *{overflow-wrap:anywhere;min-width:0;max-width:100%}',
     '.wotd-card{border:1px solid color-mix(in srgb,var(--b,#9fa0ff) 40%,var(--line,rgba(255,255,255,.13)));border-radius:18px;padding:18px 20px;background:linear-gradient(135deg,color-mix(in srgb,var(--a,#5ac8e8) 10%,transparent),transparent 70%);position:relative;animation:wotdIn .5s cubic-bezier(.2,1.4,.4,1) both}',
     '@keyframes wotdIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}',
     '.wotd-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}',

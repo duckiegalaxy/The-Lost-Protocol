@@ -175,7 +175,7 @@
     b.title = L(en, ar); b.setAttribute('aria-label', L(en, ar)); b.setAttribute('aria-pressed', voiceOn());
   }
   function render() {
-    var ar = isAr(), mic = root.SpeechRecognition || root.webkitSpeechRecognition;
+    var ar = isAr();
     btn.innerHTML = '<i aria-hidden="true">🧭</i><span>' + L('Guide', 'المرشد') + '</span>';
     btn.title = L('Find anything in the game', 'اعثر على أي شيء في اللعبة');
     panel.dir = btn.dir = ar ? 'rtl' : 'ltr'; panel.lang = ar ? 'ar' : 'en';
@@ -184,7 +184,7 @@
       '<header><b>' + L('Where do you want to go?', 'إلى أين تريد أن تذهب؟') + '</b><button type="button" class="gd-ic" data-voice></button>' +
       '<button type="button" class="gd-ic" data-close aria-label="' + L('Close', 'إغلاق') + '">✕</button></header>' +
       '<form><input type="text" maxlength="200" autocomplete="off" aria-label="' + L('Ask the guide', 'اسأل المرشد') + '" placeholder="' + L('Try: change my character', 'جرّب: أريد تغيير شخصيتي') + '">' +
-      (mic ? '<button type="button" class="gd-ic" data-mic aria-label="' + L('Speak', 'تحدث') + '">🎤</button>' : '') +
+      '<button type="button" class="gd-ic" data-mic aria-label="' + L('Speak', 'تحدث') + '">🎤</button>' +
       '<button type="submit" class="gd-send">' + L('Ask', 'اسأل') + '</button></form>' +
       '<div class="gd-out" role="status" aria-live="polite" hidden></div>' +
       '<div class="gd-chips">' + CHIPS.map(function (c) { return '<button type="button" data-ask>' + L(c[0], c[1]) + '</button>'; }).join('') + '</div>' +
@@ -265,22 +265,19 @@
 
   function listen(b) {
     if (rec) { rec.stop(); return; }
-    var SR = root.SpeechRecognition || root.webkitSpeechRecognition, heard = '', failed = false;
     hush();
-    rec = new SR();
-    rec.lang = isAr() ? 'ar-EG' : 'en-US';
-    rec.onresult = function (e) { heard = e.results[0][0].transcript; };
-    rec.onerror = function (e) { failed = e.error !== 'aborted'; };
-    rec.onend = function () {
-      rec = null; b.classList.remove('on');
-      if (panel.hidden) return;
-      if (heard) { $('input', panel).value = heard; ask(heard); }
-      else if (failed) say(L('I could not hear you. Check the microphone permission, or type instead.', 'لم أسمعك. تأكد من إذن الميكروفون، أو اكتب طلبك.'), null, true);
-      else $('.gd-out', panel).hidden = true;
-    };
     b.classList.add('on');
     say(L('Listening…', 'أستمع إليك…'), null, true);
-    rec.start();
+    rec = TLP_MIC.listen({
+      ar: isAr(),
+      onEnd: function (text, err) {
+        rec = null; b.classList.remove('on');
+        if (panel.hidden) return;
+        if (text) { $('input', panel).value = text; ask(text); }
+        else if (err) say(TLP_MIC.message(err, isAr()), null, true);
+        else $('.gd-out', panel).hidden = true;
+      }
+    });
   }
 
   // ---- Tour -------------------------------------------------------------------------------

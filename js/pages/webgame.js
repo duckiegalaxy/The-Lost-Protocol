@@ -705,21 +705,18 @@ function voiceAdd(spec){
 }
 function initVoice(){
   const btn=$('#voiceBtn');if(!btn)return;
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){btn.hidden=true;return}
-  let rec=null,busy=false;
+  let ctl=null;
   btn.onclick=()=>{
-    if(busy){try{rec&&rec.stop()}catch(e){}return}
-    try{rec=new SR();rec.lang='en-US';rec.interimResults=false;rec.maxAlternatives=1}catch(e){btn.hidden=true;return}
-    busy=true;btn.classList.add('listening');btn.textContent='Listening...';
-    rec.onresult=e=>{
-      const text=e.results[0][0].transcript,spec=voiceParse(text);
-      if(spec){if(voiceAdd(spec))msg('<b>Voice:</b> added '+((NAMES&&NAMES[spec.t])||spec.t)+'. Heard: "'+text+'"','good')}
-      else msg('Voice: could not match "'+text+'". Try "move 3", "repeat 2" or "set steps to 5".','bad');
-    };
-    rec.onerror=e=>{msg('Voice input stopped: '+e.error+'.','bad')};
-    rec.onend=()=>{busy=false;btn.classList.remove('listening');btn.textContent='Voice'};
-    try{rec.start()}catch(e){busy=false;btn.classList.remove('listening');btn.textContent='Voice'}
+    if(ctl){ctl.stop();return}
+    btn.classList.add('listening');btn.textContent='Listening...';
+    ctl=TLP_MIC.listen({ar:false,onEnd(text,err){
+      ctl=null;btn.classList.remove('listening');btn.textContent='Voice';
+      if(text){
+        const spec=voiceParse(text);
+        if(spec){if(voiceAdd(spec))msg('<b>Voice:</b> added '+((NAMES&&NAMES[spec.t])||spec.t)+'. Heard: "'+text+'"','good')}
+        else msg('Voice: could not match "'+text+'". Try "move 3", "repeat 2" or "set steps to 5".','bad');
+      }else if(err)msg(TLP_MIC.message(err,false),'bad');
+    }});
   };
 }
 initVoice();

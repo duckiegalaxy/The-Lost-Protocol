@@ -824,7 +824,7 @@
 
 .tutor-input-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 88px;
+  grid-template-columns: minmax(0, 1fr) 48px 88px;
   width: 100%;
   min-width: 0;
   gap: 8px;
@@ -843,6 +843,30 @@
 }
 
 .tutor-input-row input::placeholder { color: var(--mut); opacity: .8; }
+
+.tutor-mic {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--bg) 75%, #fff 3%);
+  color: var(--fg);
+  cursor: pointer;
+  transition: background .15s, box-shadow .15s, transform .15s;
+}
+.tutor-mic:hover { background: color-mix(in srgb, var(--a, #5ac8e8) 14%, var(--bg)); }
+.tutor-mic:focus-visible { outline: 2px solid var(--a, #5ac8e8); outline-offset: 2px; }
+.tutor-mic.on {
+  color: #fff;
+  background: var(--a, #5ac8e8);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--a, #5ac8e8) 35%, transparent);
+  animation: tutorMicPulse 1.2s ease-in-out infinite;
+}
+@keyframes tutorMicPulse { 50% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--a, #5ac8e8) 10%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .tutor-mic.on { animation: none; } }
+.tutor-mic-msg { font: 600 13px var(--sans); color: var(--mut); padding: 0 4px; }
 
 .tutor-input-row .btn,
 .page-tutor #tutorSend {
@@ -968,7 +992,8 @@
   .tmsg-tag { font-size: 13px; }
   .tutor-composer { gap: 7px; padding: 8px 9px 10px; }
   .tq-btn { padding: 6px 9px; font-size: 13px; }
-  .tutor-input-row { grid-template-columns: minmax(0, 1fr) 62px; gap: 6px; }
+  .tutor-input-row { grid-template-columns: minmax(0, 1fr) 46px 62px; gap: 6px; }
+  .tutor-mic { width: 46px; height: 43px; border-radius: 11px; }
   .tutor-input-row input { height: 43px; padding: 0 11px; font-size: 13px; }
   .tutor-input-row .btn,
   .page-tutor #tutorSend { width: 62px; height: 43px; padding: 0 8px; border-radius: 11px; font-size: 13px; }
@@ -1386,7 +1411,7 @@
 }
 
 .tutor-input-row {
-  grid-template-columns: minmax(0, 1fr) 104px;
+  grid-template-columns: minmax(0, 1fr) 48px 104px;
   align-items: end;
   gap: 10px;
 }
@@ -1521,7 +1546,7 @@
   .tmsg.welcome .tmsg-body { padding: 15px 14px; border-radius: 16px; }
   .tmsg.welcome h3 { font-size: 19px; }
   .tsugg { padding: 7px 10px; font-size: 13px; }
-  .tutor-input-row { grid-template-columns: minmax(0, 1fr) 54px; gap: 6px; }
+  .tutor-input-row { grid-template-columns: minmax(0, 1fr) 46px 54px; gap: 6px; }
   .tutor-field textarea { min-height: 44px; padding: 11px 12px; border-radius: 12px; font-size: 13px; }
   .tutor-input-row .btn,
   .page-tutor #tutorSend { width: 54px; height: 44px; padding: 0; border-radius: 12px; }

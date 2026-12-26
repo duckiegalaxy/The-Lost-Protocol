@@ -3369,7 +3369,7 @@
   "Five sections, twenty chapters and five guardians to defeat, plus optional Bonus sections: four Mastery missions and a sixth guardian. Nothing to install: open it, drag the blocks and start solving.": "خمسة أقسام وعشرون فصلاً وخمسة حراس لهزيمتهم، بالإضافة إلى أقسام Bonus اختيارية: أربع مهام إتقان وحارس سادس. لا شيء لتثبيته: افتحها، واسحب الكتل، وابدأ الحل.",
   "Play now": "العب الآن",
   "Five guardians wait in the dark. Beat them to bring the light back, then meet the sixth in the Bonus sections.": "خمسة حراس ينتظرون في الظلام. اهزمهم لإعادة الضوء، ثم قابل السادس في أقسام Bonus.",
-  "See how it plays": "شاهد كيف تُلعب",
+  "See how to play": "شاهد كيف تُلعب",
   "Read the brief": "اقرأ المهمة",
   "A short story message sets the scene and says the one thing that has to happen.": "رسالة قصيرة من القصة تصف المشهد وتحدد الشيء الوحيد الذي يجب حدوثه.",
   "Build the program": "ابنِ البرنامج",

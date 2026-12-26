@@ -1165,7 +1165,7 @@ window.TLP_AR_MORE = Object.assign(window.TLP_AR_MORE || {}, {
   "Wheel": "العجلة",
   "Play": "العب",
   "Enter the arena": "ادخل الساحة",
-  "How it plays": "كيف تلعب",
+  "How to play": "كيف تلعب",
   "Co-op": "لعب تعاوني",
   "Unison is a computer-generated voice.": "صوت Unison مولّد بالكمبيوتر.",
   "Congratulations!": "تهانينا!",

@@ -1934,6 +1934,29 @@
       syncComposer();
     }
 
+    // Speak instead of typing: the words go into the question box, and the learner presses Ask to send.
+    var mic = $('#tutorMic'), micMsg = $('#tutorMicMsg');
+    if (mic && input && window.TLP_MIC) {
+      var micCtl = null;
+      var micSay = function (text) { if (micMsg) { micMsg.textContent = text || ''; micMsg.hidden = !text; } };
+      var arOn = function () { return !!(window.TLP_ARABIC && TLP_ARABIC.isActive && TLP_ARABIC.isActive()); };
+      var micStop = function () { mic.classList.remove('on'); mic.setAttribute('aria-pressed', 'false'); };
+      mic.addEventListener('click', function () {
+        if (micCtl) { micCtl.stop(); return; }
+        micSay(arOn() ? 'أستمع إليك… تحدث بسؤالك' : 'Listening… say your question');
+        mic.classList.add('on'); mic.setAttribute('aria-pressed', 'true');
+        micCtl = TLP_MIC.listen({
+          ar: arOn(), interim: true,
+          onText: function (t) { input.value = t; syncComposer(); },
+          onEnd: function (text, err) {
+            micCtl = null; micStop();
+            if (text) { input.value = text; syncComposer(); micSay(''); input.focus(); return; }
+            micSay(err ? TLP_MIC.message(err, arOn()) : '');
+          }
+        });
+      });
+    }
+
     var feed = $('#tutorMessages');
     var scrollBtn = $('#tutorScrollBtn');
     if (feed && scrollBtn) {
