@@ -704,7 +704,8 @@
       email = (email || '').trim().toLowerCase();
       if (!email) throw new Error('Please enter the email address for your account.');
       if (!this.isCloudConfigured()) throw new Error('The online service is not configured, so password reset is unavailable.');
-      const redirectTo = window.location.origin + window.location.pathname;
+      // The desktop app's own address cannot be opened from an email, so the link goes to the website.
+      const redirectTo = window.TLP_DESKTOP ? 'https://the-lost-protocol.vercel.app/' + window.location.pathname.split('/').pop() : window.location.origin + window.location.pathname;
       const { error } = await this.supabase.auth.resetPasswordForEmail(email, { redirectTo });
       if (error) throw error;
       return true;
