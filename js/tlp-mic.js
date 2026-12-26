@@ -30,7 +30,7 @@
       'لم يتم العثور على ميكروفون. وصّل واحداً، أو اكتب.'
     ],
     network: [
-      'Voice input needs an internet connection to the browser speech service. Check your connection, or type instead.',
+      'Voice input needs an internet connection. Check your connection, or type instead.',
       'الإدخال الصوتي يحتاج اتصالاً بالإنترنت. تحقق من الاتصال، أو اكتب.'
     ],
     'no-speech': [
@@ -44,18 +44,71 @@
   };
 
   function message(key, ar) {
-    // The desktop app's browser engine has no speech service key, so every voice request fails the same way there.
-    if (key === 'network' && root.TLP_DESKTOP) return ar ? 'الإدخال الصوتي غير متاح في تطبيق سطح المكتب بعد. اكتب سؤالك، أو استخدم الموقع في Chrome أو Edge.' : 'Voice input is not available in the desktop app yet. Type your question, or use the website in Chrome or Edge.';
     var m = MSG[key] || MSG.other;
     return ar ? m[1] : m[0];
+  }
+
+  // Records the learner and sends the clip to the server for transcription. Used where the browser's
+  // own speech service is missing (the desktop app, Firefox). Tap again to stop; stops by itself after 15 seconds.
+  var SERVICE = 'speech-to-text', MAX_MS = 15000, MAX_BYTES = 2 * 1024 * 1024;
+  function recorderSupported() { return !!(root.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
+  function extFor(type) { return /mp4/.test(type) ? 'm4a' : /ogg/.test(type) ? 'ogg' : /wav/.test(type) ? 'wav' : 'webm'; }
+  function recordListen(o) {
+    var finish = function (text, err) { if (typeof o.onEnd === 'function') o.onEnd(text || '', err || null); };
+    var chunks = [], rec = null, stream = null, timer = 0, over = false, stopAsked = false;
+    function release() { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+    function send() {
+      release();
+      if (over) return;
+      over = true;
+      var type = (rec && rec.mimeType) || 'audio/webm', blob = new Blob(chunks, { type: type });
+      if (!blob.size) return finish('', 'no-speech');
+      if (blob.size > MAX_BYTES) return finish('', 'other');
+      var c = root.TLP_CONFIG;
+      if (!c || !c.SUPABASE_URL) return finish('', 'network');
+      var body = new FormData();
+      body.append('audio', blob, 'speech.' + extFor(type));
+      body.append('language', o.ar ? 'ar' : 'en');
+      fetch(c.SUPABASE_URL.trim() + '/functions/v1/' + SERVICE, {
+        method: 'POST', body: body,
+        headers: { apikey: c.SUPABASE_ANON_KEY.trim(), Authorization: 'Bearer ' + c.SUPABASE_ANON_KEY.trim() }
+      }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+        .then(function (d) { finish(d && d.text ? d.text : '', d && d.text ? null : 'no-speech'); })
+        .catch(function () { finish('', 'network'); });
+    }
+    function stopNow() {
+      stopAsked = true; clearTimeout(timer);
+      if (rec && rec.state !== 'inactive') { try { rec.stop(); } catch (e) { send(); } }
+    }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) {
+      stream = s;
+      if (over) return release();
+      var type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].filter(function (t) { return !root.MediaRecorder.isTypeSupported || root.MediaRecorder.isTypeSupported(t); })[0];
+      rec = type ? new root.MediaRecorder(s, { mimeType: type }) : new root.MediaRecorder(s);
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = send;
+      rec.start();
+      if (o.onStart) o.onStart();
+      timer = setTimeout(stopNow, MAX_MS);
+      if (stopAsked) stopNow();
+    }).catch(function (e) {
+      over = true;
+      var name = e && e.name;
+      finish('', name === 'NotAllowedError' || name === 'SecurityError' ? 'not-allowed' : name === 'NotFoundError' ? 'audio-capture' : 'other');
+    });
+    return {
+      stop: stopNow,
+      abort: function () { over = true; clearTimeout(timer); if (rec && rec.state !== 'inactive') { try { rec.stop(); } catch (e) {} } release(); }
+    };
   }
 
   function listen(o) {
     o = o || {};
     var finish = function (text, err) { if (typeof o.onEnd === 'function') o.onEnd(text || '', err || null); };
-    if (!SR) { finish('', 'unsupported'); return null; }
+    // The desktop app and browsers without speech recognition record the learner and transcribe it on the server.
+    if (!SR || root.TLP_DESKTOP) { if (recorderSupported()) return recordListen(o); finish('', 'unsupported'); return null; }
 
-    var rec, heard = '', err = null, over = false;
+    var rec, heard = '', err = null, over = false, fallback = null, asked = false;
     try { rec = new SR(); } catch (e) { finish('', 'unsupported'); return null; }
     rec.lang = o.ar ? 'ar-EG' : 'en-US';
     rec.interimResults = !!o.interim;
@@ -72,6 +125,13 @@
     rec.onerror = function (e) { err = e.error || 'other'; };
     rec.onend = function () {
       if (over) return;
+      // The browser's speech service is unreachable: record and transcribe on the server instead.
+      if (err === 'network' && !heard && recorderSupported() && !fallback) {
+        if (asked) { over = true; return finish('', 'network'); }
+        over = true;
+        fallback = recordListen(Object.assign({}, o, { onStart: null }));
+        return;
+      }
       over = true;
       if (err === 'aborted') return finish(heard, null);
       if (heard) return finish(heard, null);
@@ -82,10 +142,10 @@
     catch (e) { over = true; setTimeout(function () { finish('', 'other'); }, 0); return null; }
 
     return {
-      stop: function () { try { rec.stop(); } catch (e) {} },
-      abort: function () { over = true; try { rec.abort(); } catch (e) {} }
+      stop: function () { asked = true; if (fallback) return fallback.stop(); try { rec.stop(); } catch (e) {} },
+      abort: function () { if (fallback) return fallback.abort(); over = true; try { rec.abort(); } catch (e) {} }
     };
   }
 
-  root.TLP_MIC = { listen: listen, message: message, supported: !!SR };
+  root.TLP_MIC = { listen: listen, message: message, supported: !!SR || recorderSupported() };
 })(window);
