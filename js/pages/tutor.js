@@ -1957,6 +1957,9 @@
         mic.classList.add('on'); mic.setAttribute('aria-pressed', 'true');
         micCtl = TLP_MIC.listen({
           ar: arOn(), interim: true,
+          // Where recording is used (desktop app, Firefox), the learner taps again to finish, so say so.
+          onRecording: function () { micSay(arOn() ? 'جارٍ التسجيل… اضغط الميكروفون مرة أخرى عند الانتهاء' : 'Recording… tap the microphone again when you finish.'); },
+          onProcessing: function () { micSay(arOn() ? 'جارٍ تحويل صوتك إلى نص…' : 'Turning your voice into text…'); },
           onText: function (t) { input.value = t; syncComposer(); },
           onEnd: function (text, err) {
             micCtl = null; micStop();

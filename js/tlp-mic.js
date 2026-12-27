@@ -33,6 +33,10 @@
       'Voice input needs an internet connection. Check your connection, or type instead.',
       'الإدخال الصوتي يحتاج اتصالاً بالإنترنت. تحقق من الاتصال، أو اكتب.'
     ],
+    service: [
+      'Voice service is not available right now. Type your question instead.',
+      'خدمة الصوت غير متاحة الآن. اكتب سؤالك بدلاً من ذلك.'
+    ],
     'no-speech': [
       'I did not hear anything. Tap the microphone and speak clearly.',
       'لم أسمع شيئاً. اضغط الميكروفون وتحدث بوضوح.'
@@ -65,7 +69,8 @@
       if (!blob.size) return finish('', 'no-speech');
       if (blob.size > MAX_BYTES) return finish('', 'other');
       var c = root.TLP_CONFIG;
-      if (!c || !c.SUPABASE_URL) return finish('', 'network');
+      if (!c || !c.SUPABASE_URL) return finish('', 'service');
+      if (typeof o.onProcessing === 'function') o.onProcessing();
       var body = new FormData();
       body.append('audio', blob, 'speech.' + extFor(type));
       body.append('language', o.ar ? 'ar' : 'en');
@@ -74,7 +79,10 @@
         headers: { apikey: c.SUPABASE_ANON_KEY.trim(), Authorization: 'Bearer ' + c.SUPABASE_ANON_KEY.trim() }
       }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
         .then(function (d) { finish(d && d.text ? d.text : '', d && d.text ? null : 'no-speech'); })
-        .catch(function () { finish('', 'network'); });
+        .catch(function () {
+          // Offline is a connection problem. Online but failing means the voice service itself is down or missing.
+          finish('', navigator.onLine === false ? 'network' : 'service');
+        });
     }
     function stopNow() {
       stopAsked = true; clearTimeout(timer);
@@ -89,6 +97,7 @@
       rec.onstop = send;
       rec.start();
       if (o.onStart) o.onStart();
+      if (typeof o.onRecording === 'function') o.onRecording();
       timer = setTimeout(stopNow, MAX_MS);
       if (stopAsked) stopNow();
     }).catch(function (e) {
