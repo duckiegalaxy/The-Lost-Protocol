@@ -214,7 +214,6 @@ body:is(.in-game, #_._) #game .coach .btn { min-width: 0; min-height: 36px; padd
 html[data-theme="light"] body #cine#cine .btn.ghost { color: #f3efe8 !important; background: rgba(255,255,255,.1) !important; border-color: rgba(255,255,255,.35) !important; }
 
 /* ---- Board: straight track and maze ---- */
-body:is(.in-game, #_._) #game .card:has(> #mem) { display: none !important; }
 body:is(.in-game, #_._) .game-stage { align-items: stretch !important; gap: 14px; }
 body:is(.in-game, #_._) .game-stage .trk-ctl { flex: none; align-self: stretch; margin: 0 !important; padding: 0; border: 0; background: none; }
 body:is(.in-game, #_._) .game-stage .track:not(.maze) { flex: 0 1 220px; height: auto !important; min-height: 130px; margin: 0 !important; padding: 0 !important; }
