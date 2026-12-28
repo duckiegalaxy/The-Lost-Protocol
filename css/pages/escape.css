@@ -51,6 +51,11 @@
 .estat span:empty { display: none; }
 .em h3 { font-family: 'Baloo Bhaijaan 2', var(--sans) !important; margin: 18px 0 8px; font: 800 20px/1.2 'Baloo Bhaijaan 2', var(--sans); color: #cfdcff; } #escUi .em button.foe:enabled { background: color-mix(in srgb, var(--c) 32%, #0c1538); }
 
+/* Films */
+body[data-esc="movie"] #escUi::before, body[data-esc="movie"] #escUi::after { content: ''; position: absolute; left: 0; right: 0; height: 8.5vh; background: #000; } body[data-esc="movie"] #escUi::after { height: max(12vh, 84px) !important; } body[data-esc="movie"] #escUi::before { top: 0; } body[data-esc="movie"] #escUi::after { bottom: 0; } body[data-esc="movie"] #escUi .erad { top: auto; bottom: 8px; z-index: 1; border: 0; padding: 4px 20px; background: rgba(0, 0, 0, .8); text-align: center; } body[data-esc="movie"] #escUi .eskip { top: calc(8.5vh + 14px); }
+.efilm { position: absolute; left: 0; right: 0; top: 21vh; text-align: center; color: #fff; animation: ePop2 .8s cubic-bezier(.2, 1.4, .4, 1); } .efilm b { display: block; font-size: clamp(44px, 9vw, 120px); line-height: 1; color: #ffd23f; text-shadow: 0 .06em 0 #7a3a00, 0 .1em .3em rgba(0, 0, 0, .55); } .efilm .ar { font-size: .5em !important; line-height: 1.5; color: #fff; } @keyframes ePop2 { from { opacity: 0; transform: scale(.7); } }
+.efix { margin: 12px 0; padding: 10px 14px; border-radius: 14px; background: rgba(61, 255, 162, .13); font-size: 18px; } .efix > i { display: block; height: 12px; margin: 8px 0 4px; border-radius: 6px; background: rgba(255, 255, 255, .16); overflow: hidden; } .efix u { display: block; height: 100%; border-radius: 6px; background: #3dffa2; } .efix small { font-size: 15px; }
+
 /* Panels */
 :is(.ec, .ew) .ecb { position: sticky; bottom: -16px; margin-inline: -10px; padding: 14px 10px 8px; background: inherit; } .ec .ecb { background: #0a1230; } .ew .ecb { background: #141f52; }
 .eT .esoft { margin-top: 18px; padding: 10px 16px; border-radius: 14px; background: #fff3c9; color: #4a3200; font-size: 17px; }

@@ -5,6 +5,7 @@
  */
 import * as T from '../vendor/three.module.min.js';
 import { cast } from './escape-cast.js';
+import { films } from './escape-films.js';
 
 const AI = window.TLP_ESCAPE_AI, C = window.TLP_ESCAPE, L = C.LEVELS, $ = (s, r) => (r || document).querySelector(s);
 const ui = $('#escUi'), canvas = $('#escView'), body = document.body;
@@ -60,7 +61,7 @@ const uni = { time: { value: 0 }, power: { value: .15 }, me: { value: new T.Vect
 const LIT = { sky: { value: new T.Color() }, low: { value: new T.Color() }, sun: { value: new T.Vector3() }, torch: { value: 1 }, me: uni.me, uPower: uni.power };
 class Paint extends T.MeshBasicMaterial {
   constructor(o) {
-    const { emissive, emissiveIntensity, roughness, metalness, glow, ...rest } = o; super(rest);
+    const { emissive, emissiveIntensity, roughness, metalness, envMapIntensity, glow, ...rest } = o; super(rest);
     const shine = new T.Color(emissive || 0), much = emissiveIntensity == null ? 1 : emissiveIntensity; this.userData.glow = new T.Color(0);
     this.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, LIT, { uE: { value: shine }, uK: { value: much }, uGlow: { value: this.userData.glow } });
@@ -194,7 +195,8 @@ function makeVirus() {
   g.userData.mouth = mesh(g, G.ball, new T.MeshBasicMaterial({ color: '#14020c' }), 0, -.95, 2.05, 1.9, .5, .7); return g;
 }
 const X = cast({ Solid, mats, G, mesh, soft, C });
-let foe = null, strike = null, wallCode = null, town = null, radioAt = 0;
+const FILMS = films({ Solid, mats, G, mesh, soft, X, LIT, makeVirus, simplify, env: () => scene.environment, canvas, sound });
+let movie = null, foe = null, strike = null, wallCode = null, town = null, radioAt = 0;
 const lamps = [], M4 = new T.Matrix4(), Q0 = new T.Quaternion(), P3 = new T.Vector3(), S3 = new T.Vector3();
 const textTex = (lines, color, w, h) => {
   const c = document.createElement('canvas'); c.width = w || 512; c.height = h || 192; const g = c.getContext('2d');
@@ -349,6 +351,7 @@ function frame(now) {
   const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; clock += dt; uni.time.value = clock;
   // A device that keeps missing frames gets fewer pixels, down to a limit that still looks clean.
   if (raw < 1 && (slowN = Math.max(0, slowN + (raw > (soft ? .045 : .03) ? 1 : -1))) > (soft ? 24 : 70) && quality > FLOOR) { quality = Math.max(FLOOR, quality * .85); slowN = 0; size(); }
+  if (movie) { cinema(Math.min(.15, raw)); return; }
   step(dt);
   const t = d.t, busy = mode === 'play', ok = C.fixed(level, v), want = ok ? 1 : .12 + .3 * Object.keys(level.terms).filter(k => level.terms[k].ok(v)).length / Object.keys(level.terms).length;
   power = lerp(power, want, Math.min(1, dt * 1.6)); uni.power.value = power;
@@ -472,7 +475,7 @@ function mood() { tint.set(level.a).multiplyScalar(.2).add(tmpC.set('#1a2752'));
 
 /* ---------- On screen: heads up display, computers and menus ---------- */
 ui.innerHTML = `<div class="eh" id="eh" hidden><button type="button" class="eb" id="ePause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button><div class="er" id="eRoom"></div><div class="estat"><span id="eWait" hidden></span><span id="eCoins"></span><span id="eTime"></span></div></div>
-<button type="button" class="eask" id="eAsk" hidden></button><div class="esay" id="eSay" role="status" hidden></div><div class="ebar" id="eBoss" hidden></div><div class="erad" id="eRadio" role="status" aria-live="polite" hidden></div><button type="button" class="eb2 eskip" id="eSkip" hidden></button><div class="et" id="eToast" role="status" aria-live="polite" hidden></div><div class="ei" id="eIntro" hidden></div>
+<button type="button" class="eask" id="eAsk" hidden></button><div class="esay" id="eSay" role="status" hidden></div><div class="ebar" id="eBoss" hidden></div><div class="efilm" id="eTitle" hidden></div><div class="erad" id="eRadio" role="status" aria-live="polite" hidden></div><button type="button" class="eb2 eskip" id="eSkip" hidden></button><div class="et" id="eToast" role="status" aria-live="polite" hidden></div><div class="ei" id="eIntro" hidden></div>
 <div class="etouch" id="eTouch" hidden><div class="estick" id="eStick"><i></i></div><button type="button" class="edash" id="eDash" aria-label="Dash"><svg viewBox="0 0 24 24"><path d="M3 5l8 7-8 7zM12 5l9 7-9 7z"/></svg></button><button type="button" class="ejump" id="eJump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 4 4 13h5v7h6v-7h5z"/></svg></button></div>
 <button type="button" class="euse" id="eUse" hidden></button><div class="ep" id="ePanel" hidden></div><div class="efade" id="eFade"></div>`;
 const show = (id, on) => { const e = $(id); if (e.hidden === on) e.hidden = !on; };
@@ -499,7 +502,7 @@ function radio(r) {
   try { TLP_VOICE.speak(window.TLP_ARABIC && TLP_ARABIC.isActive() ? r[3] : r[2]); } catch (x) {}
 }
 function useTerm() { const n = C.nearTerm(els, d); if (n && mode === 'play' && !d.dead && !level.terms[n.id].ok(v)) terminal(n.id); }
-function setMode(m) { mode = m; body.dataset.esc = m; stick.x = stick.y = 0; touchJump = touchDash = false; show('#eAsk', m === 'play' && lv >= 0); show('#eSkip', lv < 0 && (m === 'play' || m === 'film')); for (const k in keys) keys[k] = false; d.vx = d.vz = 0; show('#eh', m === 'play' || m === 'film'); show('#eTouch', touch && m === 'play'); if (m !== 'play') show('#eUse', false); if (m === 'play') { show('#ePanel', false); canvas.focus({ preventScroll: true }); } }
+function setMode(m) { mode = m; body.dataset.esc = m; stick.x = stick.y = 0; touchJump = touchDash = false; show('#eAsk', m === 'play' && lv >= 0); show('#eSkip', m === 'movie' || lv < 0 && (m === 'play' || m === 'film')); for (const k in keys) keys[k] = false; d.vx = d.vz = 0; show('#eh', m === 'play' || m === 'film'); show('#eTouch', touch && m === 'play'); if (m !== 'play') show('#eUse', false); if (m === 'play') { show('#ePanel', false); canvas.focus({ preventScroll: true }); } }
 function panelUp(cls, html) { const p = $('#ePanel'); p.className = 'ep ' + cls; p.innerHTML = html; p.hidden = false; p.scrollTop = 0; const f = $('[data-first]', p); if (f) f.focus({ preventScroll: true }); return p; }
 
 let lastRun = '';
@@ -558,6 +561,23 @@ function run(id, val) {
   film = { t: 0, for: ok ? 2.6 : 2.9, at: term.look, then: () => { if (ok) { setMode('play'); hud(); } else terminal(id); } };
 }
 
+/* ---------- Films ---------- */
+// A real 3D scene with its own camera. then: what happens when it ends or is skipped.
+function watch(name, then) {
+  fade(() => {
+    try { TLP_VOICE.stop(); } catch (e) {} stopFilm(); show('#ePanel', false); show('#eIntro', false); show('#eToast', false); show('#eRadio', false); show('#eBoss', false); show('#eSay', false);
+    movie = { ...FILMS[name](), t: 0, said: 0, then }; gl.shadowMap.enabled = !soft; gl.shadowMap.type = T.PCFSoftShadowMap; setMode('movie'); show('#eTitle', false); try { TLP_MUSIC.setTheme(name === 'intro' ? 'boss' : 'g710'); } catch (e) {}
+  });
+}
+function stopFilm() { if (!movie) return; free(movie.scene); movie = null; gl.shadowMap.enabled = false; show('#eTitle', false); }
+function cinema(dt) {
+  const m = movie; m.t += dt; if (mode === 'pause') m.t -= dt; const c = m.cam, tall = innerHeight > innerWidth; if (Math.abs(c.aspect - innerWidth / innerHeight) > .001) { c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix(); }
+  if (mode === 'movie') { while (m.said < m.lines.length && m.t >= m.lines[m.said][0]) radio(m.lines[m.said++]); if (m.title && m.t >= m.title[0]) { const e = $('#eTitle'); e.innerHTML = two(m.title[1], 'b'); e.hidden = false; m.title = null; } if (m.t >= m.length) endFilm(); }
+  if (movie !== m) return; m.update(Math.min(m.t, m.length), dt, clock, calm(), tall); gl.render(m.scene, c);
+}
+function endFilm() { if (!movie || !movie.then) return; const f = movie.then; movie.then = null; show('#eRadio', false); try { TLP_VOICE.stop(); } catch (e) {} f(); }
+// Every room repairs one part of the facility.
+const PARTS = [['Door locks', 'أقفال الأبواب'], ['Bridge motors', 'محركات الجسور'], ['Stair builder', 'باني السلالم'], ['Laser guards', 'حراس الليزر'], ['Power, floor 1', 'كهرباء الطابق 1'], ['The lift', 'المصعد'], ['Bug alarm', 'إنذار الحشرات'], ['Spike control', 'التحكم بالأشواك'], ['Conveyor belts', 'السيور'], ['Power, floor 2', 'كهرباء الطابق 2'], ['Gravity', 'الجاذبية'], ['Launch pads', 'منصات الإطلاق'], ['Bridge switches', 'مفاتيح الجسور'], ['Voice locks', 'الأقفال الصوتية'], ['Power, floor 3', 'كهرباء الطابق 3'], ['Tile printer', 'طابعة البلاط'], ['Key reader', 'قارئ المفاتيح'], ['Crushers', 'المكابس'], ['Tile counter', 'عدّاد البلاط'], ['Power, floor 4', 'كهرباء الطابق 4'], ['The clock', 'الساعة'], ['Number panel', 'لوحة الأرقام'], ['Tower blocks', 'كتل البرج'], ['Main program', 'البرنامج الرئيسي'], ['The core', 'النواة']];
 function finish() {
   if (level.city) { // The floor breaks, and the game begins.
     const p = load(); p.story = true; keep(p); shake = 2; sound('die'); setMode('film'); show('#eRadio', false); toast(['The floor is breaking!', 'الأرضية تنكسر!'], 1500); film = { end: true, t: 0, for: 1.9, then: () => play(0) }; return;
@@ -566,31 +586,36 @@ function finish() {
   p.stars[lv] = Math.max(old, s.n); const time = Math.round(s.time * 10) / 10, record = !p.best[lv] || time < p.best[lv]; if (record) { p.best[lv] = time; try { localStorage.setItem(ghostKey(lv), JSON.stringify(track)); } catch (e) {} } keep(p);
   // Sparks are paid once for each new star, so replaying a room cannot be used to collect them again.
   let paid = 0; if (gain) try { paid = TLP_ECONOMY.earnAmount(gain * 20); TLP_ECONOMY.earn(gain * 20, 'facility room ' + (lv + 1), true); } catch (e) { paid = 0; }
-  sound('ok'); if (who) who.act('dance'); setMode('done'); const end = lv + 1 >= L.length;
+  const end = lv + 1 >= L.length, now = load().stars.filter(Boolean).length; if (end) watch('ending', win); else win();
+  function win() {
+  sound('ok'); if (who) who.act('dance'); setMode('done'); show('#eTitle', false); show('#eToast', false);
   const row = (on, t) => `<li class="${on ? 'on' : ''}">★ ${two(t)}</li>`;
   panelUp('win', `<div class="ew" role="dialog" aria-modal="true"><div class="ewst" aria-label="${s.n} of 3 stars">${[0, 1, 2].map(i => `<i class="${i < s.n ? 'on' : ''}" style="--i:${i}">★</i>`).join('')}</div>
     ${two(end ? ['You found the Lost Protocol!', 'لقد وجدت البروتوكول المفقود!'] : level.boss ? ['Guardian defeated!', 'هُزم الحارس!'] : ['Room clear!', 'اجتزت الغرفة!'], 'h2')}
-    ${end ? two(['Every light in the facility is on again. You did that with code.', 'عادت كل أضواء المنشأة. فعلت ذلك بالكود.'], 'p') : ''}
+    ${end ? two(['You fixed the code, freed the robots and escaped.', 'أصلحت الكود، وحررت الروبوتات، وهربت.'], 'p') : ''}
+    <div class="efix"><span>🔧 ${two(['Repaired', 'تم إصلاح'])}: ${two(PARTS[lv], 'b')}</span><i><u style="width:${now * 4}%"></u></i><small>${two([`${now} of ${L.length} parts of the facility work again`, `${now} من ${L.length} من أجزاء المنشأة تعمل من جديد`])}</small></div>
     <ul>${row(1, ['Escaped', 'خرجت من الغرفة'])}${row(s.coins === s.all, [`All sparks: ${s.coins} of ${s.all}`, `كل الشرارات: ${s.coins} من ${s.all}`])}${row(s.time <= s.par, [`Time: ${s.time.toFixed(1)} s, target ${s.par} s`, `الوقت: ${s.time.toFixed(1)} ث، الهدف ${s.par} ث`])}</ul>
     <div class="ewl"><small>${two(['What you just used', 'ما استخدمته الآن'])}</small>${two(level.learn.slice(0, 2), 'b')}${two(level.learn.slice(2), 'p')}</div><p class="ewp">${paid ? `+${paid} ⚡ ` : ''}${record && rival ? two(['New record!', 'رقم قياسي جديد!']) : ''}</p>
     <div class="ecb"><button type="button" class="eb2" data-go="again">${two(['Play again', 'العب مجدداً'])}</button><button type="button" class="eb2" data-go="map">${two(['Map', 'الخريطة'])}</button>${end ? '' : `<button type="button" class="go" data-first data-go="next">${two(['Next room', 'الغرفة التالية'])} ▶</button>`}</div></div>`);
+  }
 }
 const fade = fn => { const f = $('#eFade'); f.classList.add('on'); setTimeout(() => { fn(); setTimeout(() => f.classList.remove('on'), 60); }, calm() ? 0 : 260); };
 let introT = 0, tipT = 0;
 const ACTS = [['Wake up', 'الاستيقاظ'], ['Data and danger', 'بيانات وخطر'], ['Secrets', 'أسرار'], ['The machine', 'الآلة'], ['The core', 'النواة']];
 function play(n) {
   fade(() => {
-    try { TLP_VOICE.stop(); } catch (e) {} show('#eRadio', false); show('#eBoss', false); film = null;
+    try { TLP_VOICE.stop(); } catch (e) {} show('#eRadio', false); show('#eBoss', false); film = null; stopFilm();
     open(n); show('#eToast', false); chirped = {}; falls = {}; lastRun = ''; virusSaid = false; lastEvent = clock; buddy.position.set(2, 5, -6); camPos.set(0, 6, 3.6); look.set(0, 1, -6); hud(); if (calm()) setMode('play'); else { setMode('film'); show('#ePanel', false); film = { fly: true, t: 0, for: 2.7, then: () => setMode('play') }; } sound('open'); try { TLP_MUSIC.setTheme(level.boss || level.city || level.rise ? 'boss' : ['adult', 'g710', 'g1112'][Math.floor(Math.max(0, n) / 5) % 3]); } catch (e) {}
     const i = $('#eIntro'); i.innerHTML = `<small>${two(n < 0 ? ['The story', 'القصة'] : level.boss ? ['GUARDIAN', 'حارس'] : [`Room ${n + 1} of ${L.length}`, `الغرفة ${n + 1} من ${L.length}`])}</small>${two(level.name, 'h2')}${two(level.intro, 'p')}`; i.hidden = false; clearTimeout(introT); introT = setTimeout(() => { i.hidden = true; }, 7000);
     clearTimeout(tipT); if (n < 1) tipT = setTimeout(() => { if (lv === n && mode === 'play') toast(touch ? ['Left: move. Big button: jump. Small button: dash.', 'اليسار: تحرّك. الزر الكبير: اقفز. الزر الصغير: اندفع.'] : ['Arrow keys to move, Space to jump, Shift to dash, Q to ask Unison', 'الأسهم للحركة، المسافة للقفز، Shift للاندفاع، Q لسؤال Unison'], 5600); }, 7200);
   });
 }
 function title() {
+  stopFilm();
   setMode('title'); show('#eIntro', false); show('#eToast', false); const p = load(), next = nextRoom(p);
   panelUp('title', `<div class="eT"><a class="eback" href="index.html">← ${two(['The Lost Protocol', 'البروتوكول المفقود'])}</a><h1>Escape the <em>Facility</em><i class="ar" lang="ar" dir="rtl">اهرب من المنشأة</i></h1>
     ${two(['Your robot is lost in the dark. Run, jump, fix the code, and bring the lights back.', 'روبوتك تائه في الظلام. اركض، اقفز، أصلح الكود، وأعد الأضواء.'], 'p')}
-    <div class="ecb"><button type="button" class="go big" data-first data-go="${total(p) || p.story ? next : -1}">▶ ${two(total(p) ? ['Continue', 'تابع'] : ['Play', 'العب'])}</button><button type="button" class="eb2" data-go="-1">🎬 ${two(['Story', 'القصة'])}</button><button type="button" class="eb2" id="eAv">${two(['Change my avatar', 'غيّر شخصيتي'])}</button></div>
+    <div class="ecb"><button type="button" class="go big" data-first data-go="${total(p) || p.story ? next : -1}">▶ ${two(total(p) ? ['Continue', 'تابع'] : ['Play', 'العب'])}</button><button type="button" class="eb2" data-go="-1">🎬 ${two(['Story', 'القصة'])}</button>${p.stars[L.length - 1] ? `<button type="button" class="eb2" data-go="end">🌅 ${two(['Ending', 'النهاية'])}</button>` : ''}<button type="button" class="eb2" id="eAv">${two(['Change my avatar', 'غيّر شخصيتي'])}</button></div>
     ${soft ? two(['Your graphics card is switched off in this browser. For the sharpest, smoothest game: open the browser settings, search for “graphics acceleration”, turn it on, then restart the browser.', 'كرت الشاشة متوقف في هذا المتصفح. لأوضح وأسرع لعبة: افتح إعدادات المتصفح، ابحث عن “تسريع الرسومات”، فعّله، ثم أعد تشغيل المتصفح.'], 'p class="esoft"').replace('</p class="esoft">', '</p>') : ''}<div class="em"><div class="emh">${two(['Rooms', 'الغرف'])}<span>★ ${total(p)} / ${L.length * 3}</span></div>${ACTS.map((t, k) => `<h3>${k + 1}. ${two(t)}</h3><ol>${L.slice(k * 5, k * 5 + 5).map((q, m) => { const i = k * 5 + m, s = p.stars[i] || 0, on = i <= next || s; return `<li><button type="button" class="${q.boss ? 'foe' : ''}" data-go="${i}" ${on ? '' : 'disabled'} style="--c:${q.a}"><b>${on ? q.boss ? '👾' : i + 1 : '🔒'}</b>${two(q.name)}<small aria-label="${s} stars">${'★'.repeat(s)}<u>${'★'.repeat(3 - s)}</u></small></button></li>`; }).join('')}</ol>`).join('')}</div></div>`);
 }
 function pause() {
@@ -600,7 +625,7 @@ function pause() {
 $('#ePanel').addEventListener('click', e => {
   const b = e.target.closest('[data-go], #eAv'); if (!b || mode === 'code') return; const g = b.dataset.go;
   if (b.id === 'eAv') { try { TLP_AVATAR.open(); } catch (x) {} return; }
-  if (g === 'resume') { sound('close'); setMode('play'); } else if (g === 'again') play(lv); else if (g === 'next') play(lv + 1); else if (g === 'map') fade(() => { open(clamp(lv, 0, L.length - 1)); title(); }); else if (g === 'sound') { try { TLP_MUSIC.toggle(); } catch (x) {} mode = 'play'; pause(); } else play(+g);
+  if (g === 'resume') { sound('close'); setMode('play'); } else if (g === 'again') play(lv); else if (g === 'next') play(lv + 1); else if (g === 'map') fade(() => { open(clamp(lv, 0, L.length - 1)); title(); }); else if (g === 'sound') { try { TLP_MUSIC.toggle(); } catch (x) {} mode = 'play'; pause(); } else if (g === '-1') watch('intro', () => play(-1)); else if (g === 'end') watch('ending', () => fade(() => { open(L.length - 1); title(); })); else play(+g);
 });
 
 /* ---------- Controls ---------- */
@@ -615,7 +640,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (KEY[e.code]) keys[KEY[e.code]] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (mode === 'play') pause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-$('#ePause').onclick = pause; $('#eAsk').innerHTML = `<span class="eface" aria-hidden="true"><i></i><i></i></span>${two(['Ask AI', 'اسأل الـ AI'])}`; $('#eAsk').onclick = question; $('#eSkip').innerHTML = `${two(['Skip', 'تخطي'])} ▶▶`; $('#eSkip').onclick = () => { const p = load(); p.story = true; keep(p); play(0); };
+$('#ePause').onclick = pause; $('#eAsk').innerHTML = `<span class="eface" aria-hidden="true"><i></i><i></i></span>${two(['Ask AI', 'اسأل الـ AI'])}`; $('#eAsk').onclick = question; $('#eSkip').innerHTML = `${two(['Skip', 'تخطي'])} ▶▶`; $('#eSkip').onclick = () => { if (movie) return endFilm(); const p = load(); p.story = true; keep(p); play(0); };
 canvas.addEventListener('pointerdown', () => { if (mode === 'film' && film && film.fly) film.t = film.for; }); $('#eUse').innerHTML = `${touch ? '' : '<kbd>E</kbd>'} ${two(['Use the computer', 'استخدم الحاسوب'])}`; $('#eUse').onclick = useTerm;
 const st = $('#eStick'), knob = $('i', st), R = 52;
 const drag = e => { const r = st.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / R, y = (e.clientY - r.top - r.height / 2) / R; const n = Math.hypot(x, y); if (n > 1) { x /= n; y /= n; } stick.x = Math.abs(x) < .14 ? 0 : x; stick.y = Math.abs(y) < .14 ? 0 : y; knob.style.transform = `translate(${x * R}px, ${y * R}px)`; };
@@ -634,7 +659,7 @@ else {
   const dress = () => { TLP_3D.coarse = soft; try { if (!who) { who = TLP_3D.makeCharacter(); const g = new T.Group(); g.add(who.root); hero.add(g); } else who.build(); simplify(who.root); } catch (e) { console.warn('Avatar skipped:', e); } TLP_3D.coarse = false; };
   dress(); document.addEventListener('tlp-avatar-change', dress); addEventListener('tlp-auth-ready', () => { dress(); if (mode === 'title') title(); });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (mode === 'play') pause(); }); canvas.addEventListener('webglcontextrestored', () => { studio(); size(); });
-  const p = load(); open(nextRoom(p)); title(); requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); }); if (/[?&]story\b/.test(location.search)) play(-1);
+  const p = load(); open(nextRoom(p)); title(); requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); }); if (/[?&]story\b/.test(location.search)) watch('intro', () => play(-1));
 }
 // For the browser tests; the public site does not have it.
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.TLP_ESCAPE_VIEW = { state: () => ({ mode, lv, d, v, els, level, quality, soft }), sharp(q) { quality = q; size(); }, gl, scene, play, put(o) { Object.assign(d, o); }, run, inp, question, info: () => ({ ...gl.info.memory }) };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.TLP_ESCAPE_VIEW = { state: () => ({ mode, lv, d, v, els, level, quality, soft }), sharp(q) { quality = q; size(); }, gl, scene, play, watch, film: () => movie, put(o) { Object.assign(d, o); }, run, inp, question, info: () => ({ ...gl.info.memory }) };

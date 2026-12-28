@@ -175,7 +175,7 @@ function loop(now) {
 /* ---------- Shapes ---------- */
 // Rounded box: a sphere pushed out towards a cube. Higher n means squarer.
 function pillow(w, h, d, n) {
-  const few = window.TLP_3D && TLP_3D.coarse, g = new T.SphereGeometry(1, few ? 28 : 56, few ? 20 : 40), p = g.attributes.position; n = n || 4;
+  const few = window.TLP_3D && TLP_3D.coarse, g = new T.SphereGeometry(1, few === 2 ? 16 : few ? 28 : 56, few === 2 ? 12 : few ? 20 : 40), p = g.attributes.position; n = n || 4;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
     const k = 1 / Math.pow(Math.pow(Math.abs(x), n) + Math.pow(Math.abs(y), n) + Math.pow(Math.abs(z), n), 1 / n);
