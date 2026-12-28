@@ -1029,6 +1029,8 @@
     };
     return modal;
   }
+  // The 3D gave up on a slow computer: show the flat picture.
+  document.addEventListener('tlp-flat', function () { big3dKey = ''; renderOpen(); });
   // Render category tabs, preview canvas, and unlock cards inside the avatar modal.
   function renderOpen() {
     if (!modal || modal.hidden) return;

@@ -31,7 +31,11 @@ try {
   try { gl = new T.WebGLRenderer(o); } catch (e) { soft = true; gl = new T.WebGLRenderer({ ...o, antialias: false, failIfMajorPerformanceCaveat: false }); }
 } catch (e) { gl = null; }
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(56, 1, .1, 130);
-let quality = soft ? .5 : Math.min(devicePixelRatio || 1, 1.75);
+// The exact brightness curve is slow to work out for every pixel; a square root looks the same.
+if (soft) T.ShaderChunk.colorspace_fragment = 'gl_FragColor.rgb = sqrt(max(gl_FragColor.rgb, 0.));';
+// Never blurry: without a graphics card the picture may move a little less smoothly, but it stays sharp.
+let quality = soft ? .9 : Math.min(devicePixelRatio || 1, 1.75);
+const FLOOR = soft ? .65 : .8;
 function size() {
   if (!gl) return;
   const w = innerWidth, h = innerHeight;
@@ -42,19 +46,54 @@ function size() {
 addEventListener('resize', size);
 
 /* ---------- Materials ---------- */
-// Without a graphics card the processor draws every pixel, so all surfaces use the simplest kind of shading.
-const Solid = soft ? T.MeshLambertMaterial : T.MeshStandardMaterial;
-const plain = o => { if (soft) { delete o.roughness; delete o.metalness; } return o; };
+const uni = { time: { value: 0 }, power: { value: .15 }, me: { value: new T.Vector3() } };
+// Without a graphics card the processor draws every pixel. This paint works out the light once per corner instead of
+// once per pixel, so the time goes into sharpness. The seams and the light around the player stay per pixel, and cheap.
+const LIT = { sky: { value: new T.Color() }, low: { value: new T.Color() }, sun: { value: new T.Vector3() }, torch: { value: 1 }, me: uni.me, uPower: uni.power };
+class Paint extends T.MeshBasicMaterial {
+  constructor(o) {
+    const { emissive, emissiveIntensity, roughness, metalness, glow, ...rest } = o; super(rest);
+    const shine = new T.Color(emissive || 0), much = emissiveIntensity == null ? 1 : emissiveIntensity; this.userData.glow = new T.Color(0);
+    this.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, LIT, { uE: { value: shine }, uK: { value: much }, uGlow: { value: this.userData.glow } });
+      sh.vertexShader = 'uniform vec3 sky, low, sun; varying vec4 vL; varying vec3 vW; varying vec2 vG;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+        mat4 M = modelMatrix;
+        #ifdef USE_INSTANCING
+          M = modelMatrix * instanceMatrix;
+        #endif
+        vec3 nn = normalize(mat3(M) * (normal / vec3(dot(M[0].xyz, M[0].xyz), dot(M[1].xyz, M[1].xyz), dot(M[2].xyz, M[2].xyz))));
+        vW = (M * vec4(transformed, 1.)).xyz; vG = (abs(nn.y) > .5 ? vW.xz : abs(nn.x) > .5 ? vW.zy : vW.xy) * .5;
+        vec3 eye = normalize(cameraPosition - vW); float edge = 1. - max(0., dot(nn, eye));
+        vL.rgb = mix(low, sky, nn.y * .5 + .5) + sun * max(0., dot(nn, vec3(-.32, .81, .49))) + sky * edge * edge * .35;
+        vL.a = pow(max(0., dot(nn, normalize(eye + vec3(-.32, .81, .49)))), 22.) * .55;
+        #ifdef USE_INSTANCING
+          vL.a = 0.; // the flat pillars
+        #endif`);
+      sh.fragmentShader = 'varying vec4 vL; varying vec3 vW; varying vec2 vG; uniform vec3 me, uE, uGlow; uniform float torch, uK, uPower;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `
+        vec3 off = vW - me; vec3 L = vL.rgb + vec3(1., .92, .76) * (torch / (1. + dot(off, off) * .16));
+        #ifdef SEAMS
+          outgoingLight *= L;
+          vec2 q = abs(fract(vG) - .5); float s = smoothstep(.478, .492, max(q.x, q.y));
+          outgoingLight = outgoingLight * (1. - s * .5) + uGlow * s * (.05 + uPower * .2);
+        #else
+          outgoingLight = outgoingLight * L * (1.15 / (.75 + L.g * .7)) * .8 + vL.a;
+        #endif
+        outgoingLight += uE * uK;
+        #include <opaque_fragment>`);
+    };
+  }
+  customProgramCacheKey() { return 'paint'; }
+}
+const Solid = soft ? Paint : T.MeshStandardMaterial, plain = o => o;
 function simplify(root) {
   if (!soft) return;
   const seen = new Map();
-  root.traverse(o => { const m = o.material; if (!m || !m.isMeshStandardMaterial) return; if (!seen.has(m)) seen.set(m, new T.MeshLambertMaterial({ color: m.color, emissive: m.emissive, emissiveIntensity: m.emissiveIntensity, vertexColors: m.vertexColors, transparent: m.transparent, opacity: m.opacity, side: m.side, depthWrite: m.depthWrite })); o.material = seen.get(m); });
+  root.traverse(o => { const m = o.material; if (!m || !m.isMeshStandardMaterial) return; if (!seen.has(m)) seen.set(m, new Paint({ color: m.color, map: m.map, emissive: m.emissive, emissiveIntensity: m.emissiveIntensity, vertexColors: m.vertexColors, transparent: m.transparent, opacity: m.opacity, side: m.side, depthWrite: m.depthWrite })); o.material = seen.get(m); });
 }
-const uni = { time: { value: 0 }, power: { value: .15 }, me: { value: new T.Vector3() } };
 // Panels, seams and a soft pool of light around the player, worked out from the world position.
 function panel(color, o) {
   const m = new Solid(plain(Object.assign({ color, roughness: .55, metalness: .45 }, o)));
-  m.userData.glow = new T.Color('#000'); if (soft) return m;
+  m.userData.glow = m.userData.glow || new T.Color('#000'); if (soft) { m.defines = { SEAMS: 1 }; return m; }
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { uPower: uni.power, uGlow: { value: m.userData.glow } });
     sh.vertexShader = 'varying vec3 vW; varying vec3 vN2;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
@@ -88,24 +127,30 @@ const G = { box: new T.BoxGeometry(1, 1, 1), ball: new T.SphereGeometry(.5, 24, 
 { const s = new T.Shape(); [[.1, .55], [-.32, -.08], [-.04, -.08], [-.12, -.55], [.32, .1], [.04, .1]].forEach((p, i) => (i ? s.lineTo(...p) : s.moveTo(...p))); G.bolt = new T.ExtrudeGeometry(s, { depth: .14, bevelEnabled: true, bevelSize: .03, bevelThickness: .03, bevelSegments: 1 }).center(); }
 const mesh = (p, g, m, x, y, z, sx, sy, sz) => { const o = new T.Mesh(g, m); o.position.set(x || 0, y || 0, z || 0); if (sx) o.scale.set(sx, sy === undefined ? sx : sy, sz === undefined ? sx : sz); p.add(o); return o; };
 
+// Smooth noise that repeats without an edge, as a picture. Used when there is no graphics card.
+function noisePic() {
+  const N = 256, px = new Uint8Array(N * N * 4), r = [8, 18, 40].map(k => ({ k, v: Float32Array.from({ length: k * k }, Math.random) })), f = x => x * x * (3 - 2 * x);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let s = 0; r.forEach(({ k, v }, i) => { const a = x / N * k, b = y / N * k, i0 = Math.floor(a), j0 = Math.floor(b), u = f(a - i0), w = f(b - j0), g = (p, q) => v[(q % k) * k + p % k]; s += lerp(lerp(g(i0, j0), g(i0 + 1, j0), u), lerp(g(i0, j0 + 1), g(i0 + 1, j0 + 1), u), w) * [.5, .33, .17][i]; }); px.fill(s * 255, (y * N + x) * 4, (y * N + x) * 4 + 3); px[(y * N + x) * 4 + 3] = 255; }
+  const t = new T.DataTexture(px, N, N); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapNearestFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+}
 // Molten lava, or a starry void where the level asks for one.
 const lavaMat = new T.ShaderMaterial({
   defines: soft ? { SOFT: 1 } : {},
-  uniforms: { t: uni.time, me: uni.me, hot: { value: 1 }, far: { value: new T.Color('#05070f') }, power: uni.power },
+  uniforms: { t: uni.time, pic: { value: soft ? noisePic() : null }, me: uni.me, hot: { value: 1 }, far: { value: new T.Color('#05070f') }, power: uni.power },
   vertexShader: 'varying vec3 w; varying float dist; void main(){ vec4 q = modelMatrix * vec4(position,1.); w = q.xyz; vec4 v = viewMatrix * q; dist = -v.z; gl_Position = projectionMatrix * v; }',
-  fragmentShader: `varying vec3 w; varying float dist; uniform float t, hot, power; uniform vec3 far;
+  fragmentShader: `varying vec3 w; varying float dist; uniform float t, hot, power; uniform vec3 far; uniform sampler2D pic;
     float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
     float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
     void main(){
       vec2 p = w.xz * .34;
       #ifdef SOFT
-        float a = n(p + t*.12), b = a, c = a;
+        float a = texture2D(pic, p*.12 + t*.012).r, b = texture2D(pic, p*.19 - t*.016 + a*.12).r, c = b;
       #else
         float a = n(p + t*.12), b = n(p*2.3 - t*.16 + a*2.), c = n(p*5. + b*3.);
       #endif
       float k = a*.5 + b*.34 + c*.16, crack = pow(1. - abs(k - .5)*2., 6.);
       vec3 lava = mix(vec3(.05,.006,.008), vec3(.5,.05,.01), smoothstep(.38,.78,k)); lava = mix(lava, vec3(1.,.42,.06), smoothstep(.55, 1., crack)); lava *= .75 + power * .45;
-      float star = step(.992, h(floor(w.xz*5.))) * (.5 + .5*sin(t*2. + h(floor(w.xz*5.))*40.));
+      float star = hot > .5 ? 0. : step(.992, h(floor(w.xz*5.))) * (.5 + .5*sin(t*2. + h(floor(w.xz*5.))*40.));
       vec3 space = mix(vec3(.02,.01,.07), vec3(.23,.08,.45), a*b*1.6) + star;
       vec3 col = mix(space, lava, hot);
       gl_FragColor = vec4(mix(col, far, smoothstep(26., 78., dist)), 1.);
@@ -118,7 +163,7 @@ scene.background = new T.Color('#05070f'); scene.fog = new T.Fog('#05070f', 12, 
 const sky = new T.HemisphereLight('#a9c4ff', '#ff6a2a', .4), sun = new T.DirectionalLight('#dfe9ff', .3), torch = new T.PointLight('#fff0d0', 26, 13, 1.6), glow = new T.PointLight('#35d6ff', 14, 16, 1.7);
 sun.position.set(-4, 10, 6); scene.add(sky, sun, sun.target, torch, glow);
 function studio() {
-  if (soft) { scene.remove(torch); return; }
+  if (soft) { scene.remove(torch, glow, sky, sun); return; }
   const room = new T.Scene(), pm = new T.PMREMGenerator(gl); room.background = new T.Color('#18203a');
   [[0, 6, 0, 8, .2, 8, 5], [-6, 2, 3, .2, 6, 5, 3], [6, 2, 1, .2, 5, 5, 2.4]].forEach(b => mesh(room, G.box, new T.MeshBasicMaterial({ color: new T.Color(b[6], b[6], b[6]) }), ...b.slice(0, 6)));
   scene.environment = pm.fromScene(room, .03).texture; pm.dispose();
@@ -183,7 +228,7 @@ function draw(e) {
     [-1, 1].forEach(s => { mesh(g, G.low, mats.eye, s * .2, .46, .46, .22); const a = mesh(g, G.tube, mats.dark, s * .16, .86, .36, .05, .42, .05); a.rotation.z = -s * .5; });
     o.legs = []; [-1, 1].forEach(s => [-.3, 0, .3].forEach(z => { const a = mesh(g, G.box, mats.dark, s * .52, .15, z, .4, .08, .1); a.rotation.z = s * -.5; o.legs.push(a); }));
   } else if (e.t === 'coin') { mesh(g, G.bolt, mats.gold, 0, 0, 0, .95); const s = new T.Sprite(new T.SpriteMaterial({ map: shaftTex, color: '#ffc93c', transparent: true, opacity: .32, depthWrite: false, blending: T.AdditiveBlending })); s.scale.setScalar(1.8); g.add(s); }
-  else if (e.t === 'key') { const m = new T.MeshStandardMaterial({ color: e.color, emissive: e.color, emissiveIntensity: .8, metalness: .4, roughness: .3 }), r = mesh(g, G.ring, m, 0, .3, 0, .26); r.scale.z = .8; mesh(g, G.box, m, 0, -.2, 0, .12, .62, .12); mesh(g, G.box, m, .14, -.42, 0, .2, .1, .12); mesh(g, G.box, m, .12, -.24, 0, .16, .1, .12); }
+  else if (e.t === 'key') { const m = new Solid({ color: e.color, emissive: e.color, emissiveIntensity: .8, metalness: .4, roughness: .3 }), r = mesh(g, G.ring, m, 0, .3, 0, .26); r.scale.z = .8; mesh(g, G.box, m, 0, -.2, 0, .12, .62, .12); mesh(g, G.box, m, .14, -.42, 0, .2, .1, .12); mesh(g, G.box, m, .12, -.24, 0, .16, .1, .12); }
   else if (e.t === 'pad') { mesh(g, G.tube, mats.dark, 0, .04, 0, 2.2, .1, 2.2); o.disc = mesh(g, G.tube, new T.MeshBasicMaterial({ color: '#ff2f5e' }), 0, .1, 0, 1.7, .06, 1.7); o.ring = mesh(g, G.ring, o.disc.material, 0, .3, 0, .9); o.ring.rotation.x = Math.PI / 2; }
   else if (e.t === 'check') { mesh(g, G.box, mats.dark, 0, .02, 0, 5, .05, 1.1); o.strip = mesh(g, G.box, new T.MeshBasicMaterial({ color: '#4a5678' }), 0, .05, 0, 4.7, .03, .24); }
   else if (e.t === 'sign') { const s = label(g, e.text, level.a, 0, 0, 0, 4.2); o.float = s; }
@@ -225,6 +270,8 @@ function open(n) {
   const N = soft ? 60 : 220, p = new Float32Array(N * 3); for (let i = 0; i < N; i++) { p[i * 3] = (Math.random() - .5) * half * 2; p[i * 3 + 1] = Math.random() * 9 - 1.6; p[i * 3 + 2] = -Math.random() * (len + 4); }
   embers = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(p, 3)), new T.PointsMaterial({ map: shaftTex, color: level.liquid === 'void' ? '#b79bff' : '#ff9a4a', size: .2, transparent: true, opacity: .8, depthWrite: false, blending: T.AdditiveBlending })); embers.frustumCulled = false; room.add(embers);
   bits = new T.InstancedMesh(G.box, new T.MeshBasicMaterial({ color: '#fff' }), 90); bits.frustumCulled = false; for (let i = 0; i < 90; i++) { bits.setMatrixAt(i, M4.makeScale(0, 0, 0)); bits.setColorAt(i, a); } room.add(bits); sparks = []; track = []; rival = loadGhost(n); virus = null; if (level.rise) { virus = makeVirus(); room.add(virus); }
+  // Small things first and the big surfaces behind them last, so hidden pixels are never painted.
+  room.children.forEach(o => { if (o.isMesh && !o.material.transparent) o.renderOrder = o === pool ? 3 : o.isInstancedMesh ? 1 : 2; });
   power = C.fixed(level, v) ? 1 : .12; face = Math.PI; sync(true); mood();
 }
 // Matches the pictures with the pieces the code describes now.
@@ -271,15 +318,16 @@ function step(dt) {
 }
 function frame(now) {
   requestAnimationFrame(frame);
+  { const m = document.getElementById('avMenu'); if (m && !m.hidden) { last = now; return; } } // the Character Studio is open: leave the time to its picture
   if (document.hidden) { last = now; return; }
   const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; clock += dt; uni.time.value = clock;
-  // A device that keeps missing frames gets fewer pixels, twice at most.
-  if (raw < 1 && (slowN = Math.max(0, slowN + (raw > .03 ? 1 : -1))) > (soft ? 24 : 70) && quality > (soft ? .3 : .55)) { quality = Math.max(soft ? .3 : .5, quality * .72); slowN = 0; size(); }
+  // A device that keeps missing frames gets fewer pixels, down to a limit that still looks clean.
+  if (raw < 1 && (slowN = Math.max(0, slowN + (raw > (soft ? .045 : .03) ? 1 : -1))) > (soft ? 24 : 70) && quality > FLOOR) { quality = Math.max(FLOOR, quality * .85); slowN = 0; size(); }
   step(dt);
   const t = d.t, busy = mode === 'play', ok = C.fixed(level, v), want = ok ? 1 : .12 + .3 * Object.keys(level.terms).filter(k => level.terms[k].ok(v)).length / Object.keys(level.terms).length;
   power = lerp(power, want, Math.min(1, dt * 1.6)); uni.power.value = power;
   const flick = power < .5 && !calm() ? (Math.sin(clock * 23) * Math.sin(clock * 7.3) > .82 ? .4 : 1) : 1;
-  sky.intensity = lerp(.4, 3.6, power); sun.intensity = lerp(.2, 3.2, power); scene.environmentIntensity = lerp(.14, 1.1, power); if (soft) { sky.intensity += 1.1; sun.intensity += .6; }; torch.intensity = lerp(30, 16, power); scene.fog.far = lerp(46, 88, power); scene.fog.near = lerp(9, 26, power);
+  sky.intensity = lerp(.4, 3.6, power); sun.intensity = lerp(.2, 3.2, power); scene.environmentIntensity = lerp(.14, 1.1, power); if (soft) { LIT.sky.value.copy(sky.color).multiplyScalar(lerp(.34, 1.15, power)); LIT.low.value.copy(sky.groundColor).multiplyScalar(lerp(.2, .62, power)); LIT.sun.value.setScalar(lerp(.22, 1.05, power)); LIT.torch.value = lerp(1.5, .7, power); } torch.intensity = lerp(30, 16, power); scene.fog.far = lerp(46, 88, power); scene.fog.near = lerp(9, 26, power);
   scene.fog.color.set('#05070f').lerp(tint, power); scene.background.copy(scene.fog.color); lavaMat.uniforms.far.value.copy(scene.fog.color);
 
   parts.forEach((o, id) => {
@@ -489,7 +537,7 @@ function title() {
   panelUp('title', `<div class="eT"><a class="eback" href="index.html">← ${two(['The Lost Protocol', 'البروتوكول المفقود'])}</a><h1>Escape the <em>Facility</em><i class="ar" lang="ar" dir="rtl">اهرب من المنشأة</i></h1>
     ${two(['Your robot is lost in the dark. Run, jump, fix the code, and bring the lights back.', 'روبوتك تائه في الظلام. اركض، اقفز، أصلح الكود، وأعد الأضواء.'], 'p')}
     <div class="ecb"><button type="button" class="go big" data-first data-go="${next}">▶ ${two(total(p) ? ['Continue', 'تابع'] : ['Play', 'العب'])}</button><button type="button" class="eb2" id="eAv">${two(['Change my avatar', 'غيّر شخصيتي'])}</button></div>
-    ${soft ? two(['Running slowly? Turn on graphics acceleration in your browser settings, then restart the browser.', 'هل اللعبة بطيئة؟ فعّل تسريع الرسومات من إعدادات المتصفح ثم أعد تشغيله.'], 'p class="esoft"').replace('</p class="esoft">', '</p>') : ''}<div class="em"><div class="emh">${two(['Rooms', 'الغرف'])}<span>★ ${total(p)} / ${L.length * 3}</span></div><ol>${L.map((q, i) => { const on = i <= next, s = p.stars[i] || 0; return `<li><button type="button" data-go="${i}" ${on ? '' : 'disabled'} style="--c:${q.a}"><b>${on ? i + 1 : '🔒'}</b>${two(q.name)}<small aria-label="${s} stars">${'★'.repeat(s)}<u>${'★'.repeat(3 - s)}</u></small></button></li>`; }).join('')}</ol></div></div>`);
+    ${soft ? two(['Your graphics card is switched off in this browser. For the sharpest, smoothest game: open the browser settings, search for “graphics acceleration”, turn it on, then restart the browser.', 'كرت الشاشة متوقف في هذا المتصفح. لأوضح وأسرع لعبة: افتح إعدادات المتصفح، ابحث عن “تسريع الرسومات”، فعّله، ثم أعد تشغيل المتصفح.'], 'p class="esoft"').replace('</p class="esoft">', '</p>') : ''}<div class="em"><div class="emh">${two(['Rooms', 'الغرف'])}<span>★ ${total(p)} / ${L.length * 3}</span></div><ol>${L.map((q, i) => { const on = i <= next, s = p.stars[i] || 0; return `<li><button type="button" data-go="${i}" ${on ? '' : 'disabled'} style="--c:${q.a}"><b>${on ? i + 1 : '🔒'}</b>${two(q.name)}<small aria-label="${s} stars">${'★'.repeat(s)}<u>${'★'.repeat(3 - s)}</u></small></button></li>`; }).join('')}</ol></div></div>`);
 }
 function pause() {
   if (mode !== 'play') return; setMode('pause'); sound('open'); const on = (() => { try { return TLP_MUSIC.isEnabled(); } catch (e) { return false; } })();
@@ -529,10 +577,10 @@ if (!gl) panelUp('title', `<div class="eT">${two(['This game needs 3D graphics',
 else {
   gl.outputColorSpace = T.SRGBColorSpace; gl.debug.checkShaderErrors = false; size(); studio();
   shadow = new T.Mesh(new T.PlaneGeometry(1.1, 1.1), new T.MeshBasicMaterial({ map: shaftTex, color: '#000', transparent: true, opacity: .62, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; scene.add(shadow, hero);
-  const dress = () => { try { if (!who) { who = TLP_3D.makeCharacter(); const g = new T.Group(); g.add(who.root); hero.add(g); } else who.build(); simplify(who.root); } catch (e) { console.warn('Avatar skipped:', e); } };
+  const dress = () => { TLP_3D.coarse = soft; try { if (!who) { who = TLP_3D.makeCharacter(); const g = new T.Group(); g.add(who.root); hero.add(g); } else who.build(); simplify(who.root); } catch (e) { console.warn('Avatar skipped:', e); } TLP_3D.coarse = false; };
   dress(); document.addEventListener('tlp-avatar-change', dress); addEventListener('tlp-auth-ready', () => { dress(); if (mode === 'title') title(); });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (mode === 'play') pause(); }); canvas.addEventListener('webglcontextrestored', () => { studio(); size(); });
   const p = load(); open(Math.min(L.length - 1, p.stars.filter(Boolean).length)); title(); requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
 }
 // For the browser tests; the public site does not have it.
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.TLP_ESCAPE_VIEW = { state: () => ({ mode, lv, d, v, els, level, quality, soft }), play, put(o) { Object.assign(d, o); }, run, inp, question, info: () => ({ ...gl.info.memory }) };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.TLP_ESCAPE_VIEW = { state: () => ({ mode, lv, d, v, els, level, quality, soft }), sharp(q) { quality = q; size(); }, gl, scene, play, put(o) { Object.assign(d, o); }, run, inp, question, info: () => ({ ...gl.info.memory }) };

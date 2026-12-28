@@ -54,6 +54,7 @@ function goFlat() {
   try { sessionStorage.setItem('tlp-flat', '1'); } catch (e) {}
   views.forEach(v => v.swap(true));
   const c = document.documentElement.classList; c.remove('has-3d'); c.add('no-3d');
+  document.dispatchEvent(new CustomEvent('tlp-flat'));
 }
 function makeRenderer(canvas, board) {
   // Smooth edges cost the processor more than half its speed on a mission board, so only the other pictures get them.
@@ -68,6 +69,7 @@ function makeRenderer(canvas, board) {
 }
 // Says once how to get the full picture back. A card that was only busy for a moment needs no message.
 function tellSoft() {
+  if (document.body.dataset.own3d) return; // that page has its own message
   try { if (localStorage.getItem('tlp-soft-told')) return; } catch (e) {}
   if ($('#intro, #cine, #installBox[open]') || document.body.classList.contains('in-game')) return setTimeout(tellSoft, 3000);
   const test = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
@@ -138,6 +140,8 @@ function lights(v) {
 }
 let tapped = 0;
 ['pointerdown', 'pointerup', 'keydown'].forEach(n => addEventListener(n, () => { tapped = performance.now(); }, { capture: true, passive: true }));
+let looping = false;
+function run() { if (!looping) { looping = true; requestAnimationFrame(loop); } }
 function loop(now) {
   requestAnimationFrame(loop);
   const wait = now - lastFrame; lastFrame = now;
@@ -172,7 +176,7 @@ function loop(now) {
 /* ---------- Shapes ---------- */
 // Rounded box: a sphere pushed out towards a cube. Higher n means squarer.
 function pillow(w, h, d, n) {
-  const g = new T.SphereGeometry(1, 56, 40), p = g.attributes.position; n = n || 4;
+  const few = window.TLP_3D && TLP_3D.coarse, g = new T.SphereGeometry(1, few ? 28 : 56, few ? 20 : 40), p = g.attributes.position; n = n || 4;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
     const k = 1 / Math.pow(Math.pow(Math.abs(x), n) + Math.pow(Math.abs(y), n) + Math.pow(Math.abs(z), n), 1 / n);
@@ -904,6 +908,7 @@ function preview(holder, look, zoom) {
   lights(v);
   v.camera.position.set(0, 2.1, 9 / (zoom || 1));
   v.scene.add(who.root);
+  run(); // a page with its own 3D world has not started the drawing
   return { view: v, release() { drop(v); canvas.remove(); } };
 }
 window.TLP_3D = Object.assign(window.TLP_3D || {}, { preview, makeCharacter });
@@ -1553,7 +1558,7 @@ function start() {
       setTimeout(greet, 1000);
     }
   ];
-  requestAnimationFrame(loop);
+  run();
   (function next() {
     const step = steps.shift();
     if (!step) return;
