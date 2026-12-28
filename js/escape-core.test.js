@@ -89,3 +89,8 @@ if (!process.argv[2]) {
   for (let i = 0; i < 120 * 120 && !b.over; i++) { const p = C.bossAt(boss, b); b.x = p.x; b.z = p.z; b.y = Math.max(0, b.y); C.step(boss, be, boss.v, b, idle, 1 / 120); hits += b.ev.splice(0).filter(k => k === 'ouch').length; if (b.dead && !b.over) C.respawn(b); }
   assert(b.over && b.hp === 0 && hits >= 4, 'the guardian empties the health bar in parts: ' + hits); console.log('hearts ok, guardian needs', hits, 'hits');
 }
+{ // The Virus: among the three copies exactly one fits the rule on the screen, wherever they stand.
+  const l = C.LEVELS.find(x => x.boss && x.boss.copies), fits = [n => n % 2 === 0, n => n > 10, n => n === 12];
+  for (let p = 0; p < 3; p++) for (let s = 1; s < 300; s++) for (let mix = 0; mix < 3; mix++) { const q = C.copies(l, { t: 9, seed: s, boss: { mode: 'open', hp: 3 - p, mix, t: 2, fx: 0, fz: 20 } }); assert(q.filter(x => x.real).length === 1 && q.every(x => fits[p](x.n) === x.real) && new Set(q.map(x => x.n)).size === 3, 'copies ' + p + ' ' + s); }
+  console.log('copies ok');
+}

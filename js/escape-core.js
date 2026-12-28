@@ -234,10 +234,18 @@
   function beat(level, d) { return (d.boss.mode === 'open' ? 2.8 : 3.5 - (3 - d.boss.hp) * .35 - level.boss.k * .06) / (d.k > 1 ? 1.12 : 1); }
   function bossAt(level, d) {
     var b = d.boss, u = d.t - b.t, k = Math.min(1, u / 1.1), e = k * k * (3 - 2 * k), x, y, z;
+    if (b.mode === 'open' && level.boss.copies) return copies(level, d).filter(function (c) { return c.real; })[0];
     if (b.mode === 'open') { x = 4 * Math.sin(Math.max(0, u - 1.1) * 1.15); y = 0; z = 13; }
     else if (b.mode === 'dead') { x = 0; y = 0; z = BZ; }
     else { x = level.boss.k === 0 ? Math.round(rnd(Math.floor(u / 1.6) + d.seed, 3) * 4 - 2) * 2 : 3.6 * Math.sin(u * .9); y = 1.5; z = BZ; }
     return { x: b.fx + (x - b.fx) * e, y: (b.mode === 'open' ? 1.5 : 0) * (1 - e) + y * e, z: b.fz + (z - b.fz) * e };
+  }
+  // The last guardian stands there three times, each with a number. mix: counts the wrong hits; they change places each time.
+  function copies(level, d) {
+    var b = d.boss, c = level.boss.copies; if (!c || b.mode !== 'open') return null;
+    var p = 3 - b.hp, s = d.seed + p * 7 + (b.mix || 0) * 13, w = c[p], at = Math.floor(rnd(s, 77) * 3), no = Math.floor(rnd(s, 5) * w.no.length), u = d.t - b.t, k = Math.min(1, u / 1.1), e = k * k * (3 - 2 * k), out = [], j = 0;
+    for (var i = 0; i < 3; i++) out.push({ real: i === at, n: i === at ? w.yes[Math.floor(rnd(s, 9) * w.yes.length)] : w.no[(no + j++) % w.no.length], x: b.fx + ((i - 1) * 4.1 + .3 * Math.sin(u * 1.4 + i * 2) - b.fx) * e, y: 1.5 * (1 - e), z: b.fz + (14 - b.fz) * e });
+    return out;
   }
   // Everything dangerous right now. on: it hurts; otherwise it is only the warning.
   function haz(level, d) {
@@ -261,6 +269,7 @@
     if (b.mode === 'guard') { var T = level.terms['abc'[3 - b.hp]]; if (T && T.ok(v)) { go('open', 'bossopen'); return ''; } }
     var n = Math.floor((t - b.t - 1.2) / beat(level, d)); if (n !== b.n) { b.n = n; b.px = d.x; b.pz = d.z; if (n >= 0) d.ev.push('bossmove'); }
     if (b.mode !== 'open' || t > d.dash) haz(level, d).forEach(function (q) { if (q.on && Math.abs(d.x - q.x) < q.w / 2 + R * .4 && Math.abs(d.z - q.z) < q.d / 2 + R * .4 && d.y < q.h) hurt = 'boss' + q.k; });
+    if (t - b.t > 1.1 && t >= d.safe && level.boss.copies && b.mode === 'open' && copies(level, d).some(function (c) { return !c.real && Math.hypot(d.x - c.x, d.z - c.z) < 1.75 && d.y < 1.75; })) { b.mix = (b.mix || 0) + 1; return 'bossfake'; }
     if (t - b.t > 1.1 && Math.hypot(d.x - p.x, d.z - p.z) < 1.75 && d.y < p.y + 1.75) {
       if (b.mode === 'open' && (t < d.dash + .08 || d.vy < 0 && d.y > .55)) { b.hp--; d.vy = 9; d.air = 1; d.on = false; d.ground = null; d.dash = 0; go(b.hp > 0 ? 'guard' : 'dead', b.hp > 0 ? 'bosshit' : 'bossdead'); return ''; }
       hurt = 'boss';
@@ -356,7 +365,7 @@
   function par(level) { return level.boss ? 75 : Math.round(level.len * .6 + 8); }
   function stars(level, d) { var n = level.make(level.v).filter(function (e) { return e.t === 'coin'; }).length, c = Object.keys(d.got).filter(function (k) { return /^coin/.test(k); }).length; return { coins: c, all: n, time: d.t, par: par(level), n: 1 + (c === n ? 1 : 0) + (d.t <= par(level) ? 1 : 0) }; }
 
-  var API = { LEVELS: LEVELS, build: build, start: start, step: step, at: at, lit: lit, lavaY: lavaY, isOpen: isOpen, fixed: fixed, respawn: respawn, nearTerm: nearTerm, stars: stars, TALL: TALL, haz: haz, bossAt: bossAt,
-    kit: { P: P, F: F, M: M, laser: laser, drone: drone, bug: bug, coin: coin, check: check, term: term, gate: gate, sign: sign, spikes: spikes, spear: spear, press: press } };
+  var API = { LEVELS: LEVELS, build: build, start: start, step: step, at: at, lit: lit, lavaY: lavaY, isOpen: isOpen, fixed: fixed, respawn: respawn, nearTerm: nearTerm, stars: stars, TALL: TALL, haz: haz, bossAt: bossAt, copies: copies,
+    kit: { P: P, F: F, M: M, laser: laser, wallLaser: wallLaser, drone: drone, bug: bug, coin: coin, check: check, term: term, gate: gate, sign: sign, spikes: spikes, spear: spear, press: press } };
   if (typeof module !== 'undefined') module.exports = API; else root.TLP_ESCAPE = API;
 })(this);

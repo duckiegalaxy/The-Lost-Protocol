@@ -5,7 +5,7 @@
  */
 (function (root) {
   'use strict';
-  var LEAD = .3, LOOP = { title: 51.42857, city: 41.73913, ending: 48.00000, room1: 49.65517, room2: 45.71429, room3: 43.63636, room4: 45.00000, room5: 48.81356, room6: 41.14286, spikes: 47.21311, belt: 42.98507, room7: 55.38462, room8: 42.35294, room9: 46.45161, pass: 52.36364, room10: 44.30769, room11: 45.71429, press: 40.00000, odd: 45.00000, time: 41.73913, bits: 43.63636, sort: 41.14286, room12: 38.40000, boss1: 37.89474, boss2: 42.35294, boss3: 39.45205, boss4: 36.00000, boss5: 33.48837 };
+  var LEAD = .3, LOOP = { title: 51.42857, city: 41.73913, ending: 48.00000, room1: 49.65517, room2: 45.71429, room3: 43.63636, room4: 45.00000, room5: 48.81356, room6: 41.14286, spikes: 47.21311, belt: 42.98507, room7: 55.38462, room8: 42.35294, room9: 46.45161, pass: 52.36364, room10: 44.30769, room11: 45.71429, press: 40.00000, odd: 45.00000, time: 41.73913, bits: 43.63636, sort: 41.14286, room12: 38.40000, boss1: 37.89474, boss2: 42.35294, boss3: 39.45205, boss4: 36.00000, boss5: 33.48837, fork: 40.56338, count: 38.91892, tools: 44.30769, dict: 48.00000, boss6: 32.35955 };
   var cache = {}, order = [], want = '';
   // The last few songs stay in memory.
   function get(id) {

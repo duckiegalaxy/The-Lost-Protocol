@@ -131,7 +131,11 @@ body[data-esc="movie"] #escUi::before, body[data-esc="movie"] #escUi::after { co
 #escUi .esb[aria-pressed="false"] { color: #8b93b8; } .esb[aria-pressed="false"] svg { opacity: .6; } .esb[aria-pressed="false"]::after { content: ''; position: absolute; left: 50%; top: 50%; width: 36px; height: 4px; border-radius: 2px; background: #ff4d6d; transform: translate(-50%, -50%) rotate(-45deg); }
 .eswr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } #escUi .eswr .esb { width: auto; height: auto; min-height: 74px; flex-direction: column; gap: 2px; font: inherit; font-size: 16px; font-weight: 700; } .eswr .esb[aria-pressed="false"]::after { top: 24px; }
 .esay.foe { background: #3a0a24; color: #fff; border: 2px solid #ff4d6d; box-shadow: 0 4px 0 #1c0411; font-weight: 700; }
-@media (max-height: 450px) { .esw { flex-direction: row; right: 150px; top: 76px; } }
+/* The music box: mute, and a slider */
+.evol { pointer-events: auto; position: absolute; right: 58px; top: 50px; display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border: 2px solid rgba(140, 175, 255, .5); border-radius: 18px; background: rgba(8, 14, 34, .94); color: #fff; } .evol[hidden] { display: none; }
+.evol input { width: 150px; height: 44px; margin: 0; accent-color: #ffc93c; cursor: pointer; touch-action: none; } .evol b { min-width: 30px; font-size: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+.eswr .evol { position: static; grid-column: 1 / -1; } .eswr .evol input { flex: 1; min-width: 0; width: auto; } #escUi .eswr .evol .esb { width: 48px; min-height: 48px; } .eswr .evol .esb::after { top: 50% !important; }
+@media (max-height: 450px) { .esw { flex-direction: row; right: 150px; top: 76px; } .esw .evol { right: 0; top: 56px; } }
 
 /* ---------- Start page: mystery room, difficulty, map and trails ---------- */
 .eT > :is(h1, p, .ecb, .emx, .esoft) { max-width: 640px; } .eT.cover { align-self: center; } .eT.cover h1 { font-size: clamp(54px, 9vw, 112px); } #escUi .eT.cover .go.big { font-size: 28px; padding: 16px 38px 18px; } .ewv { margin: 14px 0 0; color: #a9b7ea; font-size: 16px; }

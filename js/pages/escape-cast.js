@@ -69,22 +69,25 @@ export function cast({ Solid, mats, G, mesh, soft, C }) {
     if (k === 2) for (let i = 0; i < 3; i++) { const q = X(new T.TorusGeometry(2.1 + i * .42, .07, 6, 40), i % 2 ? flat(a) : flat(b), 0, 1.35); q.rotation.x = 1.2; }
     if (k === 3) for (let i = 0; i < 2; i++) X(puff(2.9, 2.3, 2.3), flat(a, { transparent: true, opacity: .2 - i * .07, depthWrite: false }), 0, 1.35, 1);
     if (k === 4) for (let i = 0; i < 8; i++) { const q = new T.Sprite(new T.SpriteMaterial({ map: glyph(i % 3 ? '1' : '0', '#ffffff'), color: i % 2 ? a : b, depthWrite: false })); q.scale.setScalar(.95); g.add(q); o.extra.push(q); }
+    if (k === 5) for (let i = 0; i < 11; i++) { const q = X(G.cone, i % 2 ? A : B, 0, 0, 1); q.scale.set(.62, 1.5, .62); }
     o.shield = mesh(g, new T.IcosahedronGeometry(2.55, 2), flat(b, { transparent: true, opacity: .16, depthWrite: false }), 0, 1.35); o.wire = mesh(g, new T.IcosahedronGeometry(2.62, 1), flat(b, { wireframe: true, transparent: true, opacity: .55 }), 0, 1.35);
     o.stars = new T.Group(); o.stars.position.y = 2.95; for (let i = 0; i < 4; i++) mesh(o.stars, G.bolt, mats.gold, Math.cos(i * 1.57) * 1.3, 0, Math.sin(i * 1.57) * 1.3, .5); g.add(o.stars);
     o.arrow = mesh(g, G.cone, mats.good, 0, 4.3, 0, .9, 1, .9); o.arrow.rotation.x = Math.PI; return o;
   }
   function bakeHead(head, o) { bake(head, [...o.eyes, o.mouth]); }
-  function moveGuardian(o, level, d, clock, dt, sleeping) {
-    const b = d.boss, p = C.bossAt(level, d), g = o.g, open = b.mode === 'open', dead = b.mode === 'dead', u = d.t - b.t; o.hurt = Math.max(0, o.hurt - dt * 1.6);
+  function moveGuardian(o, level, d, clock, dt, at) {
+    const b = d.boss, p = at || C.bossAt(level, d), g = o.g, open = b.mode === 'open', dead = b.mode === 'dead', u = d.t - b.t; o.hurt = Math.max(0, o.hurt - dt * 1.6);
     g.position.set(p.x, p.y + (open || dead ? .05 : Math.sin(clock * 2.2) * .25), -p.z); const face = Math.atan2(d.x - p.x, -d.z + p.z); g.rotation.y = open ? face + Math.sin(clock * 3) * .25 : face * .8;
     const s = dead ? Math.max(.001, 1 - u * .8) : 1 + o.hurt * .25; g.visible = s > .01; g.scale.set(s * (1 + o.hurt * .3), s * (1 - o.hurt * .35), s); if (dead) g.rotation.y = u * 14;
     o.head.rotation.z = open ? Math.sin(clock * 5) * .16 : Math.sin(clock * 1.4) * .05; o.head.position.x = o.k === 0 && !open && Math.sin(clock * 9) * Math.sin(clock * 3.1) > .7 ? .35 * Math.sin(clock * 90) : 0;
     o.glow.color.set(o.hurt > 0 ? '#ffffff' : open ? '#7dffb8' : level.b); o.eyes.forEach((e, i) => { e.scale.y = open ? .35 : clock % 4 < .1 ? .1 : 1; }); o.mouth.scale.y = 1 + Math.abs(Math.sin(clock * 8)) * (open ? .2 : .9);
     o.hands.forEach((h, i) => { const s2 = i ? 1 : -1, w = open ? 0 : Math.sin(clock * 2.6 + i * 2); h.position.set(s2 * (2.35 + w * .15), open ? .3 : .8 + w * .5, .5 + Math.max(0, w) * .7); });
-    o.shield.visible = o.wire.visible = b.mode === 'guard'; o.wire.rotation.y = clock * .5; o.shield.material.opacity = .13 + Math.sin(clock * 4) * .04; o.stars.visible = open; o.stars.rotation.y = clock * 3; o.arrow.visible = open && u > 1; o.arrow.position.y = 4.3 + Math.sin(clock * 6) * .25;
+    o.shield.visible = o.wire.visible = b.mode === 'guard'; o.wire.rotation.y = clock * .5; o.shield.material.opacity = .13 + Math.sin(clock * 4) * .04; o.stars.visible = open; o.stars.rotation.y = clock * 3; o.arrow.visible = open && u > 1 && o.k !== 5; // finding the real virus is the puzzle
+    o.arrow.position.y = 4.3 + Math.sin(clock * 6) * .25;
     o.extra.forEach((q, i) => { const a = clock * (.7 + o.k * .1) + i * Math.PI * 2 / o.extra.length;
       if (o.k === 0) { q.position.set(Math.cos(a * 1.7 + i) * 2.3, 1.4 + Math.sin(a * 2.3 + i) * 1.4, Math.sin(a * 1.3) * 1.6); q.rotation.set(a, a * 2, 0); } else if (o.k === 1) q.position.x += Math.sin(clock * 3 + i) * .002;
-      else if (o.k === 2) q.rotation.set(1.2 + Math.sin(clock + i) * .4, clock * (.6 + i * .3), 0); else if (o.k === 3) { q.position.set(Math.sin(clock * 2 - (i + 1) * .6) * .9, 1.35 + (i + 1) * .1, -.5 - i * .6); } else q.position.set(Math.cos(a) * 2.7, 1.4 + Math.sin(a * 2) * .5, Math.sin(a) * 2.7); });
+      else if (o.k === 2) q.rotation.set(1.2 + Math.sin(clock + i) * .4, clock * (.6 + i * .3), 0); else if (o.k === 3) { q.position.set(Math.sin(clock * 2 - (i + 1) * .6) * .9, 1.35 + (i + 1) * .1, -.5 - i * .6); }
+      else if (o.k === 5) { const w = i / o.extra.length * Math.PI * 2 + clock * .5, l = 2 + Math.sin(clock * 5 + i * 2) * .16; q.position.set(Math.cos(w) * l, 1.35 + Math.sin(w) * l * .86, -.35); q.rotation.z = w - Math.PI / 2; } else q.position.set(Math.cos(a) * 2.7, 1.4 + Math.sin(a * 2) * .5, Math.sin(a) * 2.7); });
   }
   // The attacks, drawn from the same list that the rules use.
   function attacks(room, b) {

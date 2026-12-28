@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
   var C = typeof module !== 'undefined' ? require('./escape-core.js') : root.TLP_ESCAPE, K = C.kit;
-  var P = K.P, F = K.F, M = K.M, laser = K.laser, drone = K.drone, bug = K.bug, coin = K.coin, check = K.check, term = K.term, gate = K.gate, sign = K.sign, spikes = K.spikes, spear = K.spear, press = K.press;
+  var P = K.P, F = K.F, M = K.M, laser = K.laser, wallLaser = K.wallLaser, drone = K.drone, bug = K.bug, coin = K.coin, check = K.check, term = K.term, gate = K.gate, sign = K.sign, spikes = K.spikes, spear = K.spear, press = K.press;
 
   var NEW = {
     spikes: { name: ['Spike Corridor', 'ممر الأشواك'], len: 62, a: '#ff8a4c', b: '#ff3f5e',
@@ -162,6 +162,80 @@
   N.forEach(function (l) { for (var k in l.fix) l.terms[k].fix = l.fix[k]; });
   C.OLD = R.map(function (l) { return l.id; }); // the order of the first version, for saved stars
   C.LEVELS = [R[0], R[1], R[2], R[3], BOSS[0], R[4], R[5], NEW.spikes, NEW.belt, BOSS[1], R[6], R[7], R[8], NEW.pass, BOSS[2], R[9], R[10], NEW.press, NEW.odd, BOSS[3], NEW.time, NEW.bits, NEW.sort, R[11], BOSS[4]];
+
+  /* ---------- Zone 6, the virus nest: longer rooms, made of parts that follow each other ----------
+   * A part gets the start z, the floor height y and the code values, and gives [pieces, length, climb]. */
+  function course(v, parts) {
+    var els = [F(-3, 5)], z = 5, y = 0, k = 0;
+    parts.forEach(function (p) { if (k++) els.push(check(y, z - 1)); var q = p(z, y, v); els = els.concat(q[0]); z = Math.round((z + q[1]) * 10) / 10; y = Math.round((y + (q[2] || 0)) * 10) / 10; });
+    return els.concat([F(z, z + 4, y)]);
+  }
+  var Z = {
+    spears: function (z, y) { return [[F(z, z + 13, y), spear(z + 3, -1, { y: y, per: 2.3, duty: .5 }), spikes(z + 6.4, { y: y, per: 2.2, duty: .45 }), spear(z + 9.8, 1, { y: y, per: 2.3, duty: .5, ph: .5 }), coin(2, y + .8, z + 4.8)], 13]; },
+    drones: function (z, y) { return [[F(z, z + 12, y), drone(0, y + .35, z + 3.6, M('x', 2.4, 2.6)), drone(0, y + .35, z + 7.6, M('x', 2.4, 2.6, .5)), coin(-2, y + .8, z + 5.6)], 12]; },
+    fields: function (z, y) { return [[F(z, z + 12, y), wallLaser(z + 3.4, { y: y, per: 2.2, duty: .5 }), wallLaser(z + 7.8, { y: y, per: 2.2, duty: .5, ph: .5 }), coin(2, y + .8, z + 5.6)], 12]; },
+    hammers: function (z, y) { return [[F(z, z + 13, y), press(z + 3.8, { y: y, per: 2.5, duty: .4 }), press(z + 8.4, { y: y, per: 2.5, duty: .4, ph: .5 }), coin(-2, y + .8, z + 6.1)], 13]; },
+    bugs: function (z, y) { return [[F(z, z + 13, y), bug(0, y, z + 3.2, M('x', 2.2, 2.3)), bug(0, y, z + 6.4, M('x', 2.2, 2.3, .33)), bug(0, y, z + 9.6, M('x', 2.2, 2.3, .66)), coin(2, y + .8, z + 8)], 13]; },
+    ferry: function (z, y) { return [[P(0, y, z + 3.2, 2.7, 2.4, { move: M('x', 2.2, 3.4) }), P(0, y, z + 7, 2.7, 2.4, { move: M('x', 2.2, 3.4, .5) }), P(0, y, z + 10.8, 2.7, 2.4, { move: M('x', 2.2, 3.4) }), F(z + 14, z + 17, y), coin(0, y + 1, z + 7)], 17]; },
+    tiles: function (z, y) { return [[-1.5, 1.5, -1.5, 1.5].map(function (x, i) { return P(x, y, z + 2.4 + i * 3.3, 2.5, 2.3, { fall: 1 }); }).concat([F(z + 14.4, z + 17.4, y), coin(1.5, y + .9, z + 5.7)]), 17.4]; },
+    climb: function (z, y) { return [[P(-1.6, y + 1.2, z + 2.6, 2.7, 2.5), P(1.6, y + 2.4, z + 5.8, 2.7, 2.5, { fall: 1 }), P(0, y + 3.6, z + 9.2, 2.7, 2.5, { move: M('x', 1.8, 3.4) }), F(z + 12, z + 16, y + 3.6), coin(1.6, y + 3.3, z + 5.8)], 16, 3.6]; },
+    belt: function (z, y) { return [[F(z, z + 14, y, { belt: -2.6 }), laser(z + 4, { y: y + .55 }), laser(z + 9, { y: y + .55, per: 2.2, duty: .5 }), F(z + 14, z + 16, y), coin(2, y + .8, z + 6.5)], 16]; }
+  };
+  function pc(id, more) { return function (z, y, v) { var q = more ? more(z, y, v) : [[], 0]; return [[F(z, z + 7, y), term(id, 2, y, z + 3.6)].concat(q[0]), 7 + q[1], q[2]]; }; }
+  function bridge(g, len, text) { return function (z, y, v) { var l = Math.min(len(v), g + 2), e = [sign(text, 0, y + 3.2, z + 7 + g / 2), F(z + 7 + g, z + 11 + g, y), coin(0, y + .8, z + 7 + g / 2)]; if (l > 0) e.push(F(z + 7, z + 7 + l, y, { w: 2.4, h: .4, id: 'bridge' + z, code: 1 })); return [e, g + 4]; }; }
+  function room(name, a, b, intro, learn, v, parts, terms, o) { return Object.assign({ name: name, a: a, b: b, intro: intro, learn: learn, v: v, terms: terms, make: function (w) { return course(w, parts); } }, o); }
+
+  var LAST = {
+    fork: room(['Two Choices', 'خياران'], '#ff5fa2', '#ffd23f', ['The virus nest. The code here must choose: this, or else that.', 'عش الفيروس. الكود هنا يجب أن يختار: هذا، وإلا فذاك.'],
+      ['If and else', 'إذا وإلا', 'If the question is true, do the first thing. Else, do the other one.', 'إذا كان الشرط صحيحاً نفّذ الأول، وإلا نفّذ الآخر.'], { cmp: '>', up: 'True' },
+      [Z.spears, Z.ferry, pc('a', bridge(9, function (v) { return v.cmp === '<' ? 9 : 0; }, 'robot 40 kg')), Z.drones, pc('b', function (z, y, v) { return [[F(z + 7, z + 20, y), spikes(z + 13, { y: y, d: 9, rule: 1, near: v.up !== 'False', far: true })], 13]; }), Z.tiles, Z.hammers], {
+        a: { fix: { cmp: '<' }, code: [['if robot.weight ', { s: 'cmp' }, ' 50:'], ['    bridge.open()'], ['else:'], ['    bridge.close()']], slots: { cmp: { pick: ['>', '==', '<'] } }, ok: function (v) { return v.cmp === '<'; },
+          say: function (v) { return v.cmp === '==' ? ['You weigh 40, not exactly 50. So else runs, and it closes.', 'وزنك 40 وليس 50 تماماً. فينفّذ else ويُغلق.'] : ['40 is not more than 50. So else runs, and it closes.', '40 ليس أكبر من 50. فينفّذ else ويُغلق.']; }, hint: [['Your robot weighs 40. Make the question true for it.', 'روبوتك وزنه 40. اجعل الشرط صحيحاً له.'], ['40 is smaller than 50.', '40 أصغر من 50.']] },
+        b: { fix: { up: 'False' }, code: [['if robot.is_close:'], ['    spikes.up = ', { s: 'up' }], ['else:'], ['    spikes.up = True']], slots: { up: { pick: ['True', 'False'] } }, ok: function (v) { return v.up === 'False'; },
+          say: function () { return ['Up when you are close, up when you are far. That is no choice at all.', 'مرفوعة وأنت قريب، ومرفوعة وأنت بعيد. هذا ليس خياراً.']; }, hint: [['What should the spikes do when you come close?', 'ماذا يجب أن تفعل الأشواك عندما تقترب؟'], ['Not up.', 'ليست مرفوعة.']] } }),
+
+    count: room(['Countdown', 'العد التنازلي'], '#5ad1ff', '#ff6a2a', ['A clock that never reaches zero, and stairs that stop too soon.', 'ساعة لا تصل إلى الصفر أبداً، ودرج يتوقف مبكراً.'],
+      ['Changing a variable', 'تغيير المتغير', 'time = time - 1 takes the old value, changes it, and saves the new one.', 'time = time - 1 يأخذ القيمة القديمة ويغيّرها ويحفظ الجديدة.'], { op: '+', n: 2 },
+      [Z.hammers, Z.tiles, pc('a', function (z, y, v) { return [[F(z + 7, z + 11, y), gate('clock', z + 8, v.op === '-', y)], 4]; }), Z.fields, pc('b', function (z, y, v) { var e = [], i; for (i = 0; i < Math.min(v.n, 7); i++) e.push(P(i % 2 ? 1.2 : -1.2, y + .7 * (i + 1), z + 9.2 + i * 2.9, 2.6, 2.3, { id: 'step' + i, code: 1, label: String(i) })); return [e.concat([F(z + 25.4, z + 29, y + 3.5), coin(1.2, y + 3.7, z + 17.9)]), 22, 3.5]; }), Z.drones, Z.ferry], {
+        a: { fix: { op: '-' }, code: [['time = 10'], ['while time > 0:'], ['    time = time ', { s: 'op' }, ' 1'], ['door.open()']], slots: { op: { pick: ['+', '-'] } }, ok: function (v) { return v.op === '-'; },
+          say: function () { return ['11, 12, 13... It never reaches zero, so the door waits forever.', '11، 12، 13... لن يصل إلى الصفر، والباب ينتظر إلى الأبد.']; }, hint: [['The loop ends at zero. Which way must time go?', 'تنتهي الحلقة عند الصفر. إلى أين يجب أن يتجه الوقت؟'], ['Down.', 'إلى الأسفل.']] },
+        b: { fix: { n: 5 }, code: [['# steps 0, 1, 2, 3, 4'], ['for i in range( ', { s: 'n' }, ' ):'], ['    build_step(i)']], slots: { n: { num: [0, 8, 1] } }, ok: function (v) { return v.n === 5; },
+          say: function (v) { return v.n > 5 ? ['Too many steps. The last one hits the ledge.', 'درجات كثيرة. الأخيرة اصطدمت بالحافة.'] : ['The stairs end too early.', 'الدرج ينتهي مبكراً.']; }, hint: [['range starts at 0. Count every number in the note.', 'range تبدأ من 0. عُدّ كل الأرقام في الملاحظة.'], ['0 to 4 are five numbers.', 'من 0 إلى 4 خمسة أرقام.']] } }, { ceil: 18 }),
+
+    tools: room(['The Toolbox', 'صندوق الأدوات'], '#b6ff3a', '#ff4fd8', ['Good tools can be used again and again. These ones got the wrong numbers.', 'الأدوات الجيدة تُستخدم مراراً. لكن هذه حصلت على أرقام خاطئة.'],
+      ['Function inputs', 'مدخلات الدالة', 'A function can take a number, work with it, and give back an answer.', 'الدالة تأخذ رقماً وتعمل به ثم تعيد جواباً.'], { h: 5, k: 1 },
+      [Z.belt, Z.bugs, pc('a', function (z, y, v) { var e = [F(z + 7, z + 13, y), F(z + 13, z + 18, y + 3.8, { h: 5.2 })]; if (v.h) e.push(P(0, y + v.h, z + 11.6, 3, 2.6, { h: v.h + .6, id: 'box', code: 1, label: String(v.h) })); return [e, 11, 3.8]; }), Z.fields, Z.tiles, pc('b', bridge(12, function (v) { return 6 * v.k; }, '12 m')), Z.spears], {
+        a: { fix: { h: 2 }, code: [['function make_box(height):'], ['    build(height)'], [''], ['make_box( ', { s: 'h' }, ' )']], slots: { h: { num: [0, 6, 1] } }, ok: function (v) { return v.h === 2; },
+          say: function (v) { return v.h > 2 ? ['A box of ' + v.h + ' m. You cannot jump that high.', 'صندوق ارتفاعه ' + v.h + ' م. لا تستطيع القفز إلى هذا الارتفاع.'] : ['Too low. The ledge is still out of reach.', 'منخفض جداً. الحافة ما زالت بعيدة.']; }, hint: [['The ledge is almost 4 m high. The box should be half way.', 'الحافة ارتفاعها 4 م تقريباً. اجعل الصندوق في منتصف الطريق.'], ['Half of 4.', 'نصف 4.']] },
+        b: { fix: { k: 2 }, code: [['function longer(x):'], ['    return x * ', { s: 'k' }], [''], ['bridge.length = longer(6)']], slots: { k: { num: [0, 4, 1] } }, ok: function (v) { return v.k === 2; },
+          say: function (v) { return v.k > 2 ? ['CRASH! ' + 6 * v.k + ' m is too long.', 'اصطدام! ' + 6 * v.k + ' م طويل جداً.'] : ['The function gave back ' + 6 * v.k + '. The gap is 12 m.', 'أعادت الدالة ' + 6 * v.k + '. والفجوة 12 م.']; }, hint: [['x is 6 here. What turns 6 into the number on the sign?', 'x هنا تساوي 6. ما الذي يحوّل 6 إلى الرقم على اللافتة؟'], ['Double it.', 'ضاعفه.']] } }, { ceil: 19 }),
+
+    dict: room(['The Secret Map', 'الخريطة السرية'], '#c08bff', '#3dffa2', ['Somebody hid the safe way in a dictionary. The virus hid the rest.', 'أحدهم أخفى الطريق الآمن في قاموس. والفيروس أخفى الباقي.'],
+      ['Dictionary', 'قاموس', 'A dictionary keeps pairs. You ask with a word, and it gives you the value.', 'القاموس يحفظ أزواجاً. تسأل بكلمة فيعطيك القيمة.'], { key: '"trap"', sum: 4 },
+      [Z.drones, Z.climb, pc('a', function (z, y, v) { var x = v.key === '"safe"' ? -2 : 2, e = [], i; if (v.key !== '"pizza"') for (i = 0; i < 4; i++) { e.push(P(x, y, z + 9 + i * 3.3, 2.7, 2.5, { id: 'way' + i, code: 1 })); if (x > 0) e.push(spikes(z + 9 + i * 3.3, { x: x, y: y, w: 2.7, d: 2, on: true })); } return [e.concat([sign('left', -2, y + 2.8, z + 15), sign('right', 2, y + 2.8, z + 15), F(z + 21, z + 24, y), coin(-2, y + .8, z + 12.3)]), 17]; }), Z.hammers, Z.belt, pc('b', function (z, y, v) { return [[F(z + 7, z + 11, y), gate('sum', z + 8, v.sum === 10, y)], 4]; }), Z.ferry, Z.fields], {
+        a: { fix: { key: '"safe"' }, code: [['map = {"trap": "right", "safe": "left"}'], ['path.build( map[', { s: 'key' }, '] )']], slots: { key: { pick: ['"trap"', '"safe"', '"pizza"'] } }, ok: function (v) { return v.key === '"safe"'; },
+          say: function (v) { return v.key === '"pizza"' ? ['There is no pizza in this map. Sadly.', 'لا توجد بيتزا في هذه الخريطة. للأسف.'] : ['You asked for the trap, and you got the trap.', 'طلبت الفخ، فحصلت على الفخ.']; }, hint: [['Ask the dictionary for the way that you really want.', 'اطلب من القاموس الطريق الذي تريده حقاً.'], ['The safe one.', 'الطريق الآمن.']] },
+        b: { fix: { sum: 10 }, code: [['total = 0'], ['for n in [1, 2, 3, 4]:'], ['    total = total + n'], ['door.code = ', { s: 'sum' }]], slots: { sum: { num: [0, 12, 1] } }, ok: function (v) { return v.sum === 10; },
+          say: function (v) { return v.sum === 4 ? ['4 is only the last number. The loop adds all of them.', '4 هو آخر رقم فقط. الحلقة تجمعها كلها.'] : ['The door does not know ' + v.sum + '. Follow the loop step by step.', 'الباب لا يعرف ' + v.sum + '. اتبع الحلقة خطوة خطوة.']; }, hint: [['Be the computer: start at 0 and add each number in the list.', 'كن أنت الحاسوب: ابدأ من 0 واجمع كل رقم في القائمة.'], ['1 + 2 + 3 + 4', 'اجمع 1 + 2 + 3 + 4']] } }, { ceil: 18 })
+  };
+  // The end of a room depends on its parts; each computer looks at what it changes.
+  Object.keys(LAST).forEach(function (id) {
+    var l = LAST[id], e = l.make(l.v), f = e[e.length - 1]; l.id = id; l.len = Math.round((f.z + f.d / 2) * 10) / 10; l.liquid = 'void';
+    e.forEach(function (t) { if (t.t === 'term') l.terms[t.id].look = [0, t.y + 1, t.z + 10]; });
+  });
+
+  // The last fight: the virus makes copies of itself, and the code tells which one is real.
+  // copies: for each phase the numbers that the real one can have, those of the copies, and the rule.
+  var KING = boss(5, ['The Virus', 'الفيروس'], '#ff2f5e', '#b14dff', ['It copies itself! Three of them, and only one is real. The code knows which.', 'إنه ينسخ نفسه! ثلاثة، وواحد فقط حقيقي. والكود يعرف أيهم.'], ['Filtering', 'التصفية', 'Check every item with one question, and keep the one that fits. That is how virus scanners work.', 'افحص كل عنصر بسؤال واحد واحتفظ بالمناسب. هكذا تعمل برامج مكافحة الفيروسات.'],
+    [['W', 'O', 'L'], ['D', 'R', 'L', 'O'], ['D', 'O', 'L', 'R']], { r: 1, cmp: '<', op: '+' }, { a: { r: 0 }, b: { cmp: '>' }, c: { op: '*' } }, {
+      a: q([['# the real virus has an even number'], ['for copy in viruses:'], ['    if copy.number % 2 == ', { s: 'r' }, ':'], ['        copy.is_real = True']], { r: { pick: [0, 1, 2] } }, function (v) { return v.r === 0; }, function (v) { return v.r === 2 ? ['Nothing leaves 2 when you divide by 2.', 'لا يوجد باقٍ يساوي 2 عند القسمة على 2.'] : ['Remainder 1 finds the odd ones. Those are the copies.', 'الباقي 1 يجد الأرقام الفردية. وهي النسخ.']; }, [['Divide an even number by 2. What is left over?', 'اقسم رقماً زوجياً على 2. كم يبقى؟'], ['Nothing is left.', 'لا يبقى شيء.']]),
+      b: q([['# the real virus is above 10'], ['for copy in viruses:'], ['    if copy.number ', { s: 'cmp' }, ' 10:'], ['        copy.is_real = True']], { cmp: { pick: ['<', '==', '>'] } }, function (v) { return v.cmp === '>'; }, function (v) { return v.cmp === '==' ? ['Exactly 10 is not above 10.', '10 تماماً ليس أكبر من 10.'] : ['Those are below 10. All of them are copies.', 'هذه أصغر من 10. كلها نسخ.']; }, [['The sign is like an arrow. Its thin end points at the smaller side, the 10.', 'العلامة تشبه السهم. طرفها الرفيع يشير إلى الجهة الصغيرة، أي 10.'], ['Bigger than.', 'أكبر من.']]),
+      c: q([['# the real virus is 3 times 4'], ['secret = 3 ', { s: 'op' }, ' 4'], ['if copy.number == secret:'], ['    copy.is_real = True']], { op: { pick: ['+', '*', '-'] } }, function (v) { return v.op === '*'; }, function (v) { return v.op === '+' ? ['3 + 4 is 7. That one is a copy.', '3 + 4 يساوي 7. هذه نسخة.'] : ['3 - 4 is below zero. No virus has that number.', '3 - 4 أقل من صفر. لا يوجد فيروس بهذا الرقم.']; }, [['One of these signs makes 7, one goes below zero. Which one makes a bigger number?', 'إحدى العلامات تعطي 7، وأخرى تنزل تحت الصفر. أيها تعطي رقماً أكبر؟'], ['With a star.', 'بنجمة.']])
+    }, ['You cannot delete me. I am everywhere!', 'لا يمكنك حذفي. أنا في كل مكان!']);
+  KING.boss.copies = [{ yes: [4, 8, 14, 20, 26], no: [3, 7, 9, 15, 21, 33], rule: 'number % 2 == 0' }, { yes: [11, 15, 18, 24, 30], no: [2, 5, 7, 9, 10], rule: 'number > 10' }, { yes: [12], no: [7, 34, 43, 1], rule: 'number == 3 * 4' }];
+  KING.make = function () { return [F(-3, 34, 0, { w: 14 }), check(0, 2), term('a', -4.4, 0, 7), term('b', 4.4, 0, 7), term('c', 0, 0, 8.5), coin(-5, .8, 4), coin(5, .8, 4), coin(-5, .8, 18), coin(5, .8, 18)].map(function (e) { if (e.t === 'term') e.ph = 'abc'.indexOf(e.id); return e; }); };
+  N.push(KING); KING.id = 'boss6'; for (var kk in KING.fix) KING.terms[kk].fix = KING.fix[kk];
+  C.LEVELS = C.LEVELS.concat([LAST.fork, LAST.count, LAST.tools, LAST.dict, KING]);
 
   /* ---------- Prologue: the night the lights went out ---------- */
   C.PROLOGUE = { id: 'prologue', name: ['The Blackout', 'ليلة الظلام'], len: 132, a: '#5fd8ff', b: '#ff3f6e', city: true, half: 6, ceil: 60, v: {}, terms: {},
