@@ -16,7 +16,8 @@ const touch = matchMedia('(pointer: coarse)').matches;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // Every text is [English, Arabic]; the Arabic shows under it when that setting is on.
 const two = (t, tag) => `<${tag || 'span'}>${esc(t[0])}<i class="ar" lang="ar" dir="rtl">${esc(t[1])}</i></${tag || 'span'}>`;
-const sound = k => { try { TLP_MUSIC.blip(k); } catch (e) {} };
+const flag = (k, x) => { try { if (x === undefined) return localStorage.getItem(k) !== '0'; localStorage.setItem(k, x ? '1' : '0'); } catch (e) { return true; } };
+const sound = k => { if (!flag('tlp-escape-fx')) return; try { TLP_MUSIC.blip(k, true); } catch (e) {} };
 
 /* ---------- Saved progress: best stars, time and collected rewards for each room ---------- */
 const store = () => { let id = 'guest'; try { id = TLP_AUTH.getActiveLearner().id || id; } catch (e) {} return 'tlp-escape:' + id; };
@@ -28,8 +29,7 @@ function load() {
   return { stars: L.map(l => clamp(Math.floor(+s[l.id]) || 0, 0, 3)), best: L.map(l => Math.max(0, +b[l.id]) || 0), story: !!(p && p.story), trail: p && typeof p.trail === 'string' ? p.trail : 'none' };
 }
 // The best run of each room, as x, y, z ten times a second, so the player can race it.
-const ghostKey = n => store().replace('tlp-escape:', 'tlp-escape-ghost:') + ':' + (n < 0 ? 'prologue' : L[n].id) + '2';
-function loadGhost(n) { try { const g = JSON.parse(localStorage.getItem(ghostKey(n))); if (Array.isArray(g) && g.length < 4000 && g.every(Number.isFinite)) return g; } catch (e) {} return null; }
+
 function keep(p) { const o = { stars: {}, best: {}, story: p.story, trail: p.trail }; L.forEach((l, i) => { if (p.stars[i]) o.stars[l.id] = p.stars[i]; if (p.best[i]) o.best[l.id] = p.best[i]; }); try { localStorage.setItem(store(), JSON.stringify(o)); } catch (e) {} }
 const nextRoom = p => { const i = p.stars.findIndex(x => !x); return i < 0 ? L.length - 1 : i; };
 // Trails behind the robot: stars open them, and a new one is put on at once.
@@ -185,16 +185,7 @@ function studio() {
 
 /* ---------- One room ---------- */
 let lv = 0, level = L[0], v = {}, els = [], d = null, room = null, parts = new Map(), who = null, hero = new T.Group(), shadow, sparks = [], bits, embers, lampMesh, screens = {}, power = .12, face = 0, aim = 0, lean = 0;
-const ghostSkin = soft ? new T.MeshBasicMaterial({ color: '#8fe0ff', transparent: true, opacity: .4, depthWrite: false }) : new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 1 } }, // a hologram: bright at the edges, clear in the middle
-  vertexShader: 'varying vec3 n, w; void main() { vec4 p = modelViewMatrix * vec4(position, 1.); n = normalize(normalMatrix * normal); w = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
-  fragmentShader: 'uniform float k; varying vec3 n, w; void main() { float r = 1. - abs(dot(normalize(n), normalize(w))); gl_FragColor = vec4(mix(vec3(.16, .55, .9), vec3(.75, .97, 1.), r), k * (.3 + .7 * r * r)); }' }), ghostHide = new T.MeshBasicMaterial({ colorWrite: false }); let rivalWho = null, raceAt = 0;
-// The ghost is the player's own robot, see-through. Each part first fills the depth only, so inner parts do not show.
-// Without a graphics card it stays two simple shapes, which costs nothing.
-function ghostBody() {
-  if (soft || rivalWho) return; try { rivalWho = TLP_3D.makeCharacter(); } catch (e) { return; } const l = []; rivalWho.root.traverse(o => { if (o.isMesh) l.push(o); else if (o.isSprite || o.isPoints) o.visible = false; });
-  l.forEach(o => { if (o.material.transparent) { o.visible = false; return; } o.material = ghostSkin; o.renderOrder = 6; const q = new T.Mesh(o.geometry, ghostHide); q.renderOrder = 5; o.add(q); });
-  ghost.children.forEach(o => { o.visible = false; }); const g = new T.Group(); g.scale.setScalar(.47); g.add(rivalWho.root); ghost.add(g);
-}
+
 /* The trail: one flat ribbon behind the robot, drawn once per frame, with a sharp picture along it. */
 const RIB = 46, ribbon = (() => {
   const g = new T.BufferGeometry(), n = RIB * 2, ix = []; for (let i = 0; i < RIB - 1; i++) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
@@ -223,12 +214,12 @@ function moveTrail(dt) {
     const life = i < l.length ? Math.max(0, q.life) : 0, w = .12 + .34 * Math.sqrt(life), y = q.y + .14 + (1 - life) * .12; P.setXYZ(i * 2, q.x + sx * w, y, -(q.z + sz * w)); P.setXYZ(i * 2 + 1, q.x - sx * w, y, -(q.z - sz * w)); const u = q.u * .42; U.setXY(i * 2, u, 1); U.setXY(i * 2 + 1, u, 0); K.setW(i * 2, life * .95); K.setW(i * 2 + 1, life * .95); }
   P.needsUpdate = U.needsUpdate = K.needsUpdate = true;
 }
-const buddy = new T.Group(), ghost = new T.Group(); let virus = null, track = [], rival = null, squash = 1, squashV = 0, dustT = 0, lastEvent = 0;
+const buddy = new T.Group(); let virus = null, squash = 1, squashV = 0, dustT = 0, lastEvent = 0;
 { // Unison, the flying friend.
   const pale = new Solid(plain({ color: '#eef4ff', roughness: .25, metalness: .2 })), eye = new T.MeshBasicMaterial({ color: '#6ff3ff' });
   mesh(buddy, G.ball, pale, 0, 0, 0, .62, .56, .58); mesh(buddy, G.ball, mats.dark, 0, .01, .13, .48, .34, .4); buddy.userData.eyes = [-.1, .1].map(x => mesh(buddy, G.low, eye, x, .03, .32, .09, .15, .05));
   buddy.userData.ring = mesh(buddy, G.ring, mats.gold, 0, -.02, 0, .42); buddy.userData.ring.rotation.x = Math.PI / 2; mesh(buddy, G.tube, mats.dark, 0, .34, 0, .03, .18, .03); mesh(buddy, G.low, mats.gold, 0, .45, 0, .1);
-  mesh(ghost, G.ball, ghostSkin, 0, .95, 0, .78, .6, .6); mesh(ghost, G.ball, ghostSkin, 0, .42, 0, .5, .56, .42); ghost.visible = false; scene.add(buddy, ghost);
+  scene.add(buddy);
 }
 function makeVirus() {
   const g = new T.Group(), skin = new Solid(plain({ color: '#5a0f3c', emissive: '#7a0a35', roughness: .4, metalness: .3 })); mesh(g, G.ball, skin, 0, 0, 0, 5);
@@ -336,7 +327,7 @@ function open(n) {
   embers = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(p, 3)), new T.PointsMaterial({ map: shaftTex, color: level.liquid === 'void' ? '#b79bff' : '#ff9a4a', size: .2, transparent: true, opacity: .8, depthWrite: false, blending: T.AdditiveBlending })); embers.frustumCulled = false; room.add(embers);
   // Ones and zeros float up with them.
   { const q = new Float32Array(36 * 3); for (let i = 0; i < 36; i++) { q[i * 3] = (i % 2 ? 1 : -1) * (half - .4 - Math.random() * 2.6); q[i * 3 + 1] = Math.random() * 8 - 1; q[i * 3 + 2] = -Math.random() * len; } [0, 1].forEach(k => { const g = new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(q.slice(k * 54, k * 54 + 54), 3)), m = new T.Points(g, new T.PointsMaterial({ map: X.glyph(String(k), '#ffffff'), color: k ? level.a : level.b, size: .75, transparent: true, opacity: .55, depthWrite: false })); m.frustumCulled = false; room.add(m); }); }
-  bits = new T.InstancedMesh(G.box, new T.MeshBasicMaterial({ color: '#fff' }), 90); bits.frustumCulled = false; for (let i = 0; i < 90; i++) { bits.setMatrixAt(i, M4.makeScale(0, 0, 0)); bits.setColorAt(i, a); } room.add(bits); sparks = []; track = []; rival = level.boss || level.city ? null : loadGhost(n); if (rival) ghostBody(); ghost.rotation.y = Math.PI; raceAt = 0; virus = null; if (level.rise || level.city) { virus = makeVirus(); room.add(virus); }
+  bits = new T.InstancedMesh(G.box, new T.MeshBasicMaterial({ color: '#fff' }), 90); bits.frustumCulled = false; for (let i = 0; i < 90; i++) { bits.setMatrixAt(i, M4.makeScale(0, 0, 0)); bits.setColorAt(i, a); } room.add(bits); sparks = []; virus = null; if (level.rise || level.city) { virus = makeVirus(); room.add(virus); }
   if (level.boss) { foe = X.guardian(level.boss.k, level.a, level.b); room.add(foe.g); strike = X.attacks(room, level.b); }
   // Small things first and the big surfaces behind them last, so hidden pixels are never painted.
   room.children.forEach(o => { if (o.isMesh && !o.material.transparent) o.renderOrder = o === pool ? 3 : o.isInstancedMesh ? 1 : 2; }); if (wallCode) wallCode.g.children.forEach(o => { o.renderOrder = 1; });
@@ -359,8 +350,26 @@ function read() {
   inp.x = clamp(x, -1, 1); inp.z = clamp(z, -1, 1); inp.jump = !!j; inp.dash = !!dash;
 }
 let touchJump = false, touchDash = false, floorAt = 0, overAt = 0, farAt = 0, lostSparks = 0;
+/* ---------- Voices, music and effects: three switches, always in reach ---------- */
+const SW = { talk: ['Voices', 'الأصوات', '<path d="M4 4h16v11H10l-5 5v-5H4z"/>'], music: ['Music', 'الموسيقى', '<path d="M9 4l11-2v13a3 3 0 1 1-2-2.8V7L11 8.300v9.200a3 3 0 1 1-2-2.800z"/>'], fx: ['Effects', 'المؤثرات', '<path d="M3 9v6h4l6 5V4L7 9zM16 8a5 5 0 0 1 0 8M18 5a9 9 0 0 1 0 14" stroke="currentColor" stroke-width="2"/>'] };
+const muted = () => { try { return localStorage.getItem('tlp-mute') === '1'; } catch (e) { return false; } };
+const isOn = k => !muted() && (k === 'music' ? TLP_MUSIC.isEnabled() : flag('tlp-escape-' + k));
+const switches = words => Object.keys(SW).map(k => `<button type="button" class="esb" data-sw="${k}" title="${SW[k][arabic() ? 1 : 0]}" aria-label="${SW[k][arabic() ? 1 : 0]}" aria-pressed="${isOn(k)}"><svg viewBox="0 0 24 24" aria-hidden="true">${SW[k][2]}</svg>${words ? two(SW[k]) : ''}</button>`).join('');
+ui.addEventListener('click', e => {
+  const b = e.target.closest('[data-sw]'); if (!b) return; const k = b.dataset.sw, on = !isOn(k);
+  if (on && muted()) { try { localStorage.setItem('tlp-mute', '0'); } catch (x) {} }
+  if (k === 'music') { TLP_MUSIC.setEnabled(on); TLP_MUSIC.setVolume(); } else flag('tlp-escape-' + k, on);
+  if (k === 'talk' && !on) hush(); ui.querySelectorAll('[data-sw]').forEach(x => x.setAttribute('aria-pressed', isOn(x.dataset.sw))); b.blur(); sound('tap');
+  if (mode === 'play') toast([`${SW[k][0]} ${on ? 'on' : 'off'}`, `${SW[k][1]}: ${on ? 'تعمل' : 'متوقفة'}`], 1200);
+});
+// Said out loud and shown in a bubble: by Unison, or by the guardian itself. The story film always has its voices.
+const talks = () => level.city || flag('tlp-escape-talk');
+function tell(t, ms, by) {
+  chirp(t, ms || Math.max(2600, t[0].length * 75), by); if (talks() && (by ? talkQ.length < 2 : !talking || clock > talking)) radio([0, by || 'u', t[0], t[1], 1]);
+}
+const heard = {};
 /* ---------- Hearts, and the robot's last fall ---------- */
-function lowHeart() { if (chirped.low) return; once('low', SCRIPT.low[0].slice(2)); radio([...SCRIPT.low[0], 1]); }
+function lowHeart() { if (chirped.low) return; chirped.low = 1; tell(SCRIPT.low[0].slice(2)); }
 function again() {
   hud(); if (level.boss) return toast(['Back in the fight!', 'عدت إلى القتال!']); if (level.city) return toast(['Try again!', 'حاول مرة أخرى!']);
   if (d.hearts === 1) lowHeart();
@@ -371,7 +380,7 @@ function fell() {
   farAt = Math.max(1, Math.min(99, Math.round(d.z / level.len * 100)));
   deadFor = calm() ? 1 : 2.5; overAt = clock; shake = 1; d.vx = d.vz = 0; lastEvent = clock;
   if (d.cause === 'lava' || floorAt === null) { [d.x, floorAt, d.z] = d.save; d.y = floorAt + 2.2; }
-  hush(); radio([...SCRIPT.down[level.boss ? 1 : 0], 1]);
+  talkQ = []; if (talks()) { if (level.boss) radio([0, level.id, ...SCRIPT.boss[level.id][3], 1]); radio([...SCRIPT.down[level.boss ? 1 : 0], 1]); }
 }
 function lose() {
   setMode('over'); show('#eToast', false); show('#eSay', false);
@@ -390,10 +399,10 @@ function events() {
     if (k === 'dash') { burst(d.x, d.y + .6, -d.z, 14, '#ffffff'); squashV = -3; }
     if (/^boss/.test(k) && k !== 'bossmove') { const p = C.bossAt(level, d); hud(); shake = k === 'bossopen' ? .4 : .8;
       if (k === 'bossopen') { toast(['Shield down! Jump on its head, or dash into it!', 'سقط الدرع! اقفز على رأسه أو اندفع نحوه!'], 3000); burst(p.x, 2.5, -p.z, 30, level.b); }
-      else { foe.hurt = 1; try { TLP_MUSIC.speed(k === 'bossdead' ? 1 : 1 + (3 - d.boss.hp) * .05); } catch (e) {} burst(d.x, d.y + 1, -d.z, 40, '#ffd23f'); if (who) who.act('cheer'); if (k === 'bossdead') { burst(d.x, 2, -d.z - 2, 40, level.a); toast(['GUARDIAN DEFEATED! The exit is open.', 'هُزم الحارس! المخرج مفتوح.'], 3600); } else toast(d.boss.hp === 2 ? ['HIT! Two more. A new computer woke up.', 'إصابة! بقي اثنتان. استيقظ حاسوب جديد.'] : ['HIT! One more. Now it is angry.', 'إصابة! بقيت واحدة. إنه غاضب الآن.'], 3000); } }
+      else { foe.hurt = 1; tell(SCRIPT.boss[level.id][k === 'bossdead' ? 4 : 3 - d.boss.hp], 0, level.id); try { TLP_MUSIC.speed(k === 'bossdead' ? 1 : 1 + (3 - d.boss.hp) * .05); } catch (e) {} burst(d.x, d.y + 1, -d.z, 40, '#ffd23f'); if (who) who.act('cheer'); if (k === 'bossdead') { burst(d.x, 2, -d.z - 2, 40, level.a); toast(['GUARDIAN DEFEATED! The exit is open.', 'هُزم الحارس! المخرج مفتوح.'], 3600); } else toast(d.boss.hp === 2 ? ['HIT! Two more. A new computer woke up.', 'إصابة! بقي اثنتان. استيقظ حاسوب جديد.'] : ['HIT! One more. Now it is angry.', 'إصابة! بقيت واحدة. إنه غاضب الآن.'], 3000); } }
     if (k === 'coin') burst(d.x, d.y + 1, -d.z, 12, '#ffd23f');
     if (k === 'key') { burst(d.x, d.y + 1, -d.z, 18, '#ffffff'); }
-    if (k === 'squash') { burst(d.x, d.y, -d.z, 22, '#b45cff'); shake = .25; chirp(pick(LINES.squash)); }
+    if (k === 'squash') { burst(d.x, d.y, -d.z, 22, '#b45cff'); shake = .25; tell(pick(LINES.squash)); }
     if (k === 'land') burst(d.x, d.y, -d.z, 5, '#8fa3d8');
     if (k === 'pad') burst(d.x, d.y, -d.z, 16, level.a);
     if (k === 'check') { burst(d.x, d.y, -d.z, 14, '#3dffa2'); if (d.t > 1.5) toast(['Checkpoint! Your sparks are safe.', 'نقطة حفظ! شراراتك بأمان.']); }
@@ -408,7 +417,7 @@ function step(dt) {
   if (mode === 'play') {
     read();
     if (d.dead) { deadFor -= dt; if (deadFor <= 0 && d.over) lose(); else if (deadFor <= 0) { lostSparks = Object.keys(d.got).length; C.respawn(d); lostSparks -= Object.keys(d.got).length; camPos.set(d.x * .5, d.y + 5, -d.z + 9); again(); } if (d.over && d.y > floorAt) d.y = Math.max(floorAt, d.y - dt * 9); if (d.over && level.boss && clock - overAt < 1) d.z -= dt * 4; }
-    else { left = Math.min(.1, left + dt); while (left >= 1 / 120) { C.step(level, els, v, d, inp, 1 / 120); left -= 1 / 120; } if (d.t * 10 >= track.length / 3 && track.length < 3600) track.push(+d.x.toFixed(2), +d.y.toFixed(2), +d.z.toFixed(2)); events(); }
+    else { left = Math.min(.1, left + dt); while (left >= 1 / 120) { C.step(level, els, v, d, inp, 1 / 120); left -= 1 / 120; } events(); }
   } else if (mode === 'film') { film.t += dt; if (film.t > film.for) { const f = film; if (f.end) f.for = Infinity; else film = null; f.then(); } }
 }
 function frame(now) {
@@ -508,24 +517,16 @@ function frame(now) {
   if (busy) tick(); if (!$('#eIntro').hidden && (mode !== 'play' && !(film && film.fly) || d.t > 2.4 || d.z > 9)) show('#eIntro', false);
   gl.render(scene, cam);
 }
-/* ---------- Unison, the ghost and the virus ---------- */
+/* ---------- Unison and the virus ---------- */
 const pick = a => a[Math.floor(Math.random() * a.length)];
 // Short built-in lines, free and instant. The AI is asked only when the player asks.
-const LINES = {
-  squash: [['Bug fixed! Best kind of debugging.', 'تم إصلاح الحشرة! أفضل طريقة للتصحيح.'], ['Splat! One less bug.', 'سبلات! نقصت حشرة.'], ['Ctrl + Squash!', 'Ctrl + سحق!']],
-  lava: [['Hot, hot, hot! Hold jump a little longer.', 'ساخن! اضغط القفز مدة أطول.'], ['Jump later, right at the edge.', 'اقفز متأخراً، عند الحافة تماماً.'], ['A dash in the air gets you further.', 'الاندفاع في الهواء يوصلك أبعد.']],
-  timed: [['Watch the lamps on the posts. Green means go.', 'راقب مصابيح الأعمدة. الأخضر يعني انطلق.']], rule: [['That laser obeys code. Find the computer first.', 'هذا الليزر يطيع الكود. ابحث عن الحاسوب أولاً.']],
-  laser: [['That one is low. Jump over it.', 'هذا منخفض. اقفز فوقه.']], drone: [['It always moves the same way. Go right behind it.', 'يتحرك دائماً بنفس الطريقة. مرّ خلفه مباشرة.']], bug: [['Land on top of it, or dash into it.', 'اهبط فوقها، أو اندفع نحوها.']],
-  guard: [['Its shield is up! Reach the computer with the red arrow.', 'درعه يعمل! اذهب إلى الحاسوب ذي السهم الأحمر.'], ['Next computer! It is faster now.', 'الحاسوب التالي! أصبح أسرع.'], ['Last one! You can do this.', 'الأخير! تستطيع فعلها.']],
-  bosswave: [['A wave on the floor: jump over it.', 'موجة على الأرض: اقفز فوقها.']], bosslane: [['Red floor means spikes are coming. Step off it!', 'الأرض الحمراء تعني أشواكاً قادمة. ابتعد عنها!']], bossrain: [['Look for the circles on the floor and keep moving.', 'انتبه للدوائر على الأرض واستمر بالحركة.']], boss: [['Do not touch it! Land on its head, or dash.', 'لا تلمسه! اهبط على رأسه أو اندفع.']],
-  trapfloor: [['Tips showing? The spikes come out next. Wait, then go.', 'ظهرت الأطراف؟ ستخرج الأشواك. انتظر ثم انطلق.']], trapwall: [['The spears reach only half way. Use the other side.', 'الرماح تصل للنصف فقط. استخدم الجهة الأخرى.']], trappress: [['Go right after it lifts.', 'انطلق فور ارتفاعه.']],
-  term: [['A broken computer! Let us look at its code.', 'حاسوب معطّل! لنرَ الكود.']], open: [['The door is open! Go, go, go!', 'الباب مفتوح! انطلق!']], ghost: [['You are ahead of your best run!', 'أنت أسرع من أفضل محاولة لك!']]
-};
+const LINES = SCRIPT.chat;
 let chirpT = 0, chirped = {}, falls = {}, virusSaid = false;
-function chirp(t, ms) { const e = $('#eSay'); e.innerHTML = two(t); e.hidden = false; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); chirpT = clock + (ms || 2600) / 1000; }
-const once = (k, t) => { if (!chirped[k]) { chirped[k] = 1; chirp(t); } };
+function chirp(t, ms, by) { const e = $('#eSay'); e.classList.toggle('foe', !!by); e.innerHTML = two(t); e.hidden = false; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); chirpT = clock + (ms || 2600) / 1000; }
+// Unison waits while somebody else is talking; the reason to speak is still there a moment later.
+const once = (k, t) => { const e = $('#eSay'); if (talking > clock || !e.hidden && e.classList.contains('foe')) return; if (!chirped[k]) { chirped[k] = 1; tell(t); } };
 // The second time the same thing stops the player, Unison says how to beat it.
-function died() { const k = d.cause; falls[k] = (falls[k] || 0) + 1; if (LINES[k] && falls[k] >= (k === 'lava' ? 2 : 1)) { const l = LINES[k][(falls[k] - 1) % LINES[k].length]; setTimeout(() => { if (mode === 'play') chirp(l, 3600); }, 900); } }
+function died() { const k = d.cause; falls[k] = (falls[k] || 0) + 1; if (LINES[k] && falls[k] >= (k === 'lava' ? 2 : 1)) { const l = LINES[k][(falls[k] - 1) % LINES[k].length]; setTimeout(() => { if (mode === 'play') tell(l); }, 900); } }
 const seenAt = new T.Vector3();
 function friends(dt, t) { buddy.visible = true;
   const near = els.find(e => e.t === 'term' && awake(e) && !level.terms[e.id].ok(v) && Math.hypot(e.x - d.x, e.z - d.z) < 9 && Math.abs(e.y - d.y) < 2), out = C.isOpen(els[els.length - 1], level, v, d);
@@ -536,12 +537,8 @@ function friends(dt, t) { buddy.visible = true;
     if (near && !level.boss) once('t' + near.id, LINES.term[0]); if (level.boss && d.boss.mode === 'guard' && d.t > 1) once('g' + d.boss.hp, LINES.guard[3 - d.boss.hp]); if (out && !level.rise && !level.city && (!level.boss || d.boss.mode === 'dead')) once('open', LINES.open[0]);
   }
   // Speech bubble, held above Unison.
-  const b = $('#eSay'); if (!b.hidden) { if (clock > chirpT || mode !== 'play' && mode !== 'done') b.hidden = true; else { if (mode === 'done') seenAt.copy(hero.position).y += 1.75; else { seenAt.copy(buddy.position); seenAt.y += .55; } seenAt.project(cam); const w = b.offsetWidth / 2 + 8; b.style.transform = `translate(${clamp((seenAt.x + 1) / 2 * innerWidth, w, innerWidth - w).toFixed(1)}px, ${clamp((1 - seenAt.y) / 2 * innerHeight, 150, innerHeight - 40).toFixed(1)}px) translate(-50%, -100%)`; } }
+  const b = $('#eSay'); if (!b.hidden) { if (clock > chirpT || mode !== 'play' && mode !== 'done') b.hidden = true; else { if (mode === 'done') seenAt.copy(hero.position).y += 1.75; else if (b.classList.contains('foe') && foe) { seenAt.copy(foe.g.position); seenAt.y += 3.4; } else { seenAt.copy(buddy.position); seenAt.y += .55; } seenAt.project(cam); const w = b.offsetWidth / 2 + 8; b.style.transform = `translate(${clamp((seenAt.x + 1) / 2 * innerWidth, w, innerWidth - w).toFixed(1)}px, ${clamp((1 - seenAt.y) / 2 * innerHeight, 150, innerHeight - 40).toFixed(1)}px) translate(-50%, -100%)`; } }
   moveTrail(dt);
-  // The ghost of the best run.
-  ghost.visible = false; show('#eRace', !!rival && mode === 'play'); if (rival && mode === 'play' && !d.dead) { const i = Math.floor(t * 10), f = t * 10 - i, a = i * 3; if (a + 5 < rival.length) { ghost.visible = true; ghost.position.set(lerp(rival[a], rival[a + 3], f), lerp(rival[a + 1], rival[a + 4], f), -lerp(rival[a + 2], rival[a + 5], f)); { const q = clamp((ghost.position.distanceTo(hero.position) - .5) * .9, .1, 1); if (soft) ghostSkin.opacity = q * .42; else ghostSkin.uniforms.k.value = q; } const gx = rival[a + 3] - rival[a], gz = rival[a + 5] - rival[a + 2], go = Math.hypot(gx, gz) > .12; if (go) { const q = Math.atan2(gx, -gz); ghost.rotation.y += Math.atan2(Math.sin(q - ghost.rotation.y), Math.cos(q - ghost.rotation.y)) * Math.min(1, dt * 10); } if (rivalWho) rivalWho.update(clock * .75, dt, canvas, go, true); if (t > 6 && d.z > rival[a + 2] + 3) once('ghost', LINES.ghost[0]); }
-    // How far ahead: the time the ghost needed to reach this place, against the time now.
-    if (clock > raceAt) { raceAt = clock + .2; let k = 2; while (k < rival.length && rival[k] < d.z - .05) k += 3; const gap = (k - 2) / 30 - t, e = $('#eRace'), up = gap >= 0; e.className = 'erace ' + (up ? 'up' : 'down'); e.innerHTML = `<b dir="ltr">${up ? '+' : '−'}${Math.abs(gap).toFixed(1)} s</b>${two(up ? ['ahead of your ghost', 'أمام شبحك'] : ['behind your ghost', 'خلف شبحك'])}`; } }
   // The virus sits in the lava of the last room and rises with it.
   if (virus && level.city) { const q = virus.userData, w = Math.sin(clock * .7), z = Math.min(level.len + 16, d.z + 30 + Math.sin(clock * .5) * 4); virus.position.lerp(P3.set(w * 9, 11 + Math.sin(clock * 1.3) * 2, -z), Math.min(1, dt * 2)); virus.scale.setScalar(1.15); virus.rotation.y = Math.atan2(d.x - virus.position.x, -d.z - virus.position.z); q.spikes.rotation.y = clock * .8; q.mouth.scale.y = .5 + Math.abs(Math.sin(clock * 6)) * .9; buddy.visible = d.z > 79 || mode !== 'play'; }
   else if (virus) { const q = virus.userData, beaten = v.act === 'delete' && mode === 'done', rage = d.rise != null; virus.position.set(4.9 + Math.sin(clock * .8) * .5, C.lavaY(level, d) + (rage ? 1.2 : .2) + Math.sin(clock * 1.3) * .5, -(rage ? Math.max(74, d.z + 9) : 78)); virus.scale.setScalar(lerp(virus.scale.x, beaten ? .01 : rage ? 1 : .85, Math.min(1, dt * 3))); virus.rotation.y = Math.atan2(d.x - virus.position.x, -d.z - virus.position.z); q.spikes.rotation.y = clock * .6; q.mouth.scale.y = .5 + Math.abs(Math.sin(clock * (rage ? 7 : 2))) * .7;
@@ -567,7 +564,7 @@ function showStage(dt) {
 function mood() { tint.set(level.a).multiplyScalar(.2).add(tmpC.set('#1a2752')); }
 
 /* ---------- On screen: heads up display, computers and menus ---------- */
-ui.innerHTML = `<div class="eh" id="eh" hidden><button type="button" class="eb" id="ePause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button><div class="er" id="eRoom"></div><div class="estat"><span id="eHearts" class="ehs" role="img" hidden></span><span id="eWait" hidden></span><span id="eCoins"></span><span id="eTime"></span></div></div><div class="egoal" id="eGoal" hidden></div><div class="erace" id="eRace" hidden></div>
+ui.innerHTML = `<div class="eh" id="eh" hidden><button type="button" class="eb" id="ePause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button><div class="er" id="eRoom"></div><div class="estat"><span id="eHearts" class="ehs" role="img" hidden></span><span id="eWait" hidden></span><span id="eCoins"></span><span id="eTime"></span></div></div><div class="egoal" id="eGoal" hidden></div><div class="esw" id="eSw" hidden></div>
 <button type="button" class="eask" id="eAsk" hidden></button><div class="esay" id="eSay" role="status" hidden></div><div class="ebar" id="eBoss" hidden></div><div class="efilm" id="eTitle" hidden></div><div class="erad" id="eRadio" role="status" aria-live="polite" hidden></div><button type="button" class="eb2 eskip" id="eSkip" hidden></button><div class="et" id="eToast" role="status" aria-live="polite" hidden></div><div class="ei" id="eIntro" hidden></div>
 <div class="etouch" id="eTouch" hidden><div class="estick" id="eStick"><i></i></div><button type="button" class="edash" id="eDash" aria-label="Dash"><svg viewBox="0 0 24 24"><path d="M3 5l8 7-8 7zM12 5l9 7-9 7z"/></svg></button><button type="button" class="ejump" id="eJump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 4 4 13h5v7h6v-7h5z"/></svg></button></div>
 <button type="button" class="euse" id="eUse" hidden></button><div class="ep" id="ePanel" hidden></div><div class="efade" id="eFade"></div>`;
@@ -621,7 +618,7 @@ function caption(r) {
 }
 function useTerm() { const n = C.nearTerm(els, d); if (n && mode === 'play' && !d.dead && !level.terms[n.id].ok(v)) terminal(n.id); }
 function setMode(m) { const was = mode; mode = m; if ((m === 'film' || m === 'movie') && document.activeElement) document.activeElement.blur(); // a key must never press a button that is already gone
-  if (soft && (m === 'title') !== (was === 'title')) size(); body.dataset.esc = m; stick.x = stick.y = 0; touchJump = touchDash = false; show('#eAsk', m === 'play' && lv >= 0); show('#eSkip', m === 'movie' || lv < 0 && (m === 'play' || m === 'film')); for (const k in keys) keys[k] = false; d.vx = d.vz = 0; show('#eh', m === 'play' || m === 'film'); show('#eGoal', m === 'play'); show('#eTouch', touch && m === 'play'); if (m !== 'play') show('#eUse', false); if (m === 'play') { show('#ePanel', false); canvas.focus({ preventScroll: true }); } }
+  if (soft && (m === 'title') !== (was === 'title')) size(); body.dataset.esc = m; stick.x = stick.y = 0; touchJump = touchDash = false; show('#eAsk', m === 'play' && lv >= 0); show('#eSkip', m === 'movie' || lv < 0 && (m === 'play' || m === 'film')); for (const k in keys) keys[k] = false; d.vx = d.vz = 0; show('#eh', m === 'play' || m === 'film'); show('#eGoal', m === 'play'); if (m === 'play') { $('#eSw').innerHTML = switches(); $('#eSw').classList.toggle('story', !!level.city); } show('#eSw', m === 'play'); show('#eTouch', touch && m === 'play'); if (m !== 'play') show('#eUse', false); if (m === 'play') { show('#ePanel', false); canvas.focus({ preventScroll: true }); } }
 function panelUp(cls, html) { const p = $('#ePanel'); p.className = 'ep ' + cls; p.innerHTML = html; p.hidden = false; p.scrollTop = 0; const f = $('[data-first]', p); if (f) f.focus({ preventScroll: true }); return p; }
 
 let lastRun = '';
@@ -678,7 +675,7 @@ function terminal(id) {
 }
 // Runs the changed code: the room changes in front of the player, right or wrong.
 function run(id, val) {
-  const term = level.terms[id]; Object.assign(v, val); hush(); lastRun = term.ok(val) ? '' : term.say(val)[0]; setMode('film'); show('#ePanel', false); const ok = term.ok(v);
+  const term = level.terms[id]; Object.assign(v, val); if (!talking) hush(); lastRun = term.ok(val) ? '' : term.say(val)[0]; setMode('film'); show('#ePanel', false); const ok = term.ok(v);
   woke = clock + .5; sync(); shake = .2; sound(ok ? 'power' : 'error'); if (who) who.act(ok ? 'cheer' : 'shake');
   if (!ok) toast(term.say(v), 3400); else toast(C.fixed(level, v) ? ['Fixed! The power is back.', 'تم الإصلاح! عادت الطاقة.'] : ['Fixed! Keep going.', 'تم الإصلاح! تابع.'], 2600);
   if (ok) burst(d.x, d.y + 1, -d.z, 30, '#3dffa2');
@@ -688,6 +685,7 @@ function run(id, val) {
 /* ---------- Films ---------- */
 // A real 3D scene with its own camera. then: what happens when it ends or is skipped.
 function watch(name, then) {
+  left0 = true;
   $('#eFade').innerHTML = name === 'intro' ? two(['Nexus City, tonight…', 'مدينة نيكسس، هذه الليلة…'], 'b') : ''; // read while the first picture is being built
   fade(() => {
     hush(); stopFilm(); show('#ePanel', false); show('#eIntro', false); show('#eToast', false); show('#eRadio', false); show('#eBoss', false); show('#eSay', false);
@@ -711,53 +709,58 @@ function finish() {
     const p = load(); p.story = true; keep(p); shake = 2; sound('die'); setMode('film'); show('#eRadio', false); toast(['The floor is breaking!', 'الأرضية تنكسر!'], 1500); film = { end: true, t: 0, for: 1.9, then: () => play(0) }; return;
   }
   const s = C.stars(level, d), p = load(), old = p.stars[lv] || 0, gain = Math.max(0, s.n - old);
-  p.stars[lv] = Math.max(old, s.n); const time = Math.round(s.time * 10) / 10, record = !p.best[lv] || time < p.best[lv]; const was = p.best[lv], before = total({ stars: p.stars.map((x, i) => i === lv ? old : x) }), stars = total(p), fresh = TRAILS.filter(q => q[1] > before && q[1] <= stars).pop(), soon = TRAILS.find(q => q[1] > stars); if (fresh) { p.trail = fresh[0]; wear(fresh[0]); } if (record) { p.best[lv] = time; try { localStorage.setItem(ghostKey(lv), JSON.stringify(track)); } catch (e) {} } keep(p);
+  p.stars[lv] = Math.max(old, s.n); const time = Math.round(s.time * 10) / 10, record = !p.best[lv] || time < p.best[lv]; const was = p.best[lv], before = total({ stars: p.stars.map((x, i) => i === lv ? old : x) }), stars = total(p), fresh = TRAILS.filter(q => q[1] > before && q[1] <= stars).pop(), soon = TRAILS.find(q => q[1] > stars); if (fresh) { p.trail = fresh[0]; wear(fresh[0]); } if (record) { p.best[lv] = time; } keep(p);
   // Sparks are paid once for each new star, so replaying a room cannot be used to collect them again.
   let paid = 0; if (gain) try { paid = TLP_ECONOMY.earnAmount(gain * 20); TLP_ECONOMY.earn(gain * 20, 'facility room ' + (lv + 1), true); } catch (e) { paid = 0; }
   const end = lv + 1 >= L.length, now = load().stars.filter(Boolean).length; if (end) watch('ending', win); else win();
   function win() {
-  sound('ok'); if (who) who.act('dance'); setMode('done'); show('#eTitle', false); show('#eToast', false); hush(); if (SCRIPT.win[lv]) { chirp(SCRIPT.win[lv].slice(2), 9000); radio([...SCRIPT.win[lv], 1]); }
+  sound('ok'); if (who) who.act('dance'); setMode('done'); show('#eTitle', false); show('#eToast', false); talkQ = []; if (SCRIPT.win[lv]) { chirp(SCRIPT.win[lv].slice(2), 9000); if (talks()) radio([...SCRIPT.win[lv], 1]); }
   const row = (on, t) => `<li class="${on ? 'on' : ''}">★ ${two(t)}</li>`;
   panelUp('win', `<div class="ew" role="dialog" aria-modal="true"><div class="ewst" aria-label="${s.n} of 3 stars">${[0, 1, 2].map(i => `<i class="${i < s.n ? 'on' : ''}" style="--i:${i}">★</i>`).join('')}</div>
     ${two(end ? ['You found the Lost Protocol!', 'لقد وجدت البروتوكول المفقود!'] : level.boss ? ['Guardian defeated!', 'هُزم الحارس!'] : [`Room ${lv + 1} finished!`, `انتهت الغرفة ${lv + 1}!`], 'h2')}
     ${end ? two(['You fixed the code, freed the robots and escaped.', 'أصلحت الكود، وحررت الروبوتات، وهربت.'], 'p') : ''}
-    ${rival && was ? `<p class="ewr ${record ? 'up' : ''}">👻 ${two(record ? [`You beat your ghost by ${(was - time).toFixed(1)} s!`, `سبقت شبحك بـ ${(was - time).toFixed(1)} ث!`] : [`Your ghost was ${(time - was).toFixed(1)} s faster. Try again!`, `كان شبحك أسرع بـ ${(time - was).toFixed(1)} ث. حاول مجدداً!`])}</p>` : ''}
+    ${was ? `<p class="ewr ${record ? 'up' : ''}">⏱ ${two(record ? [`New best time! ${(was - time).toFixed(1)} s faster!`, `أفضل وقت جديد! أسرع بـ ${(was - time).toFixed(1)} ث!`] : [`Your best time: ${was.toFixed(1)} s`, `أفضل وقت لك: ${was.toFixed(1)} ث`])}</p>` : ''}
     ${fresh ? `<p class="ewt new" style="--c:${fresh[4]}">🎁 ${two([`New trail: ${fresh[2]}! It is on now.`, `أثر جديد: ${fresh[3]}! تم تفعيله.`])}</p>` : soon ? `<p class="ewt" style="--c:${soon[4]}">${two([`${soon[1] - stars} more ★ for the ${soon[2]} trail`, `${soon[1] - stars} ★ أخرى لأثر ${soon[3]}`])}<i><u style="width:${Math.round(stars / soon[1] * 100)}%"></u></i></p>` : ''}
     <div class="efix"><span>🔧 ${two(['Repaired', 'تم إصلاح'])}: ${two(PARTS[lv], 'b')}</span><i><u style="width:${now * 4}%"></u></i><small>${two([`${now} of ${L.length} parts of the facility work again`, `${now} من ${L.length} من أجزاء المنشأة تعمل من جديد`])}</small></div>
     <ul>${row(1, ['Escaped', 'خرجت من الغرفة'])}${row(s.coins === s.all, [`All sparks: ${s.coins} of ${s.all}`, `كل الشرارات: ${s.coins} من ${s.all}`])}${row(s.time <= s.par, [`Time: ${s.time.toFixed(1)} s, target ${s.par} s`, `الوقت: ${s.time.toFixed(1)} ث، الهدف ${s.par} ث`])}</ul>
     <div class="ewl"><small>${two(['What you just used', 'ما استخدمته الآن'])}</small>${two(level.learn.slice(0, 2), 'b')}${two(level.learn.slice(2), 'p')}</div><p class="ewp">${paid ? `+${paid} ⚡ ` : ''}</p>
-    <div class="ecb"><button type="button" class="eb2" data-go="again">${two(level.boss ? ['Play again', 'العب مجدداً'] : ['Race my ghost', 'سابق شبحي'])}</button><button type="button" class="eb2" data-go="map">${two(['Map', 'الخريطة'])}</button>${end ? '' : `<button type="button" class="go" data-first data-go="next">${two(['Next room', 'الغرفة التالية'])} ▶</button>`}</div></div>`);
+    <div class="ecb"><button type="button" class="eb2" data-go="again">${two(['Play again', 'العب مجدداً'])}</button><button type="button" class="eb2" data-go="map">${two(['Map', 'الخريطة'])}</button>${end ? '' : `<button type="button" class="go" data-first data-go="next">${two(['Next room', 'الغرفة التالية'])} ▶</button>`}</div></div>`);
   }
 }
 const fade = fn => { const f = $('#eFade'); f.classList.add('on'); setTimeout(() => { fn(); setTimeout(() => { f.classList.remove('on'); setTimeout(() => { f.innerHTML = ''; }, 400); }, 60); }, calm() ? 0 : 260); };
+let left0 = false; // true once the player has left the first screen
 let introT = 0, tipT = 0, tipAt = 0;
 const ACTS = [['Wake up', 'الاستيقاظ'], ['Data and danger', 'بيانات وخطر'], ['Secrets', 'أسرار'], ['The machine', 'الآلة'], ['The core', 'النواة']];
 function play(n) {
+  left0 = true;
   fade(() => {
-    if (mode !== 'done' || n !== lv + 1) hush(); // "let's move on" may finish while the next room opens
-    ready(n < 0 ? SCRIPT.radio : [...SCRIPT.win.slice(n, n + 1), ...SCRIPT.down, ...SCRIPT.low]); show('#eBoss', false); film = null; stopFilm();
+    talkQ = []; if (!talking) hush(); // a line that has started may finish while the next room opens
+    ready(n < 0 ? SCRIPT.radio : [...SCRIPT.win.slice(n, n + 1), ...SCRIPT.down, ...SCRIPT.low, ...(SCRIPT.boss[L[n].id] || []).map(q => [0, L[n].id, ...q]), ...[SCRIPT.room[L[n].id], ...Object.values(LINES).flat()].filter(Boolean).map(q => [0, 'u', ...q])]); show('#eBoss', false); film = null; stopFilm();
     open(n); show('#eToast', false); chirped = {}; falls = {}; lastRun = ''; tipAt = 0; virusSaid = false; lastEvent = clock; buddy.position.set(2, 5, -6); camPos.set(0, 6, 3.6); look.set(0, 1, -6); hud(); if (calm()) setMode('play'); else { setMode('film'); show('#ePanel', false); film = { fly: true, t: 0, for: 2.7, then: () => setMode('play') }; } sound('open'); SONG.play(lv < 0 ? 'city' : level.id); if (L[n + 1]) setTimeout(() => { if (lv === n) SONG.prepare(L[n + 1].id); }, 9000);
-    const i = $('#eIntro'); i.innerHTML = `<small>${two(n < 0 ? ['The story', 'القصة'] : level.boss ? ['GUARDIAN', 'حارس'] : [`Room ${n + 1} of ${L.length}`, `الغرفة ${n + 1} من ${L.length}`])}</small>${two(level.name, 'h2')}${two(level.intro, 'p')}`; i.hidden = false; clearTimeout(introT); introT = setTimeout(() => { i.hidden = true; }, 7000);
+    const hi = level.boss ? SCRIPT.boss[level.id][0] : SCRIPT.room[level.id], say = hi || level.intro; if (hi && talks() && !heard[level.id]) { heard[level.id] = 1; radio([0, level.boss ? level.id : 'u', ...hi, 1]); }
+    const i = $('#eIntro'); i.innerHTML = `<small>${two(n < 0 ? ['The story', 'القصة'] : level.boss ? ['GUARDIAN', 'حارس'] : [`Room ${n + 1} of ${L.length}`, `الغرفة ${n + 1} من ${L.length}`])}</small>${two(level.name, 'h2')}${two(say, 'p')}`; i.hidden = false; clearTimeout(introT); introT = setTimeout(() => { i.hidden = true; }, 7000);
     clearTimeout(tipT); if (n === 0) tipT = setTimeout(() => { if (lv === n && mode === 'play') toast(touch ? ['Left: move. Big button: jump. Small button: dash.', 'اليسار: تحرّك. الزر الكبير: اقفز. الزر الصغير: اندفع.'] : ['Arrow keys to move, Space to jump, F to dash, Q to ask Unison. You have 3 hearts!', 'الأسهم للحركة، المسافة للقفز، F للاندفاع، Q لسؤال Unison. لديك 3 قلوب!'], 5600); }, 7200);
   });
 }
-function title() {
+// Coming in: the story film, how to play and the blackout for a new player; the film and then the next level for everybody else.
+const enter = again => { const p = load(); if (again || !(total(p) || p.story)) story(); else watch('intro', () => play(nextRoom(load()))); };
+function title(first) {
   stopFilm(); SONG.play('title');
   setMode('title'); show('#eIntro', false); show('#eToast', false); const p = load(), next = nextRoom(p);
   panelUp('title', `<div class="eT"><a class="eback" href="index.html">← ${two(['The Lost Protocol', 'البروتوكول المفقود'])}</a><h1>Escape the <em>Facility</em><i class="ar" lang="ar" dir="rtl">اهرب من المنشأة</i></h1>
     ${two(['Your robot is lost in the dark. Run, jump, fix the code, and bring the lights back.', 'روبوتك تائه في الظلام. اركض، اقفز، أصلح الكود، وأعد الأضواء.'], 'p')}
-    <div class="ecb"><button type="button" class="go big" data-first data-go="${total(p) || p.story ? next : -1}">▶ ${two(total(p) ? ['Continue', 'تابع'] : ['Play', 'العب'])}</button><button type="button" class="eb2" data-go="-1">🎬 ${two(['Story', 'القصة'])}</button><button type="button" class="eb2" data-go="how">🎮 ${two(['How to play', 'كيف ألعب'])}</button>${p.stars[L.length - 1] ? `<button type="button" class="eb2" data-go="end">🌅 ${two(['Ending', 'النهاية'])}</button>` : ''}<button type="button" class="eb2" id="eAv">${two(['Change my avatar', 'غيّر شخصيتي'])}</button></div>
+    <div class="ecb"><button type="button" class="go big" data-first data-go="${first ? 'enter' : total(p) || p.story ? next : -1}">▶ ${two(total(p) ? ['Continue', 'تابع'] : ['Play', 'العب'])}</button><button type="button" class="eb2" data-go="-1">🎬 ${two(['Story', 'القصة'])}</button><button type="button" class="eb2" data-go="how">🎮 ${two(['How to play', 'كيف ألعب'])}</button>${p.stars[L.length - 1] ? `<button type="button" class="eb2" data-go="end">🌅 ${two(['Ending', 'النهاية'])}</button>` : ''}<button type="button" class="eb2" id="eAv">${two(['Change my avatar', 'غيّر شخصيتي'])}</button></div>
     ${soft ? two(['Your graphics card is switched off in this browser. For the sharpest, smoothest game: open the browser settings, search for “graphics acceleration”, turn it on, then restart the browser.', 'كرت الشاشة متوقف في هذا المتصفح. لأوضح وأسرع لعبة: افتح إعدادات المتصفح، ابحث عن “تسريع الرسومات”، فعّله، ثم أعد تشغيل المتصفح.'], 'p class="esoft"').replace('</p class="esoft">', '</p>') : ''}<div class="etr"><div class="emh">${two(['Trail', 'الأثر'])}</div><div class="etl" role="group" aria-label="Trail">${TRAILS.map(q => { const on = total(p) >= q[1]; return `<button type="button" data-trail="${q[0]}" aria-pressed="${p.trail === q[0]}" ${on ? '' : 'disabled'} style="--c:${q[4]}"><i class="t-${q[0]}"></i>${on ? two([q[2], q[3]]) : `<span>★ ${q[1]}</span>`}</button>`; }).join('')}</div></div><div class="em"><div class="emh">${two(['Rooms', 'الغرف'])}<span>★ ${total(p)} / ${L.length * 3}</span></div>${ACTS.map((t, k) => `<h3>${k + 1}. ${two(t)}</h3><ol>${L.slice(k * 5, k * 5 + 5).map((q, m) => { const i = k * 5 + m, s = p.stars[i] || 0, on = i <= next || s; return `<li><button type="button" class="${q.boss ? 'foe' : ''}" data-go="${i}" ${on ? '' : 'disabled'} style="--c:${q.a}"><b>${on ? q.boss ? '👾' : i + 1 : '🔒'}</b>${two(q.name)}<small aria-label="${s} stars">${'★'.repeat(s)}<u>${'★'.repeat(3 - s)}</u></small></button></li>`; }).join('')}</ol>`).join('')}</div></div>`);
 }
 function pause() {
-  if (mode !== 'play') return; setMode('pause'); sound('open'); const on = (() => { try { return TLP_MUSIC.isEnabled(); } catch (e) { return false; } })();
-  panelUp('pause', `<div class="ew" role="dialog" aria-modal="true">${two(['Paused', 'متوقف'], 'h2')}<div class="ecol"><button type="button" class="go" data-first data-go="resume">${two(['Keep playing', 'تابع اللعب'])}</button><button type="button" class="eb2" data-go="again">${two(['Restart this room', 'أعد الغرفة'])}</button><button type="button" class="eb2" data-go="map">${two(['Rooms', 'الغرف'])}</button><button type="button" class="eb2" data-go="sound">${two(on ? ['Turn sound off', 'أوقف الصوت'] : ['Turn sound on', 'شغّل الصوت'])}</button><a class="eb2" href="index.html">${two(['Leave the facility', 'غادر المنشأة'])}</a></div></div>`);
+  if (mode !== 'play') return; setMode('pause'); sound('open');
+  panelUp('pause', `<div class="ew" role="dialog" aria-modal="true">${two(['Paused', 'متوقف'], 'h2')}<div class="ecol"><button type="button" class="go" data-first data-go="resume">${two(['Keep playing', 'تابع اللعب'])}</button><button type="button" class="eb2" data-go="again">${two(['Restart this room', 'أعد الغرفة'])}</button><button type="button" class="eb2" data-go="map">${two(['Menu and levels', 'القائمة والمراحل'])}</button><div class="eswr">${switches(true)}</div><a class="eb2" href="index.html">${two(['Leave the facility', 'غادر المنشأة'])}</a></div></div>`);
 }
 $('#ePanel').addEventListener('click', e => {
   const tr = e.target.closest('[data-trail]'); if (tr) { const p = load(); p.trail = tr.dataset.trail; keep(p); wear(p.trail); sound('coin'); $('#ePanel').querySelectorAll('[data-trail]').forEach(x => x.setAttribute('aria-pressed', x === tr)); return; }
   const b = e.target.closest('[data-go], #eAv'); if (!b || mode === 'code') return; const g = b.dataset.go;
   if (b.id === 'eAv') { try { TLP_AVATAR.open(); } catch (x) {} return; }
-  if (g === 'resume') { sound('close'); setMode('play'); } else if (g === 'again') play(lv); else if (g === 'next') play(lv + 1); else if (g === 'map') fade(() => { open(clamp(lv, 0, L.length - 1)); title(); }); else if (g === 'sound') { try { TLP_MUSIC.toggle(); } catch (x) {} mode = 'play'; pause(); } else if (g === '-1') story(); else if (g === 'how') watch('how', () => fade(title)); else if (g === 'end') watch('ending', () => fade(() => { open(L.length - 1); title(); })); else play(+g);
+  if (g === 'resume') { sound('close'); setMode('play'); } else if (g === 'again') play(lv); else if (g === 'next') play(lv + 1); else if (g === 'map') fade(() => { open(clamp(lv, 0, L.length - 1)); title(); }); else if (g === 'enter') enter(); else if (g === '-1') story(); else if (g === 'how') watch('how', () => fade(title)); else if (g === 'end') watch('ending', () => fade(() => { open(L.length - 1); title(); })); else play(+g);
 });
 
 /* ---------- Controls ---------- */
@@ -789,9 +792,11 @@ else {
   gl.outputColorSpace = T.SRGBColorSpace; gl.debug.checkShaderErrors = false; size(); studio();
   shadow = new T.Mesh(new T.PlaneGeometry(1.1, 1.1), new T.MeshBasicMaterial({ map: shaftTex, color: '#000', transparent: true, opacity: .62, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; scene.add(shadow, hero);
   const dress = () => { TLP_3D.coarse = soft; try { if (!who) { who = TLP_3D.makeCharacter(); const g = new T.Group(); g.add(who.root); hero.add(g); } else who.build(); simplify(who.root); } catch (e) { console.warn('Avatar skipped:', e); } TLP_3D.coarse = false; };
-  dress(); document.addEventListener('tlp-avatar-change', dress); addEventListener('tlp-auth-ready', () => { dress(); if (mode === 'title') title(); });
+  dress(); document.addEventListener('tlp-avatar-change', dress); addEventListener('tlp-auth-ready', () => { dress(); if (mode === 'title') title(!left0); });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (mode === 'play') pause(); }); canvas.addEventListener('webglcontextrestored', () => { studio(); size(); });
-  const p = load(); wear(p.trail); open(nextRoom(p)); title(); requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); }); if (/[?&]story\b/.test(location.search)) story();
+  const p = load(); wear(p.trail); open(nextRoom(p)); title(true); requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
+  // A browser that already allows sound goes straight into the film; otherwise it waits for one press on Play.
+  if (!/[?&]levels\b/.test(location.search)) try { const a = new AudioContext(); Promise.race([a.resume().then(() => true), new Promise(f => setTimeout(f, 900))]).then(ok => { a.close(); if (ok && mode === 'title' && !left0) { left0 = true; TLP_MUSIC.start(); enter(/[?&]story\b/.test(location.search)); } }); } catch (e) {}
 }
 // For the browser tests; the public site does not have it.
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.TLP_ESCAPE_VIEW = { state: () => ({ mode, lv, d, v, els, level, quality, soft }), sharp(q) { quality = q; size(); }, gl, scene, play, watch, wear, film: () => movie, put(o) { Object.assign(d, o); }, run, inp, question, info: () => ({ ...gl.info.memory }) };

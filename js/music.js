@@ -280,8 +280,8 @@
   }
 
   // Handle blip logic.
-  function blip(kind) {
-    if (!allowed() || muted() || !boot()) return;
+  function blip(kind, own) {
+    if (!(own || allowed()) || muted() || !boot()) return; // own: the page has its own switch for effects
     var fx = volF('fx');
     if (fx <= 0) return;
     try { ctx.resume(); } catch (e) {}
