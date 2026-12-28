@@ -77,18 +77,21 @@ function storyScenes(o,done){
   `<div class="cs-say"><div class="sbody" id="sc-body"></div><div class="cs-live" id="sc-live" aria-live="polite"></div></div></div>`+
   `${o.objective?`<div class="sobj" id="sc-obj" hidden>${o.objective}</div>`:''}`+
   `<div class="cs-dots" id="sc-dots" aria-hidden="true">${o.scenes.map(()=>'<span class="cs-dot"></span>').join('')}</div>`+
-  `<div class="bar cs-bar"><button class="btn ghost sm" id="sc-listen" type="button"><i class=ic-volume></i> Listen</button><button class="btn ghost sm" id="sc-stop" type="button">Stop voice</button><button class="btn ghost sm" id="sc-skip" type="button">Skip</button><button class="btn" id="sc-next" type="button">Show all</button></div></div>`,'c-story');
+  `<div class="bar cs-bar"><button class="btn ghost sm" id="sc-listen" type="button"><i class=ic-volume></i> Listen</button><button class="btn ghost sm" id="sc-stop" type="button">Stop voice</button>${o.tour?'<button class="btn ghost sm" id="sc-speed" type="button">Speed 1×</button><button class="btn ghost sm" id="sc-voice" type="button">Voice on</button>':''}<button class="btn ghost sm" id="sc-skip" type="button">${o.tour?'Skip story':'Skip'}</button><button class="btn" id="sc-next" type="button">Show all</button></div></div>`,'c-story');
  const stage=c.querySelector('#sc-scene'),port=c.querySelector('#sc-port'),body=c.querySelector('#sc-body'),live=c.querySelector('#sc-live'),
        dots=[...c.querySelectorAll('.cs-dot')],nx=c.querySelector('#sc-next'),obj=c.querySelector('#sc-obj');
  const beats=[];o.scenes.forEach((sc,si)=>sc.forEach(p=>beats.push({who:p[0],text:p[1],si})));
- let i=0,timer=null,full='',span=null,arLine=null;
+ let i=0,timer=null,full='',span=null,arLine=null,spd=1,narr=!!o.tour,typed=false,spoken=true,adv=null,safety=null;
  const last=()=>i===beats.length-1;
+  const cancelAdv=()=>{if(adv){clearTimeout(adv);adv=null}if(safety){clearTimeout(safety);safety=null}};
+  // Tour only: move on once the line is typed and narrated (or narration is off), after a short pause.
+  const tryAdvance=()=>{if(!o.tour||last()||adv||!typed||!spoken)return;adv=setTimeout(()=>{adv=null;if(!last()){i++;say()}},800/spd)};
  const halt=()=>{if(timer){clearInterval(timer);timer=null}};
  const syncArabic=()=>{if(arLine){arLine.remove();arLine=null}if(!window.TLP_ARABIC||!TLP_ARABIC.isActive()||!span)return;const ar=TLP_ARABIC.t(full);if(!ar||ar===full)return;arLine=document.createElement('div');arLine.className='ar-line show';arLine.dir='rtl';arLine.lang='ar';arLine.textContent=ar;span.parentElement.appendChild(arLine)};
  const stopArabic=()=>window.removeEventListener('tlp-arabic-change',syncArabic);
  const idle=()=>{nx.textContent=last()?o.button:'Next';if(last()&&obj)obj.hidden=false};
- const reveal=()=>{halt();if(span){span.textContent=full;span.classList.remove('typing')}stage.classList.remove('typing');idle()};
- const say=()=>{const b=beats[i],prevWho=stage.dataset.who;stage.dataset.who=b.who;port.innerHTML=art[b.who]||art.s;
+ const reveal=()=>{halt();if(span){span.textContent=full;span.classList.remove('typing')}stage.classList.remove('typing');idle();typed=true;tryAdvance()};
+ const say=()=>{const k=i;cancelAdv();typed=false;spoken=!(o.tour&&narr);const b=beats[i],prevWho=stage.dataset.who;stage.dataset.who=b.who;port.innerHTML=art[b.who]||art.s;
   // The 3D layer draws the city and the speaker for this line.
   window.__tlpBeat={who:b.who,scene:b.si,last:o.scenes.length-1,power:o.power};document.dispatchEvent(new CustomEvent('tlp-story'));
   stage.classList.remove('swap');void stage.offsetWidth;stage.classList.add('swap');
@@ -96,17 +99,21 @@ function storyScenes(o,done){
   const box=document.createElement('div');box.innerHTML=TLP_STORY.line([b.who,b.text]);
   const ln=box.firstElementChild;ln.classList.add('ar-bilingual');span=ln.querySelector('span');body.replaceChildren(ln);
   full=b.text;live.textContent=window.TLP_ARABIC?TLP_ARABIC.t(TLP_STORY.plain([[b.who,b.text]])):TLP_STORY.plain([[b.who,b.text]]);
+  if(o.tour&&narr){try{TLP.Voice.speak(b.text,()=>{if(k===i){spoken=true;tryAdvance()}})}catch(e){spoken=true}safety=setTimeout(()=>{if(k===i){spoken=true;tryAdvance()}},(Array.from(full).length*90+3000)/spd)}
   // Register global listener to keep UI state synchronized.
   window.addEventListener('tlp-arabic-change',syncArabic);syncArabic();
   dots.forEach((d,k)=>d.classList.toggle('on',k<=b.si));
-  if(still){idle();return}
+  if(still){idle();typed=true;tryAdvance();return}
   const chars=Array.from(full);let n=0;span.textContent='';span.classList.add('typing');stage.classList.add('typing');nx.textContent='Show all';
-  timer=setInterval(()=>{n++;span.textContent=chars.slice(0,n).join('');if(n>=chars.length){halt();span.classList.remove('typing');stage.classList.remove('typing');idle()}},22)};
- const end=()=>{halt();stopArabic();document.removeEventListener('keydown',key);try{TLP.Voice.stop()}catch(e){}uncine();done()};
+  timer=setInterval(()=>{n++;span.textContent=chars.slice(0,n).join('');if(n>=chars.length){halt();span.classList.remove('typing');stage.classList.remove('typing');idle();typed=true;tryAdvance()}},22/spd)};
+ const end=()=>{halt();cancelAdv();stopArabic();document.removeEventListener('keydown',key);try{TLP.Voice.stop()}catch(e){}uncine();done()};
  const key=e=>{if(e.key==='Escape')end()};
  nx.onclick=()=>{if(timer){snd('tap');reveal();return}snd('chime');if(!last()){i++;say()}else end()};
  c.querySelector('.cs-scene').onclick=()=>{if(timer){snd('tap');reveal()}};
  c.querySelector('#sc-skip').onclick=end;
+ if(o.tour){const sp=c.querySelector('#sc-speed'),vo=c.querySelector('#sc-voice');
+  sp.onclick=()=>{spd=spd===1?2:spd===2?3:1;sp.textContent='Speed '+spd+'×'};
+  vo.onclick=()=>{narr=!narr;vo.textContent='Voice '+(narr?'on':'off');if(!narr){try{TLP.Voice.stop()}catch(e){}spoken=true;tryAdvance()}else{spoken=true}}}
  c.querySelector('#sc-listen').onclick=()=>{try{TLP.Voice.speak(TLP_STORY.plain([[beats[i].who,beats[i].text]]))}catch(e){}};
  c.querySelector('#sc-stop').onclick=()=>{try{TLP.Voice.stop()}catch(e){}try{stopSay()}catch(e){}};
  // Register global listener to keep UI state synchronized.
@@ -129,6 +136,7 @@ function watchStory(spec,pathOverride){
  let o=null;
  try{
   if(kind==='opening')o=TLP_STORY.opening(path);
+else if(kind==='tour')o=TLP_STORY.tour(path);
   else if(kind==='ending')o=TLP_STORY.ending(path);
   else if(kind==='act'&&n>=0){const a=TLP_STORY.act(n,path,true);if(a)o={title:a.title,scenes:[a.lines],button:'Close'}}
   else if(kind==='actend'&&n>=0){const el=TLP_STORY.actEnd(n,path,true);if(el&&el.length)o={title:'Act '+(n+1)+' · complete',scenes:[el],button:'Close'}}
@@ -137,7 +145,7 @@ function watchStory(spec,pathOverride){
   else if(kind==='bossin'&&CH[n]){const b=TLP_STORY.bossIntro(n);if(b&&b.length)o={title:CH[n].n+' · guardian',scenes:[b],button:'Close'}}
   else if(kind==='bossout'&&CH[n]){const b=TLP_STORY.bossOutro(n);if(b&&b.length)o={title:CH[n].n+' · defeated',scenes:[b],button:'Close'}}
  }catch(e){}
- if(o&&o.scenes&&o.scenes.length)storyScenes(o,()=>{});
+ if(o&&o.scenes&&o.scenes.length)storyScenes(o,()=>{if(o.tour)location.href='index.html'});
 }
 
 

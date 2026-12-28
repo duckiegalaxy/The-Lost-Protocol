@@ -425,6 +425,39 @@
   }
 
   /* ==== Public API ==== */
+  /* ==== Full story tour ==== */
+  // "Watch the story" plays everything in order: R-067 explains how it got lost, the opening,
+  // then each act with its recap and ending, and the finale. Skip ends it early.
+  var LOST = {
+    d: [['r', 'Memory check. Unit R-067. Location: unknown. The last clear memory: a workshop with a blue light.'],
+        ['r', 'I was built to repair things. Then the network went dark, and I woke up alone among broken machines.'],
+        ['r', 'My battery says low. My map says missing. I do not know how long I slept.'],
+        ['u', 'R-067, I am RoboUnison. You are not broken. You are lost, and I can help you find the way back.'],
+        ['r', 'Lost. Yes, that is the word. Everything I was built to know has gone quiet.']],
+    k: [['r', 'Hello? My name is R-067. I do not know where I am.'],
+        ['r', 'I was fixing things, then the lights went out. I woke up alone.'],
+        ['r', 'My battery is low and my map is gone. I am lost!'],
+        ['u', 'Do not worry, R-067. I am RoboUnison. I will help you find your way home.'],
+        ['r', 'Thank you. I feel a little better already.']]
+  };
+  function bridge(a) {
+    return { d: [['r', 'Now: ' + a.title + '. Each repair gives me a little more of my memory back.']],
+             k: [['r', 'Now: ' + a.title + '. Each repair brings my memory back!']] };
+  }
+  function tourScenes(path) {
+    var out = [pick(path, LOST)];
+    OPENING.scenes.forEach(function (s) { out.push(pick(path, s)); });
+    ACTS.forEach(function (a) {
+      var lines = pick(path, a);
+      if (!lines || !lines.length) return;
+      out.push(pick(path, bridge(a)));
+      out.push(lines);
+      if (a.end) out.push((a.end.n && (path === 'g16' || path === 'g710')) ? a.end.n : pick(path, a.end));
+    });
+    ENDING.scenes.forEach(function (s) { out.push(pick(path, s)); });
+    return out.filter(function (s) { return s && s.length; });
+  }
+
   // Everything the game page needs: path adapted scenes, act/brief/win text,
   // boss lines, failure nudge rotation, and the "seen" flags that stop the
   // opening or ending playing twice.
@@ -436,6 +469,9 @@
     },
     ending: function (path) {
       return { power: 'up', title: ENDING.title, scenes: ENDING.scenes.map(function (s) { return pick(path, s); }), button: ENDING.button };
+    },
+    tour: function (path) {
+      return { title: 'The full story', scenes: tourScenes(path), button: 'Finish', tour: true, power: 'down' };
     },
     act: function (si, path, all) {
       var a = ACTS[si];
