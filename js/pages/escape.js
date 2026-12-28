@@ -4,7 +4,7 @@
  * through them and opens the computers. No rule of the game lives here.
  */
 import * as T from '../vendor/three.module.min.js';
-import { cast } from './escape-cast.js?v=5';
+import { cast } from './escape-cast.js?v=6';
 import { films } from './escape-films.js?v=2';
 
 window.TLP_BUSY = true; // no "are you still here?" window in this game: stopping to think is part of it
@@ -315,7 +315,7 @@ function paintScreen(o, k) {
 function free(g) { g.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !Object.values(G).includes(o.geometry)) o.geometry.dispose(); const m = o.material; if (m && !Object.values(mats).includes(m) && m !== lavaMat) { if (m.map && m.map !== shaftTex && !m.map.userData.keep) m.map.dispose(); m.dispose(); } }); }
 
 function open(n) {
-  lv = n; level = n < 0 ? C.PROLOGUE : n === MYS ? riddle : L[n]; foe = strike = wallCode = town = null; radioAt = 0; v = JSON.parse(JSON.stringify(level.v)); els = C.build(level, v); d = C.start(level, { hard: n >= 0 && load().hard, seed: 1 + Math.floor(Math.random() * 900) });
+  ui.classList.remove('near'); lv = n; level = n < 0 ? C.PROLOGUE : n === MYS ? riddle : L[n]; foe = strike = wallCode = town = null; radioAt = 0; v = JSON.parse(JSON.stringify(level.v)); els = C.build(level, v); d = C.start(level, { hard: n >= 0 && load().hard, seed: 1 + Math.floor(Math.random() * 900) });
   if (room) { scene.remove(room); free(room); } room = new T.Group(); scene.add(room); parts.clear();
   const half = level.half || 7, H = (level.ceil || 11) + 1, len = level.len, a = new T.Color(level.a);
   mats.rim.color.copy(a); glow.color.copy(a); ['floor', 'wall', 'door', 'belt'].forEach(k => mats[k].userData.glow.copy(a)); mats.code.userData.glow.set('#7dffcf'); mats.fall.userData.glow.set('#ff9a3a'); mats.move.userData.glow.set('#ffe14d');
@@ -343,7 +343,7 @@ function open(n) {
   // Ones and zeros float up with them.
   { const q = new Float32Array(36 * 3); for (let i = 0; i < 36; i++) { q[i * 3] = (i % 2 ? 1 : -1) * (half - .4 - Math.random() * 2.6); q[i * 3 + 1] = Math.random() * 8 - 1; q[i * 3 + 2] = -Math.random() * len; } [0, 1].forEach(k => { const g = new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(q.slice(k * 54, k * 54 + 54), 3)), m = new T.Points(g, new T.PointsMaterial({ map: X.glyph(W.signs[k], '#ffffff'), color: k ? level.a : level.b, size: .75, transparent: true, opacity: .55, depthWrite: false })); m.frustumCulled = false; room.add(m); }); }
   bits = new T.InstancedMesh(G.box, new T.MeshBasicMaterial({ color: '#fff' }), 90); bits.frustumCulled = false; for (let i = 0; i < 90; i++) { bits.setMatrixAt(i, M4.makeScale(0, 0, 0)); bits.setColorAt(i, a); } room.add(bits); sparks = []; virus = null; if (level.rise || level.city) { virus = makeVirus(); room.add(virus); }
-  if (level.boss) { foe = X.guardian(level.boss.k, level.a, level.b); room.add(foe.g); if (level.boss.copies) { foe.twins = [0, 1].map(() => { const o = X.guardian(level.boss.k, level.a, level.b); room.add(o.g); return o; }); foe.tags = [0, 1, 2].map(() => { const q = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false })); q.scale.set(3.4, 1.7, 1); q.renderOrder = 9; q.visible = false; room.add(q); return q; }); } strike = X.attacks(room, level.b); }
+  if (level.boss) { foe = X.guardian(level.boss.k, level.a, level.b); room.add(foe.g); if (level.boss.copies) { foe.twins = [0, 1].map(() => { const o = X.guardian(level.boss.k, level.a, level.b); room.add(o.g); return o; }); foe.tags = [0, 1, 2].map(() => { const q = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false })); q.scale.set(3.4, 1.7, 1); q.renderOrder = 9; q.visible = false; room.add(q); return q; }); } strike = X.attacks(room, level.b); if (level.boss.chase) { const m = X.screen(5).clone(); m.wrapS = m.wrapT = T.RepeatWrapping; m.repeat.set(3, 2.4); m.needsUpdate = true; foe.wall = mesh(room, new T.PlaneGeometry(half * 2, H + 2), new T.MeshBasicMaterial({ map: m, color: '#ff6a86', transparent: true, opacity: .5, depthWrite: false, side: T.DoubleSide, fog: false }), 0, H / 2 - 1, 20); } }
   // Small things first and the big surfaces behind them last, so hidden pixels are never painted.
   room.children.forEach(o => { if (o.isMesh && !o.material.transparent) o.renderOrder = o === pool ? 3 : o.isInstancedMesh ? 1 : 2; }); if (wallCode) wallCode.g.children.forEach(o => { o.renderOrder = 1; });
   power = C.fixed(level, v) ? 1 : .12; face = aim = Math.PI; sync(true); mood();
@@ -424,9 +424,10 @@ function events() {
     if (SAY[k]) sound(SAY[k]); if (k !== 'crack') lastEvent = clock;
     if (k === 'jump' || k === 'pad') squashV = 5; if (k === 'land') squashV = -5;
     if (k === 'dash') { burst(d.x, d.y + .6, -d.z, 14, '#ffffff'); squashV = -3; }
+    if (k === 'bossundo') { const T0 = level.terms['abc'[3 - d.boss.hp]]; for (const s in T0.slots) v[s] = level.v[s]; sync(); sound('error'); shake = .5; toast(['Too slow! It wrote the wrong code back.', 'بطيء جداً! لقد أعاد الكود الخاطئ.'], 3200); tell(LINES.bossundo[0]); hud(); return; }
     if (/^boss/.test(k) && k !== 'bossmove') { const p = C.bossAt(level, d); hud(); shake = k === 'bossopen' ? .4 : .8;
       if (k === 'bossopen') { const c = level.boss.copies; toast(c ? [`Three viruses! The real one: ${c[3 - d.boss.hp].rule}`, `ثلاثة فيروسات! الحقيقي: ‎${c[3 - d.boss.hp].rule}`] : ['Shield down! Jump on its head, or dash into it!', 'سقط الدرع! اقفز على رأسه أو اندفع نحوه!'], c ? 1900 : 3000); burst(p.x, 2.5, -p.z, 30, level.b); }
-      else { foe.hurt = 1; tell(SCRIPT.boss[level.id][k === 'bossdead' ? 4 : 3 - d.boss.hp], 0, level.id); try { TLP_MUSIC.speed(k === 'bossdead' ? 1 : 1 + (3 - d.boss.hp) * .05); } catch (e) {} burst(d.x, d.y + 1, -d.z, 40, '#ffd23f'); if (who) who.act('cheer'); if (k === 'bossdead') { burst(d.x, 2, -d.z - 2, 40, level.a); toast(['GUARDIAN DEFEATED! The exit is open.', 'هُزم الحارس! المخرج مفتوح.'], 3600); } else toast(d.boss.hp === 2 ? ['HIT! Two more. A new computer woke up.', 'إصابة! بقي اثنتان. استيقظ حاسوب جديد.'] : ['HIT! One more. Now it is angry.', 'إصابة! بقيت واحدة. إنه غاضب الآن.'], 3000); } }
+      else { foe.hurt = 1; tell(SCRIPT.boss[level.id][k === 'bossdead' ? 4 : 3 - d.boss.hp], 0, level.id); try { TLP_MUSIC.speed(k === 'bossdead' ? 1 : 1 + (3 - d.boss.hp) * .05); } catch (e) {} burst(d.x, d.y + 1, -d.z, 40, '#ffd23f'); if (who) who.act('cheer'); if (k === 'bossdead') { burst(d.x, 2, -d.z - 2, 40, level.a); toast(['GUARDIAN DEFEATED! The exit is open.', 'هُزم الحارس! المخرج مفتوح.'], 3600); } else if (level.boss.chase) toast(d.boss.hp === 2 ? ['Its armour cracks! Two more computers. Run!', 'درعه يتشقق! بقي حاسوبان. اركض!'] : ['One more computer! Do not look back!', 'بقي حاسوب واحد! لا تنظر خلفك!'], 2600); else toast(d.boss.hp === 2 ? ['HIT! Two more. A new computer woke up.', 'إصابة! بقي اثنتان. استيقظ حاسوب جديد.'] : ['HIT! One more. Now it is angry.', 'إصابة! بقيت واحدة. إنه غاضب الآن.'], 3000); } }
     if (k === 'coin') burst(d.x, d.y + 1, -d.z, 12, '#ffd23f');
     if (k === 'key') { burst(d.x, d.y + 1, -d.z, 18, '#ffffff'); }
     if (k === 'squash') { burst(d.x, d.y, -d.z, 22, '#b45cff'); shake = .25; tell(pick(LINES.squash)); }
@@ -436,6 +437,7 @@ function events() {
     if (k === 'rise') { toast(['The lava is rising. Climb!', 'الحمم ترتفع. تسلّق!']); shake = .6; }
     if (k === 'die') { burst(d.x, d.y + .6, -d.z, 34, level.a); shake = .5; deadFor = .75; if (d.over) fell(); else died(); }
     if (k === 'ouch' && d.cause === 'bossfake') { show('#eToast', false); tell(LINES.bossfake[0]); C.copies(level, d).forEach(c => burst(c.x, 1.5, -c.z, 16, level.b)); }
+    if (k === 'ouch' && (d.cause === 'bossecho' || d.cause === 'bosswall')) once(d.cause, LINES[d.cause][0]);
     if (k === 'ouch') { burst(d.x, d.y + .8, -d.z, 20, '#ff3f6e'); shake = .5; squashV = -6; ui.classList.remove('hit'); void ui.offsetWidth; ui.classList.add('hit'); if (d.hp > 0 && d.hp <= 25) lowHeart(); }
     if (k === 'done') finish();
     hud();
@@ -463,6 +465,7 @@ function frame(now) {
   sky.intensity = lerp(1, 3.6, power); sun.intensity = lerp(.2, 3.2, power); scene.environmentIntensity = lerp(.32, 1.1, power); if (soft) { LIT.sky.value.copy(sky.color).multiplyScalar(lerp(.55, 1.15, power)); LIT.low.value.copy(sky.groundColor).multiplyScalar(lerp(.2, .62, power)); LIT.sun.value.setScalar(lerp(.4, 1.05, power)); LIT.torch.value = lerp(1.5, .7, power); } torch.intensity = lerp(30, 16, power); scene.fog.far = level.city ? 95 : lerp(54, 88, power); scene.fog.near = level.city ? 30 : lerp(14, 26, power);
   scene.fog.color.set('#05070f').lerp(tint, power); scene.background.copy(scene.fog.color); lavaMat.uniforms.far.value.copy(scene.fog.color);
 
+  if (foe && foe.wall) { const w = d.boss.wall, near = w != null && mode === 'play' && d.z - w < 7; foe.wall.visible = w != null; if (w != null) { foe.wall.position.z = -w; foe.wall.material.map.offset.y = clock * .5; foe.wall.material.opacity = w > d.z - 9 ? .3 : .55; } ui.classList.toggle('near', near); }
   if (foe && foe.twins) {
     const all = C.copies(level, d), fake = all && all.filter(c => !c.real), key = all ? all.map(c => c.n).join() : ''; foe.twins.forEach((o, i) => { if (fake) X.moveGuardian(o, level, d, clock + i, dt, fake[i]); o.g.visible = !!fake; });
     foe.tags.forEach((q, i) => { q.visible = !!all; if (!all) return; if (foe.key !== key) { if (q.material.map) q.material.map.dispose(); q.material.map = textTex(String(all[i].n), '#ffffff', 256, 128); q.material.needsUpdate = true; } q.position.set(all[i].x, all[i].y + .15, -all[i].z + 2); }); foe.key = key;
@@ -539,7 +542,8 @@ function frame(now) {
   else if (d.over) { const a = level.boss ? .35 - Math.min(.3, down * .05) : down * .22 + .5, w = tall ? 5.2 : 4.2; P3.set(d.x + Math.sin(a) * w, d.y + 1.9, -d.z + Math.cos(a) * w); S3.set(d.x, d.y + (mode === 'over' ? tall ? -.9 : -.75 : .5), -d.z); k = Math.min(1, dt * 3); }
   else if (film && !film.end) { const a = film.at, w = 7 + Math.min(9, a[2] - d.z) * .2; P3.set(a[0] * .5 + 3.4, a[1] + 4.6, -a[2] + w + 4); S3.set(a[0], a[1], -a[2]); k = Math.min(1, dt * 2.6); }
   else if (film && film.end) { P3.set(d.x, d.y + 7, -d.z + 6); S3.set(d.x, d.y - film.t * 5, -d.z - 1); }
-  else if (level.boss) { const b = C.bossAt(level, d); P3.set(d.x * .7, d.y + (tall ? 7 : 5), -d.z + (tall ? 10.5 : 8.4)); S3.set(d.x * .6 + b.x * .18, tall ? .3 : 2.2, -d.z - (tall ? 5 : 6.5)); }
+  else if (level.boss) { const b = C.bossAt(level, d), back = tall ? 10.5 : 8.4, near = Math.max(0, back - d.z - 3.8); // near the back wall there is no room behind the robot, so look down more
+    P3.set(d.x * .7, d.y + (tall ? 7 : 5) - near * .2, -d.z + back); S3.set(d.x * .6 + b.x * .18, (tall ? .3 : 2.2) - near * .5, -d.z - (tall ? 5 : 6.5)); }
   else { const back = tall ? 9.4 : 7.6; P3.set(d.x * .72, d.y + (tall ? 5 : 4.1), -d.z + back); S3.set(d.x * .8, d.y + .9, -d.z - 4.6); }
   { const f = (innerWidth < innerHeight ? 70 : 56) + (t < d.dash ? 9 : 0); if (Math.abs(cam.fov - f) > .1) { cam.fov = lerp(cam.fov, f, Math.min(1, dt * 9)); cam.updateProjectionMatrix(); } }
   if (!d.dead || film || d.over) { camPos.x = lerp(camPos.x, P3.x, k); camPos.y = lerp(camPos.y, P3.y, film ? k : Math.min(1, dt * 3.6)); camPos.z = lerp(camPos.z, P3.z, film || d.over ? k : Math.min(1, dt * 9)); look.lerp(S3, film ? k : Math.min(1, dt * 8)); }
@@ -607,13 +611,15 @@ function hud() {
   $('#eRoom').innerHTML = `${lv < 0 ? '' : `<b>${lv === MYS ? '?' : lv + 1}</b>`}${two(level.name)}${d.k > 1 ? '<span class="ehard" title="Hard mode">🔥</span>' : ''}`; show('#eBoss', !!level.boss); const he = $('#eHearts'); show('#eHearts', !level.boss && !level.city); he.setAttribute('aria-label', d.hearts + ' / ' + (d.k > 1 ? 2 : 3)); he.innerHTML = (d.k > 1 ? [0, 1] : [0, 1, 2]).map(i => `<i class="${i < d.hearts ? 'on' : ''}">♥</i>`).join('');
   if (level.boss) { const e = $('#eBoss'); if (e.dataset.of !== level.id) { e.dataset.of = level.id; e.innerHTML = `<div class="ehp hp1">${two(['You', 'أنت'], 'b')}<div class="ebr" role="img"><u></u></div></div><div class="ehp hp2">${two(level.name, 'b')}<div class="ebr" role="img"><u></u></div></div>`; } [['.hp1', d.hp], ['.hp2', Math.round(d.boss.hp / 3 * 100)]].forEach(([q, n]) => { const w = $(q + ' .ebr', e); w.setAttribute('aria-label', n + '%'); $('u', w).style.width = n + '%'; }); e.classList.toggle('low', d.hp <= 25); }
    const s = C.stars(level, d); $('#eCoins').textContent = `⚡ ${s.coins}/${s.all}`;
-  const w = $('#eWait'); w.hidden = !level.wait || !!level.boss; if (!w.hidden) w.textContent = level.wait[0] === 'keys' ? `🔑 ${Object.keys(d.keys).length}/2` : `🐞 ${d.bugsLeft}`;
+  const w = $('#eWait'); w.hidden = !level.wait || !!level.boss && d.boss.wall == null; if (!w.hidden) w.textContent = level.boss ? `🧱 ${Math.max(0, Math.round(d.z - d.boss.wall))} m` : level.wait[0] === 'keys' ? `🔑 ${Object.keys(d.keys).length}/2` : `🐞 ${d.bugsLeft}`;
 }
 // What to do right now, always on screen. Unison and the AI use the same line.
 function goal() {
   const ids = Object.keys(level.terms), done = ids.filter(k => level.terms[k].ok(v)).length, b = d.boss;
   if (level.city) return ['Run to the tower', 'اركض إلى البرج'];
   if (b && b.mode === 'open' && level.boss.copies) { const q = level.boss.copies[3 - b.hp].rule; return [`Jump on the real one: ${q}`, `اقفز على الحقيقي: ‎${q}`]; }
+  if (b && b.mode === 'open' && level.boss.undo) { const s = Math.ceil(level.boss.undo - d.t + b.t); return s > 5 ? ['Hit it before it writes the code back', 'اضربه قبل أن يعيد الكود الخاطئ'] : [`Hurry! It writes the code back in ${Math.max(1, s)}`, `أسرع! سيعيد الكود الخاطئ بعد ${Math.max(1, s)}`]; }
+  if (b && b.mode === 'guard' && level.boss.chase) return [`Run! Fix computer ${done + 1} of 3 before the wall comes`, `اركض! أصلح الحاسوب ${done + 1} من 3 قبل وصول الجدار`];
   if (b && b.mode === 'open') return ['Now! Jump on it or dash into it', 'الآن! اقفز عليه أو اندفع نحوه'];
   if (b && b.mode !== 'dead') return ['Dodge, and fix the computer with the red arrow', 'تفادَ، وأصلح الحاسوب ذا السهم الأحمر'];
   if (!b && done < ids.length) return ids.length > 1 ? [`Find and fix computer ${done + 1} of ${ids.length}`, `جد وأصلح الحاسوب ${done + 1} من ${ids.length}`] : ['Find and fix the computer', 'جد الحاسوب وأصلحه'];
@@ -622,7 +628,7 @@ function goal() {
 }
 let secs = -1, goalWas = '';
 function tick() {
-  const s = Math.floor(d.t); if (s !== secs) { secs = s; $('#eTime').textContent = `${s} s`; }
+  const s = Math.floor(d.t); if (d.boss && d.boss.wall != null) $('#eWait').textContent = `🧱 ${Math.max(0, Math.round(d.z - d.boss.wall))} m`; if (s !== secs) { secs = s; $('#eTime').textContent = `${s} s`; }
   { const g = goal(); if (g[0] !== goalWas) { goalWas = g[0]; const e = $('#eGoal'); e.innerHTML = '<i>➤</i>' + two(g); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } }
   if (level.tips) while (tipAt < level.tips.length && d.z > level.tips[tipAt][0]) { const q = level.tips[tipAt++]; toast(touch ? [q[3], q[4]] : [q[1], q[2]], 4200); }
   if (d.z > 1.2 || d.t > 4) show('#eIntro', false); // the room's title never covers a moving robot

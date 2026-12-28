@@ -33,7 +33,10 @@ list.forEach((level, n) => {
   const v = JSON.parse(JSON.stringify(level.v)), tag = n + 1 + ' ' + level.name[0]; let els = C.build(level, v), d = C.start(level, { hard, seed: hard ? n + 7 : 0 }); if (level.seed) assert(!level.make(v).some(e => e.id === 'bridge') || !level.terms.a.ok(v));
   for (const [k, t] of Object.entries(level.terms)) { assert(!t.ok(v), tag + ': starts broken'); assert(t.say(v)[1] && t.hint.length === 2, tag + ' texts'); }
   // Order: walk forward, fixing each computer on the way.
-  if (level.boss) { // A guardian: reach the computer, repair it, then hit it. Three times.
+  if (level.boss && level.boss.chase) { // Run, repair three computers, then hit it.
+    for (const k of 'abc') { const e = els.find(q => q.id === k), r = seek(level, els, v, d, q => q.on && (C.nearTerm(els, q) || {}).id === k, () => e); if (!r) { console.log('FAIL', tag, 'cannot reach computer', k); process.exitCode = 1; return; } d = r; Object.assign(v, level.terms[k].fix); els = C.build(level, v); }
+    const r = seek(level, els, v, d, q => q.boss.hp < 1, q => C.bossAt(level, q)); if (!r) { console.log('FAIL', tag, 'cannot hit it'); process.exitCode = 1; return; } d = r;
+  } else if (level.boss) { // A guardian: reach the computer, repair it, then hit it. Three times.
     for (const k of 'abc') {
       const e = els.find(q => q.id === k), hp = d.boss.hp; let r = seek(level, els, v, d, q => q.on && (C.nearTerm(els, q) || {}).id === k, () => e);
       if (!r) { console.log('FAIL', tag, 'cannot reach computer', k); process.exitCode = 1; return; } d = r; Object.assign(v, level.terms[k].fix);
@@ -41,7 +44,7 @@ list.forEach((level, n) => {
       assert.strictEqual(C.isOpen(els[els.length - 1], level, v, d), d.boss.hp === 0, tag + ': exit opens only after the last hit');
     }
   }
-  const goals = els.filter(e => (level.boss ? /coin/ : /coin|key|bug|term/).test(e.t)).sort((a, b) => a.z - b.z);
+  const goals = els.filter(e => (level.boss ? level.boss.chase ? /none/ : /coin/ : /coin|key|bug|term/).test(e.t)).sort((a, b) => a.z - b.z);
   let missing = [];
   for (const e of goals) {
     if (d.got[e.id]) continue;

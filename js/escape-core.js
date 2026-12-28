@@ -196,7 +196,7 @@
     var n = {}, els = level.make(v);
     els.forEach(function (e) { if (!e.id) { n[e.t] = (n[e.t] || 0) + 1; e.id = e.t + n[e.t]; } });
     // A wall of energy behind every computer: nobody walks past broken code.
-    if (!level.boss) els.filter(function (e) { return e.t === 'term'; }).forEach(function (e) { els.push({ t: 'gate', id: 'stop' + e.id, stop: e.id, x: 0, y: e.y + 9, z: e.z + 1.5, w: 30, h: 9, d: .4, open: level.terms[e.id].ok(v) }); });
+    if (!level.boss || level.boss.chase) els.filter(function (e) { return e.t === 'term'; }).forEach(function (e) { els.push({ t: 'gate', id: 'stop' + e.id, stop: e.id, x: 0, y: e.y + 9, z: e.z + 1.5, w: 30, h: 9, d: .4, open: level.terms[e.id].ok(v) }); });
     var y = exitY(els, level.len);
     els.push(F(level.len, level.len + 9, y, { id: 'hall' }));
     els.push({ t: 'gate', id: 'exit', x: 0, y: y + 5, z: level.len, w: 30, h: 5, d: .5, exit: true });
@@ -209,7 +209,7 @@
   // o.hard: everything moves faster, two hearts, stronger guardians. o.seed: another order of attacks each time.
   function start(level, o) {
     o = o || {};
-    return { k: o.hard ? 1.2 : 1, seed: o.seed || 0, t: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, on: true, air: 0, want: 9, held: false, ground: null, fall: {}, got: {}, keys: {}, dead: false, deaths: 0, hearts: o.hard ? 2 : 3, hp: 100, safe: 0, over: false, kept: null, save: [0, 0, 0], savedId: '', rise: null, done: false, dash: 0, ready: 0, tapped: false, pace: 0, fx: 0, fz: 1, cause: '', boss: level.boss ? { hp: 3, mode: 'guard', t: 0, n: -1, px: 0, pz: 0, fx: 0, fz: BZ } : null, bugsLeft: level.make(level.v).filter(function (e) { return e.t === 'bug'; }).length, ev: [] };
+    return { k: o.hard ? 1.2 : 1, seed: o.seed || 0, t: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, on: true, air: 0, want: 9, held: false, ground: null, fall: {}, got: {}, keys: {}, dead: false, deaths: 0, hearts: o.hard ? 2 : 3, hp: 100, safe: 0, over: false, kept: null, save: [0, 0, 0], savedId: '', rise: null, done: false, dash: 0, ready: 0, tapped: false, pace: 0, fx: 0, fz: 1, cause: '', boss: level.boss ? { hp: 3, mode: 'guard', t: 0, n: -1, px: 0, pz: 0, fx: 0, fz: BZ, z: 11, wall: level.boss.chase ? -15 : null } : null, bugsLeft: level.make(level.v).filter(function (e) { return e.t === 'bug'; }).length, ev: [] };
   }
   function at(e, t, d) {
     var x = e.x, y = e.y, z = e.z, m = e.move;
@@ -233,10 +233,11 @@
   function rnd(n, k) { var x = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }
   function beat(level, d) { return (d.boss.mode === 'open' ? 2.8 : 3.5 - (3 - d.boss.hp) * .35 - level.boss.k * .06) / (d.k > 1 ? 1.12 : 1); }
   function bossAt(level, d) {
-    var b = d.boss, u = d.t - b.t, k = Math.min(1, u / 1.1), e = k * k * (3 - 2 * k), x, y, z;
+    var b = d.boss, u = d.t - b.t, k = Math.min(1, u / 1.1), e = k * k * (3 - 2 * k), x, y, z, run = level.boss.chase;
+    if (run && b.mode === 'guard') return { x: 2.6 * Math.sin(d.t * .9), y: 1.7, z: b.z };
     if (b.mode === 'open' && level.boss.copies) return copies(level, d).filter(function (c) { return c.real; })[0];
-    if (b.mode === 'open') { x = 4 * Math.sin(Math.max(0, u - 1.1) * 1.15); y = 0; z = 13; }
-    else if (b.mode === 'dead') { x = 0; y = 0; z = BZ; }
+    if (b.mode === 'open') { x = 4 * Math.sin(Math.max(0, u - 1.1) * 1.15); y = 0; z = run ? level.len - 9 : 13; }
+    else if (b.mode === 'dead') { x = 0; y = 0; z = run ? level.len - 7 : BZ; }
     else { x = level.boss.k === 0 ? Math.round(rnd(Math.floor(u / 1.6) + d.seed, 3) * 4 - 2) * 2 : 3.6 * Math.sin(u * .9); y = 1.5; z = BZ; }
     return { x: b.fx + (x - b.fx) * e, y: (b.mode === 'open' ? 1.5 : 0) * (1 - e) + y * e, z: b.fz + (z - b.fz) * e };
   }
@@ -249,7 +250,9 @@
   }
   // Everything dangerous right now. on: it hurts; otherwise it is only the warning.
   function haz(level, d) {
-    var b = d.boss, out = [], u = d.t - b.t - 1.2, B, i; if (!b || b.mode === 'dead' || u < 0) return out;
+    var b = d.boss, out = [], u = d.t - b.t - 1.2, B, i; if (!b || b.mode === 'dead') return out;
+    if (level.boss.echo && b.trail && b.trail.length > level.boss.echo * 10) { i = b.trail[0]; out.push({ k: 'echo', x: i[0], y: i[1], z: i[2], w: .8, d: .8, h: i[1] + 1.2, on: true, f: 1 }); }
+    if (u < 0) return out;
     B = beat(level, d); var now = Math.floor(u / B), ph = 3 - b.hp, row = level.boss.moves[Math.min(ph, 2)];
     var spot = function (x, z, a, w) { if (w > a && w < a + 1.45) out.push({ k: 'rain', x: x, z: z, w: 3, d: 3, h: 2.4, on: w > a + 1.1, f: (w - a) / 1.1 }); };
     for (var n = Math.max(0, now - 1); n <= now; n++) {
@@ -263,10 +266,24 @@
     }
     return out;
   }
-  function fight(level, v, d) {
+  // The chase: the guardian flies ahead, a red wall follows, and every repaired computer costs it a part of its armour.
+  function chase(level, v, d, dt, go) {
+    var b = d.boss, n = 0; while (n < 3 && level.terms['abc'[n]].ok(v)) n++;
+    if (n > 3 - b.hp && n < 3) { b.hp = 3 - n; b.t = d.t; b.wall = Math.min(b.wall, d.z - 15); d.ev.push('bosshit'); }
+    if (n === 3) { b.hp = 1; b.wall = null; go('open', 'bossopen'); return ''; }
+    var gap = d.z - b.wall; b.z += (Math.min(d.z + 11, level.len - 7) - b.z) * Math.min(1, dt * 2.2); b.wall += dt * (gap > 17 ? 7 : 3.7) * d.k;
+    if (b.wall > d.z - .8) { b.wall = d.z - 15; return 'bosswall'; }
+    return '';
+  }
+  function fight(level, v, d, dt) {
     var b = d.boss, t = d.t, p = bossAt(level, d), go = function (mode, ev) { b.fx = p.x; b.fz = p.z; b.mode = mode; b.t = t; b.n = -1; d.ev.push(ev); }, i, h, hurt = '';
     if (b.mode === 'dead') return '';
-    if (b.mode === 'guard') { var T = level.terms['abc'[3 - b.hp]]; if (T && T.ok(v)) { go('open', 'bossopen'); return ''; } }
+    // The Echo walks where the player walked a moment ago. A new list each time, so a saved moment stays as it was.
+    if (level.boss.echo) { if (b.mode !== 'guard') b.trail = []; else if (Math.floor(t * 10) !== Math.floor((t - dt) * 10)) b.trail = (b.trail || []).concat([[d.x, d.y, d.z]]).slice(-Math.round(level.boss.echo * 10) - 1); }
+    if (level.boss.chase && b.mode === 'guard') hurt = chase(level, v, d, dt, go);
+    // The Cipher writes the wrong code back when the player is too slow. b.undo: the page has to put the old values back first.
+    if (level.boss.undo && b.mode === 'open' && t - b.t > level.boss.undo) { b.undo = true; go('guard', 'bossundo'); return ''; }
+    if (b.mode === 'guard' && !level.boss.chase) { var T = level.terms['abc'[3 - b.hp]]; if (T && T.ok(v)) { if (!b.undo) { go('open', 'bossopen'); return ''; } } else b.undo = false; }
     var n = Math.floor((t - b.t - 1.2) / beat(level, d)); if (n !== b.n) { b.n = n; b.px = d.x; b.pz = d.z; if (n >= 0) d.ev.push('bossmove'); }
     if (b.mode !== 'open' || t > d.dash) haz(level, d).forEach(function (q) { if (q.on && Math.abs(d.x - q.x) < q.w / 2 + R * .4 && Math.abs(d.z - q.z) < q.d / 2 + R * .4 && d.y < q.h) hurt = 'boss' + q.k; });
     if (t - b.t > 1.1 && t >= d.safe && level.boss.copies && b.mode === 'open' && copies(level, d).some(function (c) { return !c.real && Math.hypot(d.x - c.x, d.z - c.z) < 1.75 && d.y < 1.75; })) { b.mix = (b.mix || 0) + 1; return 'bossfake'; }
@@ -345,11 +362,11 @@
         if (e.t === 'bug' && (d.vy < 0 && dy > .2 || t < d.dash + .05)) { d.got[e.id] = 1; d.bugsLeft--; d.vy = 9; d.air = 1; d.ev.push('squash'); } else hurt = e.t === 'trap' ? 'trap' + e.k : e.rule ? 'rule' : e.per ? 'timed' : e.t;
       }
     }
-    if (level.boss) hurt = fight(level, v, d) || hurt;
+    if (level.boss) hurt = fight(level, v, d, dt) || hurt;
     // A guardian's hit takes a part of the health bar and pushes the robot back; then it is safe for a moment.
     if (hurt && level.boss) {
       if (hurt !== 'lava' && t < d.safe) hurt = '';
-      else { d.hp = Math.max(0, d.hp - (hurt === 'boss' ? 25 : 20) * (d.k > 1 ? 1.4 : 1)); d.cause = hurt; d.safe = t + 1.5; d.ev.push('ouch'); if (hurt !== 'lava' && d.hp > 0) { hurt = ''; d.vz = -7; d.vy = 5.5; d.on = false; d.air = 1; d.ground = null; d.dash = 0; } }
+      else { d.hp = Math.max(0, d.hp - (hurt === 'boss' ? 25 : 20) * (d.k > 1 ? 1.4 : 1)); d.cause = hurt; d.safe = t + 1.5; if (d.boss.trail) d.boss.trail = []; d.ev.push('ouch'); if (hurt !== 'lava' && d.hp > 0) { hurt = ''; d.vz = -7; d.vy = 5.5; d.on = false; d.air = 1; d.ground = null; d.dash = 0; } }
     }
     if (hurt && !level.city) { if (!level.boss) d.hearts--; d.over = level.boss ? d.hp <= 0 : d.hearts <= 0; }
     if (hurt) { d.dead = true; d.cause = hurt; d.deaths++; d.ev.push('die'); }
@@ -360,7 +377,7 @@
   function respawn(d) {
     if (d.kept) { d.got = Object.assign({}, d.kept.got); d.keys = Object.assign({}, d.kept.keys); d.bugsLeft = d.kept.bugsLeft; }
     else { d.bugsLeft += Object.keys(d.got).filter(function (k) { return /^bug/.test(k); }).length; d.got = {}; d.keys = {}; }
-    d.x = d.save[0]; d.y = d.save[1] + .02; d.z = d.save[2]; d.vx = d.vy = d.vz = 0; d.dead = false; d.on = true; d.air = 0; d.ground = null; d.fall = {}; d.rise = null; d.want = 9; d.held = true; d.dash = 0; if (d.boss && d.boss.mode !== 'dead') { d.boss.t = d.t; d.boss.n = -1; } }
+    d.x = d.save[0]; d.y = d.save[1] + .02; d.z = d.save[2]; d.vx = d.vy = d.vz = 0; d.dead = false; d.on = true; d.air = 0; d.ground = null; d.fall = {}; d.rise = null; d.want = 9; d.held = true; d.dash = 0; if (d.boss && d.boss.mode !== 'dead') { d.boss.t = d.t; d.boss.n = -1; if (d.boss.trail) d.boss.trail = []; if (d.boss.wall != null) { d.boss.wall = d.z - 17; d.boss.z = d.z + 11; } } }
   function nearTerm(els, d) { return els.find(function (e) { return e.t === 'term' && (e.ph == null || d.boss.mode === 'guard' && e.ph === 3 - d.boss.hp) && Math.abs(e.y - d.y) < 1 && Math.hypot(e.x - d.x, e.z - d.z) < 2.6; }); }
   function par(level) { return level.boss ? 75 : Math.round(level.len * .6 + 8); }
   function stars(level, d) { var n = level.make(level.v).filter(function (e) { return e.t === 'coin'; }).length, c = Object.keys(d.got).filter(function (k) { return /^coin/.test(k); }).length; return { coins: c, all: n, time: d.t, par: par(level), n: 1 + (c === n ? 1 : 0) + (d.t <= par(level) ? 1 : 0) }; }

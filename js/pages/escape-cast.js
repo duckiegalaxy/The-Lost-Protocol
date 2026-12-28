@@ -91,15 +91,17 @@ export function cast({ Solid, mats, G, mesh, soft, C }) {
   }
   // The attacks, drawn from the same list that the rules use.
   function attacks(room, b) {
-    const pool = { wave: [], lane: [], row: [], rain: [] }, red = () => flat('#ff2f5e', { transparent: true, opacity: .3, depthWrite: false });
+    const pool = { wave: [], lane: [], row: [], rain: [], echo: [] }, red = () => flat('#ff2f5e', { transparent: true, opacity: .3, depthWrite: false });
     for (let i = 0; i < 4; i++) { const g = new T.Group(); mesh(g, G.box, flat(b), 0, .27, 0, 15, .5, .34); mesh(g, G.box, flat(b, { transparent: true, opacity: .3, depthWrite: false }), 0, .3, .5, 15, .4, 1.1); room.add(g); pool.wave.push({ g }); }
     const strip = (w, d, step) => { const g = new T.Group(), m = mesh(g, new T.PlaneGeometry(w, d), red(), 0, .03, 0); m.rotation.x = -Math.PI / 2; const s = mesh(g, conesFor(w, d, 1.5, step), mats.spike); room.add(g); return { g, m, s, up: 0 }; };
     for (let i = 0; i < 3; i++) { pool.lane.push(strip(3.2, 25, 1.25)); pool.row.push(strip(14, 3.6, 1.2)); }
     const disc = new T.CircleGeometry(1.6, 28); for (let i = 0; i < 9; i++) { const g = new T.Group(), m = mesh(g, disc, red(), 0, .035, 0); m.rotation.x = -Math.PI / 2; const s = mesh(g, G.box, i % 2 ? mats.gold : mats.hammer, 0, 9, 0, 1.5); room.add(g); pool.rain.push({ g, m, s }); }
+    { const g = new T.Group(), m = flat(b, { transparent: true, opacity: .55, depthWrite: false }), w = flat('#ffffff'); mesh(g, puff(.95, .75, .75), m, 0, 1.05, 0); mesh(g, puff(.6, .55, .5), m, 0, .42, 0); mesh(g, G.low, w, 0, 1.6, 0, .16); [-1, 1].forEach(s => { mesh(g, G.low, w, s * .2, 1.08, .36, .15, .2, .08); mesh(g, G.low, w, s * .2, 1.08, -.36, .15, .2, .08); }); const q = mesh(g, new T.RingGeometry(.55, .7, 28), flat(b, { transparent: true, opacity: .7, depthWrite: false }), 0, .04, 0); q.rotation.x = -Math.PI / 2; room.add(g); pool.echo.push({ g }); }
     Object.values(pool).flat().forEach(q => { q.g.visible = false; });
     return (list, dt, clock) => {
-      const used = { wave: 0, lane: 0, row: 0, rain: 0 };
+      const used = { wave: 0, lane: 0, row: 0, rain: 0, echo: 0 };
       list.forEach(h => { const k = h.k === 'lane' && h.w > 5 ? 'row' : h.k, q = pool[k][used[k]++]; if (!q) return; q.g.visible = true; q.g.position.set(h.x, 0, -h.z);
+        if (k === 'echo') { q.g.position.y = h.y; q.g.scale.setScalar(1 + Math.sin(clock * 14) * .05); return; }
         if (k === 'wave') { q.g.scale.y = 1 + Math.sin(clock * 30) * .12; return; }
         q.m.material.opacity = h.on ? .6 : .2 + .25 * Math.abs(Math.sin(clock * (6 + h.f * 8)));
         if (k === 'rain') { q.s.position.y = h.on ? .75 : .75 + 11 * (1 - Math.pow(Math.min(1, h.f), 3)); q.s.rotation.set(clock * 2 * !h.on, clock * 2 * !h.on, 0); q.m.scale.setScalar(.4 + .6 * Math.min(1, h.f)); } else { q.up += ((h.on ? 1 : .08) - q.up) * Math.min(1, dt * 24); q.s.position.y = -1.55 * (1 - q.up); }
@@ -166,5 +168,5 @@ export function cast({ Solid, mats, G, mesh, soft, C }) {
     o.frustumCulled = false; const now = col('#fff'), off = col('#10162f');
     return { g: o, move(z, dt, clock) { list.forEach((q, i) => { const on = q.z > z + 15 + q.r ? 1 : 0; q.on += (on - q.on) * Math.min(1, dt * 5); const f = Math.abs(on - q.on) > .1 && Math.sin(clock * 40 + i) > 0 ? .4 : 1; o.setColorAt(i, now.copy(off).lerp(q.c, q.on * f)); }); o.instanceColor.needsUpdate = true; } };
   }
-  return { bake, fuse, puff, glyph, decal, trap, moveTrap, guardian, moveGuardian, attacks, codeWall, world, city };
+  return { bake, fuse, puff, glyph, decal, trap, moveTrap, guardian, moveGuardian, attacks, codeWall, world, screen: screenPic, city };
 }
