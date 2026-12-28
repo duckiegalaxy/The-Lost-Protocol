@@ -1539,7 +1539,10 @@ function start() {
   document.addEventListener('tlp-story', tellStory); tellStory();
   // Each canvas takes a moment to set up, so the page gets a breath between them.
   const steps = [
-    () => { if (hero) { const d = document.createElement('div'); d.className = 'b3-holder b3-home'; hero.insertBefore(d, hero.firstChild); heroHost(d, 1.05); } },
+    () => { if (hero) { const slot = document.createElement('div'), d = document.createElement('div'); slot.className = 'b3-slot'; d.className = 'b3-holder b3-home'; slot.append(d); hero.insertBefore(slot, hero.firstChild); heroHost(d, 1.05);
+      // The robot stays beside the title while its column is on screen, then follows in the corner.
+      // The page around it has effects that would stop it from being pinned, so the small one sits outside.
+      new IntersectionObserver(e => { const mini = !e[e.length - 1].isIntersecting; if (mini !== d.classList.contains('mini')) { d.classList.toggle('mini', mini); (mini ? document.body : slot).append(d); } }, { rootMargin: '-200px 0px 0px 0px' }).observe(slot); } },
     () => { if (at) { const d = document.createElement('div'); d.className = 'b3-holder b3-page'; at.parentNode.insertBefore(d, at); heroHost(d, 1.05, look); } },
     () => { if (hub) { hub.classList.add('b3-holder'); heroHost(hub, 1.1); } root.classList.add('has-3d'); },
     function mission() { try { stage(); } catch (e) { $$('.b3-stage').forEach(c => c.remove()); if (tries++ < 2) setTimeout(mission, 2500); else throw e; } },
