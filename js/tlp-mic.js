@@ -37,6 +37,14 @@
       'Voice service is not available right now. Type your question instead.',
       'خدمة الصوت غير متاحة الآن. اكتب سؤالك بدلاً من ذلك.'
     ],
+    signin: [
+      'Sign in to use voice input. You can always type instead.',
+      'سجّل الدخول لاستخدام الإدخال الصوتي. يمكنك دائماً الكتابة.'
+    ],
+    limit: [
+      'You have used today\'s voice questions. Type your question instead.',
+      'استخدمت أسئلة الصوت اليوم. اكتب سؤالك بدلاً من ذلك.'
+    ],
     'no-speech': [
       'I did not hear anything. Tap the microphone and speak clearly.',
       'لم أسمع شيئاً. اضغط الميكروفون وتحدث بوضوح.'
@@ -46,6 +54,14 @@
       'توقف الإدخال الصوتي. حاول مرة أخرى، أو اكتب.'
     ]
   };
+
+  // The signed-in learner's session token (null for guests or when accounts are not loaded).
+  function sessionToken() {
+    try {
+      if (!root.TLP_AUTH || !TLP_AUTH.supabase) return Promise.resolve(null);
+      return TLP_AUTH.supabase.auth.getSession().then(function (r) { return r.data && r.data.session ? r.data.session.access_token : null; }).catch(function () { return null; });
+    } catch (e) { return Promise.resolve(null); }
+  }
 
   function message(key, ar) {
     var m = MSG[key] || MSG.other;
@@ -74,12 +90,20 @@
       var body = new FormData();
       body.append('audio', blob, 'speech.' + extFor(type));
       body.append('language', o.ar ? 'ar' : 'en');
-      fetch(c.SUPABASE_URL.trim() + '/functions/v1/' + SERVICE, {
-        method: 'POST', body: body,
-        headers: { apikey: c.SUPABASE_ANON_KEY.trim(), Authorization: 'Bearer ' + c.SUPABASE_ANON_KEY.trim() }
-      }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
-        .then(function (d) { finish(d && d.text ? d.text : '', d && d.text ? null : 'no-speech'); })
-        .catch(function () {
+      // Voice is for signed-in learners: the server needs the session token, not just the public key.
+      sessionToken().then(function (tok) {
+        if (!tok) return Promise.reject('signin');
+        return fetch(c.SUPABASE_URL.trim() + '/functions/v1/' + SERVICE, {
+          method: 'POST', body: body,
+          headers: { apikey: c.SUPABASE_ANON_KEY.trim(), Authorization: 'Bearer ' + tok }
+        }).then(function (r) {
+          if (r.status === 401) return Promise.reject('signin');
+          if (r.status === 429) return Promise.reject('limit');
+          return r.ok ? r.json() : Promise.reject(r.status);
+        });
+      }).then(function (d) { finish(d && d.text ? d.text : '', d && d.text ? null : 'no-speech'); })
+        .catch(function (e) {
+          if (e === 'signin' || e === 'limit') return finish('', e);
           // Offline is a connection problem. Online but failing means the voice service itself is down or missing.
           finish('', navigator.onLine === false ? 'network' : 'service');
         });
