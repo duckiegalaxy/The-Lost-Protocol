@@ -111,7 +111,21 @@
     };
   }
 
+  // Every recording (SpeechRecognition or MediaRecorder) pauses the background music until it ends or is aborted.
   function listen(o) {
+    o = o || {};
+    var music = root.TLP_MUSIC, held = false;
+    var release = function () { if (held) { held = false; music.resumeFromMic(); } };
+    if (music) { music.pauseForMic(); held = true; }
+    var userEnd = o.onEnd;
+    o = Object.assign({}, o, { onEnd: function (t, e) { release(); if (typeof userEnd === 'function') userEnd(t, e); } });
+    var h = listenRaw(o);
+    if (!h) { release(); return null; }
+    var ab = h.abort;
+    h.abort = function () { ab(); release(); };
+    return h;
+  }
+  function listenRaw(o) {
     o = o || {};
     var finish = function (text, err) { if (typeof o.onEnd === 'function') o.onEnd(text || '', err || null); };
     // The desktop app and browsers without speech recognition record the learner and transcribe it on the server.

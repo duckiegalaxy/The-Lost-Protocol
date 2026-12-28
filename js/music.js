@@ -326,6 +326,19 @@
   }
 
   // Expose the public module interface on window.
+  // Mic: pause the music while a learner is recording, and bring it back where it was when they finish.
+  // Holds are counted, so overlapping recordings only resume the music after the last one ends.
+  var micHolds = 0, micResume = false;
+  function pauseForMic() {
+    if (micHolds++ > 0) return;
+    micResume = playing;
+    if (playing) stop();
+  }
+  function resumeFromMic() {
+    if (micHolds === 0 || --micHolds > 0) return;
+    if (micResume) { micResume = false; start(); }
+  }
+
   window.TLP_MUSIC = {
     start: start, stop: stop,
     setTheme: setTheme, scene: setTheme,
@@ -335,6 +348,7 @@
     setVolume: setVolume,
     theme: function () { return cur; },
     ready: function () { return !!ctx; },
-    blip: blip
+    blip: blip,
+    pauseForMic: pauseForMic, resumeFromMic: resumeFromMic
   };
 })();
