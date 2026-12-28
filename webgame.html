@@ -22,7 +22,7 @@
 <script src="js/tlp-presence.js?v=27"></script>
 <script src="js/tlp-live.js?v=62"></script>
 <script src="js/streak.js?v=14"></script>
-<script src="js/music.js?v=18"></script>
+<script src="js/music.js?v=19"></script>
 <link rel="stylesheet" href="css/style.css?v=66">
 <link rel="stylesheet" href="css/pages/wheel.css?v=11">
 <link rel="stylesheet" href="css/pages/webgame.css?v=65">
@@ -34,7 +34,7 @@
 <link rel="stylesheet" href="css/pages/game-layout.css?v=67">
 <link rel="stylesheet" href="css/immersive.css?v=7">
 <link rel="stylesheet" href="css/tlp-guide.css?v=5">
-<link rel="stylesheet" href="css/play.css?v=7">
+<link rel="stylesheet" href="css/play.css?v=8">
 </head>
 <body class="in-menu" data-music="g710" data-activity="Playing the game">
 <canvas id="ambientCanvas" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0"></canvas>
@@ -128,10 +128,17 @@
         <div class="hero-rank" id="heroRank"><span class="hr-level">Lv 1</span><span class="hr-name">Rookie</span><span class="hr-league">Bronze</span><span class="hr-bar"><i id="heroXpFill"></i></span></div>
         <div class="hero-actions">
           <button class="btn big enter-facility" id="enterFacility" type="button"><span>Play</span><i aria-hidden="true">&#9654;</i></button>
+          <a class="btn go-2" id="findLevelBase" href="placement.html">Find my level</a>
         </div>
       </div>
     </div>
     <div class="home-features">
+      <section class="home-feat" style="--c:#0f7f9c" aria-labelledby="hfEscTitle">
+        <span class="hf-ico" aria-hidden="true">🚪</span>
+        <h2 id="hfEscTitle">Escape the Facility</h2>
+        <p>Run, jump and fix the code in 3D.</p>
+        <a class="btn" href="escape.html">Enter the dark</a>
+      </section>
       <section class="home-feat" style="--c:#2f9e4f" aria-labelledby="hfCampTitle">
         <span class="hf-ico" aria-hidden="true">🗺️</span>
         <h2 id="hfCampTitle">Mission map</h2>
@@ -375,7 +382,7 @@
 
 <script src="js/explainers.js?v=15"></script>
 <script src="js/tlp-wotd.js?v=18"></script>
-<script src="js/ar/site.js?v=12"></script>
+<script src="js/ar/site.js?v=13"></script>
 <script src="js/tlp-arabic.js?v=69"></script>
 <script src="js/tlp-avatar.js?v=37"></script>
 <script src="js/tlp-economy.js?v=64"></script>
@@ -390,6 +397,6 @@
 <script src="js/tlp-dock.js?v=1"></script>
 <script src="js/tlp-guide.js?v=11" defer></script>
 <script src="js/tlp-jr.js?v=3" defer></script>
-<script type="module" src="js/tlp-3d.js?v=18"></script>
+<script type="module" src="js/tlp-3d.js?v=19"></script>
 </body>
 </html>

@@ -1,6 +1,13 @@
 /* Arabic for the game, menus, shop and every shared part of the site.
  * Read by tlp-arabic.js. Key: the English on the page. Value: the Arabic shown with it. */
 window.TLP_AR_MORE = Object.assign(window.TLP_AR_MORE || {}, {
+  "Learn to code": "تعلّم البرمجة",
+  "Missions, arcade and Robo Goblet.": "المهمات والأركيد وكأس Robo Goblet.",
+  "Escape the Facility": "اهرب من المنشأة",
+  "A 3D adventure. Run, jump, fix the code.": "مغامرة ثلاثية الأبعاد. اركض واقفز وأصلح الكود.",
+  "Escape": "اهرب",
+  "Run, jump and fix the code in 3D.": "اركض واقفز وأصلح الكود في عالم ثلاثي الأبعاد.",
+  "Enter the dark": "ادخل الظلام",
   "Install the app": "ثبّت التطبيق",
   "Install now": "ثبّت الآن",
   "Make the 3D smoother": "اجعل الـ 3D أكثر سلاسة",

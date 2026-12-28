@@ -88,7 +88,7 @@ body:is([data-zone="profile"], [data-zone="collections"], [data-zone="rewards"])
 #enterFacility#enterFacility { min-height: 72px; padding: 10px 44px !important; font-size: 32px !important; border-radius: 24px !important; }
 .hero-cinematic.hero-cinematic { background: linear-gradient(100deg, var(--sky1), var(--panel) 60%) !important; }
 .hero-alert, .hero-copy > .hand { display: none !important; }
-.home-features { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 18px !important; margin: 26px 0 !important; }
+.home-features { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 18px !important; margin: 26px 0 !important; }
 @media (max-width: 1180px) { .home-features { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)) !important; } }
 .home-feat.home-feat { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 18px !important; border: 0 !important; border-radius: 26px; background: var(--c) !important; box-shadow: 0 8px 0 color-mix(in srgb, var(--c) 55%, #0a0a2e) !important; color: #fff; transition: translate .2s cubic-bezier(.3, 1.8, .5, 1); }
 .home-feat:hover { translate: 0 -6px; }
@@ -387,3 +387,13 @@ html[data-theme="light"] .mini-pan > .mini-stage { background: color-mix(in srgb
 .tlp-ar-on #homeView .hero-copy > p .ar-line { margin: 2px 0 0; }
 .tlp-ar-on #homeView .hero-actions { margin-top: 10px; }
 @media (max-width: 760px), (max-height: 760px) { .tlp-ar-on #homeView :is(.hero-next, .hero-rank) { display: none; } .tlp-ar-on #homeView .hero-cinematic h1 { font-size: clamp(40px, 4.6vw, 62px) !important; } }
+
+/* ---- Home: the two ways to play ---- */
+.ways { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 0 0 20px; }
+.way { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 16px 24px; border-radius: 26px; text-align: center; color: #fff; }
+.way-learn { background: #2f6fe0; box-shadow: 0 8px 0 #1a3f8c; } .way-escape { background: linear-gradient(#10183c, #0a1026 55%, #a3270c); box-shadow: 0 8px 0 #4d1206; }
+.way > b { font: 800 26px/1.15 var(--serif); } .way > p { margin: 0 0 10px; font-size: 17px; line-height: 1.35; color: #fff; }
+.page-home #home .way .btn.tc-go { min-width: 0; width: 100%; min-height: 72px; margin-top: auto !important; padding: 8px 14px !important; font-size: 30px !important; }
+.way .ar-line { color: #fff !important; }
+.page-home #home .hero h1:has(~ .ways) { font-size: clamp(42px, 5.6vw, 84px); } .page-home #home .hero p.lead:has(~ .ways) { margin-bottom: 16px; }
+@media (max-width: 480px) { .ways { gap: 12px; } .way { padding: 14px 10px 20px; border-radius: 22px; } .way > b { font-size: 21px; } .way > p { font-size: 15px; } .page-home #home .way .btn.tc-go { min-height: 60px; font-size: 21px !important; gap: 8px; } }

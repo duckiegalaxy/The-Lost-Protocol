@@ -906,7 +906,7 @@ function preview(holder, look, zoom) {
   v.scene.add(who.root);
   return { view: v, release() { drop(v); canvas.remove(); } };
 }
-window.TLP_3D = Object.assign(window.TLP_3D || {}, { preview });
+window.TLP_3D = Object.assign(window.TLP_3D || {}, { preview, makeCharacter });
 
 /* ---------- Story: the Nexus city, whose lights follow the plot ---------- */
 let city;
@@ -1559,4 +1559,5 @@ function start() {
   })();
 }
 // The page itself comes first; the 3D layer starts once it has loaded.
-if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
+// A page that draws its own world (escape.html) only borrows the character.
+if (document.body.dataset.own3d) { /* nothing to start */ } else if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });

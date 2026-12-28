@@ -1,0 +1,452 @@
+/*
+ * Module: Escape the Facility, 3D view and controls
+ * Draws the rooms described by js/escape-core.js, moves the player's own avatar
+ * through them and opens the computers. No rule of the game lives here.
+ */
+import * as T from '../vendor/three.module.min.js';
+
+const C = window.TLP_ESCAPE, L = C.LEVELS, $ = (s, r) => (r || document).querySelector(s);
+const ui = $('#escUi'), canvas = $('#escView'), body = document.body;
+const lerp = (a, b, k) => a + (b - a) * k, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || !!(window.TLP && TLP.FX && TLP.FX.get());
+const touch = matchMedia('(pointer: coarse)').matches;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Every text is [English, Arabic]; the Arabic shows under it when that setting is on.
+const two = (t, tag) => `<${tag || 'span'}>${esc(t[0])}<i class="ar" lang="ar" dir="rtl">${esc(t[1])}</i></${tag || 'span'}>`;
+const sound = k => { try { TLP_MUSIC.blip(k); } catch (e) {} };
+
+/* ---------- Saved progress: best stars, time and collected rewards for each room ---------- */
+const store = () => { let id = 'guest'; try { id = TLP_AUTH.getActiveLearner().id || id; } catch (e) {} return 'tlp-escape:' + id; };
+function load() { try { const p = JSON.parse(localStorage.getItem(store())); if (p && Array.isArray(p.stars)) return p; } catch (e) {} return { stars: [], best: [] }; }
+function keep(p) { try { localStorage.setItem(store(), JSON.stringify(p)); } catch (e) {} }
+const total = p => p.stars.reduce((a, b) => a + (b || 0), 0);
+
+/* ---------- Renderer ---------- */
+let gl = null, soft = false;
+try {
+  const o = { canvas, antialias: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true };
+  try { gl = new T.WebGLRenderer(o); } catch (e) { soft = true; gl = new T.WebGLRenderer({ ...o, antialias: false, failIfMajorPerformanceCaveat: false }); }
+} catch (e) { gl = null; }
+const scene = new T.Scene(), cam = new T.PerspectiveCamera(56, 1, .1, 130);
+let quality = soft ? .5 : Math.min(devicePixelRatio || 1, 1.75);
+function size() {
+  if (!gl) return;
+  const w = innerWidth, h = innerHeight;
+  gl.setPixelRatio(quality); gl.setSize(w, h, false);
+  // A narrow phone needs a wider view to show the same path.
+  cam.aspect = w / h; cam.fov = w < h ? 70 : 56; cam.updateProjectionMatrix();
+}
+addEventListener('resize', size);
+
+/* ---------- Materials ---------- */
+// Without a graphics card the processor draws every pixel, so all surfaces use the simplest kind of shading.
+const Solid = soft ? T.MeshLambertMaterial : T.MeshStandardMaterial;
+const plain = o => { if (soft) { delete o.roughness; delete o.metalness; } return o; };
+function simplify(root) {
+  if (!soft) return;
+  const seen = new Map();
+  root.traverse(o => { const m = o.material; if (!m || !m.isMeshStandardMaterial) return; if (!seen.has(m)) seen.set(m, new T.MeshLambertMaterial({ color: m.color, emissive: m.emissive, emissiveIntensity: m.emissiveIntensity, vertexColors: m.vertexColors, transparent: m.transparent, opacity: m.opacity, side: m.side, depthWrite: m.depthWrite })); o.material = seen.get(m); });
+}
+const uni = { time: { value: 0 }, power: { value: .15 }, me: { value: new T.Vector3() } };
+// Panels, seams and a soft pool of light around the player, worked out from the world position.
+function panel(color, o) {
+  const m = new Solid(plain(Object.assign({ color, roughness: .55, metalness: .45 }, o)));
+  m.userData.glow = new T.Color('#000'); if (soft) return m;
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, { uPower: uni.power, uGlow: { value: m.userData.glow } });
+    sh.vertexShader = 'varying vec3 vW; varying vec3 vN2;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      vec4 wq = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        wq = instanceMatrix * wq;
+      #endif
+      vW = (modelMatrix * wq).xyz; vN2 = normalize(mat3(modelMatrix) * objectNormal);`);
+    sh.fragmentShader = 'varying vec3 vW; varying vec3 vN2; uniform float uPower; uniform vec3 uGlow;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      vec2 gp = abs(vN2.y) > .5 ? vW.xz : abs(vN2.x) > .5 ? vW.zy : vW.xy;
+      vec2 gd = abs(fract(gp / 2.0) - .5) * 2.0;
+      float seam = smoothstep(.968, .99, max(gd.x, gd.y));
+      vec2 cell = floor(gp / 2.0); float rnd = fract(sin(dot(cell, vec2(12.9, 78.2))) * 43758.5);
+      diffuseColor.rgb *= (.82 + rnd * .3) * (1.0 - seam * .55);
+      totalEmissiveRadiance += uGlow * seam * (.03 + uPower * .2);
+      float dot1 = smoothstep(.09, .06, length(fract(gp / 2.0) - vec2(.12)));
+      totalEmissiveRadiance += uGlow * dot1 * step(.72, rnd) * (.25 + uPower);`);
+  };
+  m.customProgramCacheKey = () => 'panel';
+  return m;
+}
+const mats = {
+  floor: panel('#39456b'), code: panel('#2f6d78'), fall: panel('#7a5638'), belt: panel('#44506e'), wall: panel('#26304f', { roughness: .7 }), door: panel('#4a5170', { metalness: .7, roughness: .35 }),
+  dark: new Solid(plain({ color: '#151b30', roughness: .5, metalness: .6 })), metal: new Solid(plain({ color: '#8a97bd', roughness: .3, metalness: .8 })),
+  rim: new T.MeshBasicMaterial({ color: '#35d6ff' }), codeRim: new T.MeshBasicMaterial({ color: '#7dffcf' }), fallRim: new T.MeshBasicMaterial({ color: '#ff9a3a' }), bad: new T.MeshBasicMaterial({ color: '#ff2f5e' }), good: new T.MeshBasicMaterial({ color: '#3dffa2' }),
+  lamp: new T.MeshBasicMaterial({ color: '#222a40' }), gold: new Solid(plain({ color: '#ffd23f', emissive: '#ffb300', emissiveIntensity: .9, roughness: .3, metalness: .5 })),
+  bug: new Solid(plain({ color: '#8b2bd6', emissive: '#4a0f80', roughness: .35, metalness: .2 })), eye: new T.MeshBasicMaterial({ color: '#f6ff5a' }),
+  beam: new T.MeshBasicMaterial({ color: '#ff3b6b', transparent: true, opacity: .85, depthWrite: false }), halo: new T.MeshBasicMaterial({ color: '#ff2f5e', transparent: true, opacity: .2, depthWrite: false, blending: T.AdditiveBlending })
+};
+const G = { box: new T.BoxGeometry(1, 1, 1), ball: new T.SphereGeometry(.5, 24, 18), low: new T.SphereGeometry(.5, 14, 10), tube: new T.CylinderGeometry(.5, .5, 1, 28), ring: new T.TorusGeometry(1, .06, 8, 40), bolt: null, cone: new T.ConeGeometry(.5, 1, 16) };
+{ const s = new T.Shape(); [[.1, .55], [-.32, -.08], [-.04, -.08], [-.12, -.55], [.32, .1], [.04, .1]].forEach((p, i) => (i ? s.lineTo(...p) : s.moveTo(...p))); G.bolt = new T.ExtrudeGeometry(s, { depth: .14, bevelEnabled: true, bevelSize: .03, bevelThickness: .03, bevelSegments: 1 }).center(); }
+const mesh = (p, g, m, x, y, z, sx, sy, sz) => { const o = new T.Mesh(g, m); o.position.set(x || 0, y || 0, z || 0); if (sx) o.scale.set(sx, sy === undefined ? sx : sy, sz === undefined ? sx : sz); p.add(o); return o; };
+
+// Molten lava, or a starry void where the level asks for one.
+const lavaMat = new T.ShaderMaterial({
+  defines: soft ? { SOFT: 1 } : {},
+  uniforms: { t: uni.time, me: uni.me, hot: { value: 1 }, far: { value: new T.Color('#05070f') }, power: uni.power },
+  vertexShader: 'varying vec3 w; varying float dist; void main(){ vec4 q = modelMatrix * vec4(position,1.); w = q.xyz; vec4 v = viewMatrix * q; dist = -v.z; gl_Position = projectionMatrix * v; }',
+  fragmentShader: `varying vec3 w; varying float dist; uniform float t, hot, power; uniform vec3 far;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+    float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
+    void main(){
+      vec2 p = w.xz * .34;
+      #ifdef SOFT
+        float a = n(p + t*.12), b = a, c = a;
+      #else
+        float a = n(p + t*.12), b = n(p*2.3 - t*.16 + a*2.), c = n(p*5. + b*3.);
+      #endif
+      float k = a*.5 + b*.34 + c*.16, crack = pow(1. - abs(k - .5)*2., 6.);
+      vec3 lava = mix(vec3(.05,.006,.008), vec3(.5,.05,.01), smoothstep(.38,.78,k)); lava = mix(lava, vec3(1.,.42,.06), smoothstep(.55, 1., crack)); lava *= .75 + power * .45;
+      float star = step(.992, h(floor(w.xz*5.))) * (.5 + .5*sin(t*2. + h(floor(w.xz*5.))*40.));
+      vec3 space = mix(vec3(.02,.01,.07), vec3(.23,.08,.45), a*b*1.6) + star;
+      vec3 col = mix(space, lava, hot);
+      gl_FragColor = vec4(mix(col, far, smoothstep(26., 78., dist)), 1.);
+      #include <colorspace_fragment>
+    }`
+});
+
+/* ---------- Lights ---------- */
+scene.background = new T.Color('#05070f'); scene.fog = new T.Fog('#05070f', 12, 62);
+const sky = new T.HemisphereLight('#a9c4ff', '#ff6a2a', .4), sun = new T.DirectionalLight('#dfe9ff', .3), torch = new T.PointLight('#fff0d0', 26, 13, 1.6), glow = new T.PointLight('#35d6ff', 14, 16, 1.7);
+sun.position.set(-4, 10, 6); scene.add(sky, sun, sun.target, torch, glow);
+function studio() {
+  if (soft) { scene.remove(torch); return; }
+  const room = new T.Scene(), pm = new T.PMREMGenerator(gl); room.background = new T.Color('#18203a');
+  [[0, 6, 0, 8, .2, 8, 5], [-6, 2, 3, .2, 6, 5, 3], [6, 2, 1, .2, 5, 5, 2.4]].forEach(b => mesh(room, G.box, new T.MeshBasicMaterial({ color: new T.Color(b[6], b[6], b[6]) }), ...b.slice(0, 6)));
+  scene.environment = pm.fromScene(room, .03).texture; pm.dispose();
+}
+
+/* ---------- One room ---------- */
+let lv = 0, level = L[0], v = {}, els = [], d = null, room = null, parts = new Map(), who = null, hero = new T.Group(), shadow, sparks = [], bits, embers, lampMesh, screens = {}, power = .12, face = 0, lean = 0;
+const lamps = [], M4 = new T.Matrix4(), Q0 = new T.Quaternion(), P3 = new T.Vector3(), S3 = new T.Vector3();
+const textTex = (lines, color, w, h) => {
+  const c = document.createElement('canvas'); c.width = w || 512; c.height = h || 192; const g = c.getContext('2d');
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color; g.shadowColor = color; g.shadowBlur = 26;
+  g.font = `800 ${Math.min(120, c.width / Math.max(3, lines.length) * 1.5)}px "Baloo Bhaijaan 2", system-ui, sans-serif`; g.fillText(lines, c.width / 2, c.height / 2); g.fillText(lines, c.width / 2, c.height / 2);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
+};
+const label = (p, text, color, x, y, z, w) => mesh(p, new T.PlaneGeometry(1, .375), new T.MeshBasicMaterial({ map: textTex(text, color), transparent: true, depthWrite: false, fog: false }), x, y, z, w, w, 1);
+const shaftTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d'), a = g.createRadialGradient(32, 32, 0, 32, 32, 32); a.addColorStop(0, 'rgba(255,255,255,1)'); a.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = a; g.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
+
+// The picture of one piece. Sizes that depend on the code are animated in frame().
+function draw(e) {
+  const g = new T.Group(); let o = { g, e };
+  if (e.t === 'plat') {
+    const m = e.code ? mats.code : e.fall ? mats.fall : e.belt ? mats.belt : mats.floor, r = e.code ? mats.codeRim : e.fall ? mats.fallRim : mats.rim;
+    mesh(g, G.box, m, 0, -.5, 0, 1); o.rim = mesh(g, G.box, r, 0, 0, 0, 1); o.scaled = true;
+    if (e.belt) { o.arrows = []; for (let i = 0; i < e.d / 1.6; i++) { const a = mesh(room, G.cone, mats.fallRim, 0, 0, 0, .9, .5, .06); a.rotation.x = Math.PI / 2; o.arrows.push(a); } }
+  } else if (e.t === 'gate') {
+    const half = level.half || 7, inner = 2.3;
+    if (e.exit) {
+      // The frame stays; the two leaves slide apart.
+      [-1, 1].forEach(s => { mesh(g, G.box, mats.wall, s * (inner + (half - inner) / 2 + .2), 0, 0, half - inner + .4, 26, .7); mesh(g, G.box, mats.dark, s * (inner + .14), -2.4, .1, .34, 5.2, .9); });
+      mesh(g, G.box, mats.wall, 0, 6.5, 0, inner * 2 + .1, 13, .7); mesh(g, G.box, mats.wall, 0, -9, 0, half * 2, 8, .7); mesh(g, G.box, mats.dark, 0, .15, .1, inner * 2 + .7, .36, .9);
+      o.leaves = [-1, 1].map(s => { const q = new T.Group(); g.add(q); mesh(q, G.box, mats.door, s * inner / 2, -2.5, 0, inner, 5, .34); [-3.8, -2.6, -1.4].forEach(y => mesh(q, G.box, mats.dark, s * inner / 2, y, .2, inner * .7, .2, .1)); return q; });
+      o.light = [mesh(g, G.box, mats.bad, 0, .55, .4, 2.6, .14, .1), mesh(g, G.box, mats.bad, -inner - .14, -2.4, .58, .1, 4.8, .08), mesh(g, G.box, mats.bad, inner + .14, -2.4, .58, .1, 4.8, .08)];
+      o.no = label(g, String(lv + 2 > L.length ? 'OUT' : 'ROOM ' + (lv + 2)), '#ffffff', 0, 1.6, .5, 4.4);
+    } else {
+      const f = new T.MeshBasicMaterial({ color: '#ff2f5e', transparent: true, opacity: .3, side: T.DoubleSide, depthWrite: false });
+      o.field = mesh(g, G.box, f, 0, -2.5, 0, half * 2, 5, .1); o.bars = [-4.6, -3.4, -2.2, -1, 0].map(y => mesh(g, G.box, mats.bad, 0, y, 0, half * 2, .08, .14));
+      [-3.2, 3.2].forEach(x => mesh(g, G.box, mats.dark, x, -2.5, 0, .4, 5.4, .5));
+    }
+  } else if (e.t === 'laser') {
+    const n = e.wall ? (soft ? 4 : 6) : 1; o.beams = [];
+    for (let i = 0; i < n; i++) { const y = e.wall ? .35 + i * .68 : .1; const a = mesh(g, G.tube, mats.beam, 0, y, 0, .09, e.w, .09), b = mesh(g, G.tube, mats.halo, 0, y, 0, .34, e.w, .34); a.rotation.z = b.rotation.z = Math.PI / 2; o.beams.push(a, b); }
+    [-1, 1].forEach(s => mesh(g, G.box, mats.dark, s * (e.w / 2 + .1), e.wall ? 2 : -.1, 0, .4, e.wall ? 4.4 : 1, .5));
+    o.eyes = [-1, 1].map(s => mesh(g, G.low, mats.bad, s * (e.w / 2 + .1), e.wall ? 4.35 : .55, 0, .3));
+  } else if (e.t === 'drone') {
+    o.spin = new T.Group(); g.add(o.spin); mesh(o.spin, G.low, mats.dark, 0, .45, 0, .8); mesh(g, G.low, mats.bad, 0, .5, .3, .34);
+    for (let i = 0; i < 6; i++) { const q = mesh(o.spin, G.cone, mats.bad, Math.sin(i * 1.047) * .5, .45, Math.cos(i * 1.047) * .5, .2, .42, .2); q.rotation.set(Math.PI / 2, 0, -i * 1.047, 'YXZ'); q.rotation.y = i * 1.047; q.rotation.z = 0; }
+  } else if (e.t === 'bug') {
+    mesh(g, G.ball, mats.bug, 0, .36, 0, 1.05, .74, 1.1); mesh(g, G.box, mats.dark, 0, .5, 0, .05, .52, 1.02);
+    [-1, 1].forEach(s => { mesh(g, G.low, mats.eye, s * .2, .46, .46, .22); const a = mesh(g, G.tube, mats.dark, s * .16, .86, .36, .05, .42, .05); a.rotation.z = -s * .5; });
+    o.legs = []; [-1, 1].forEach(s => [-.3, 0, .3].forEach(z => { const a = mesh(g, G.box, mats.dark, s * .52, .15, z, .4, .08, .1); a.rotation.z = s * -.5; o.legs.push(a); }));
+  } else if (e.t === 'coin') { mesh(g, G.bolt, mats.gold, 0, 0, 0, .95); const s = new T.Sprite(new T.SpriteMaterial({ map: shaftTex, color: '#ffc93c', transparent: true, opacity: .32, depthWrite: false, blending: T.AdditiveBlending })); s.scale.setScalar(1.8); g.add(s); }
+  else if (e.t === 'key') { const m = new T.MeshStandardMaterial({ color: e.color, emissive: e.color, emissiveIntensity: .8, metalness: .4, roughness: .3 }), r = mesh(g, G.ring, m, 0, .3, 0, .26); r.scale.z = .8; mesh(g, G.box, m, 0, -.2, 0, .12, .62, .12); mesh(g, G.box, m, .14, -.42, 0, .2, .1, .12); mesh(g, G.box, m, .12, -.24, 0, .16, .1, .12); }
+  else if (e.t === 'pad') { mesh(g, G.tube, mats.dark, 0, .04, 0, 2.2, .1, 2.2); o.disc = mesh(g, G.tube, new T.MeshBasicMaterial({ color: '#ff2f5e' }), 0, .1, 0, 1.7, .06, 1.7); o.ring = mesh(g, G.ring, o.disc.material, 0, .3, 0, .9); o.ring.rotation.x = Math.PI / 2; }
+  else if (e.t === 'check') { mesh(g, G.box, mats.dark, 0, .02, 0, 5, .05, 1.1); o.strip = mesh(g, G.box, new T.MeshBasicMaterial({ color: '#4a5678' }), 0, .05, 0, 4.7, .03, .24); }
+  else if (e.t === 'sign') { const s = label(g, e.text, level.a, 0, 0, 0, 4.2); o.float = s; }
+  else if (e.t === 'term') {
+    mesh(g, G.box, mats.dark, 0, .5, 0, .9, 1, .5); mesh(g, G.box, mats.metal, 0, .04, 0, 1.3, .1, .9);
+    const h = new T.Group(); h.position.set(0, 1.62, 0); h.rotation.x = -.16; g.add(h); mesh(h, G.box, mats.dark, 0, 0, 0, 2, 1.3, .16);
+    const cv = document.createElement('canvas'); cv.width = 384; cv.height = 240; const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace;
+    mesh(h, new T.PlaneGeometry(1.84, 1.15), new T.MeshBasicMaterial({ map: tex }), 0, 0, .09); o.cv = cv; o.tex = tex;
+    o.mark = mesh(g, G.cone, mats.bad, 0, 3, 0, .5, .6, .5); o.mark.rotation.x = Math.PI;
+  }
+  room.add(g); return o;
+}
+function paintScreen(o, k) {
+  const term = level.terms[k], ok = term.ok(v), c = o.cv.getContext('2d'); if (o.state === ok) return; o.state = ok;
+  c.fillStyle = ok ? '#04251a' : '#2a0612'; c.fillRect(0, 0, 384, 240); c.fillStyle = ok ? '#3dffa2' : '#ff5a7d'; c.font = '700 54px ui-monospace, Consolas, monospace'; c.textAlign = 'center'; c.fillText(ok ? 'FIXED' : 'ERROR', 192, 92);
+  for (let i = 0; i < 4; i++) { c.globalAlpha = .55; c.fillRect(60, 128 + i * 24, 90 + (i * 67) % 170, 10); } c.globalAlpha = 1; o.tex.needsUpdate = true; o.mark.material = ok ? mats.good : mats.bad;
+}
+function free(g) { g.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !Object.values(G).includes(o.geometry)) o.geometry.dispose(); const m = o.material; if (m && !Object.values(mats).includes(m) && m !== lavaMat) { if (m.map && m.map !== shaftTex) m.map.dispose(); m.dispose(); } }); }
+
+function open(n) {
+  lv = n; level = L[n]; v = JSON.parse(JSON.stringify(level.v)); els = C.build(level, v); d = C.start(level);
+  if (room) { scene.remove(room); free(room); } room = new T.Group(); scene.add(room); parts.clear();
+  const half = level.half || 7, H = (level.ceil || 11) + 1, len = level.len, a = new T.Color(level.a);
+  mats.rim.color.copy(a); glow.color.copy(a); ['floor', 'wall', 'door', 'belt'].forEach(k => mats[k].userData.glow.copy(a)); mats.code.userData.glow.set('#7dffcf'); mats.fall.userData.glow.set('#ff9a3a');
+  lavaMat.uniforms.hot.value = level.liquid === 'void' ? 0 : 1; sky.groundColor.set(level.liquid === 'void' ? '#5a2bd0' : '#ff5a1e');
+  // Shell: walls with ribs and pipes, and rows of ceiling lamps that wake up with the power.
+  [-1, 1].forEach(s => { mesh(room, G.box, mats.wall, s * (half + .55), H / 2 - 3, -len / 2, .6, H + 8, len + 14); mesh(room, G.tube, mats.metal, s * (half - .02), 6.2, -len / 2, .34, len + 12, .34).rotation.x = Math.PI / 2; mesh(room, G.tube, mats.dark, s * (half - .05), 7.1, -len / 2, .6, len + 12, .6).rotation.x = Math.PI / 2; });
+  mesh(room, G.box, mats.wall, 0, H + .3, -len / 2, half * 2 + 1.6, .6, len + 14); mesh(room, G.box, mats.wall, 0, H / 2 - 3, 4.4, half * 2 + 1, H + 8, .6);
+  const n2 = Math.ceil(len / 7) + 1, ribs = new T.InstancedMesh(G.box, mats.dark, n2 * 3), strips = new T.InstancedMesh(G.box, new T.MeshBasicMaterial({ color: '#fff' }), n2 * 3); lampMesh = strips; lamps.length = 0;
+  for (let i = 0; i < n2; i++) {
+    const z = 2 - i * 7;
+    [-1, 1].forEach((s, k) => { ribs.setMatrixAt(i * 3 + k, M4.compose(P3.set(s * (half + .1), H / 2 - 3, z), Q0, S3.set(.6, H + 8, .9))); strips.setMatrixAt(i * 3 + k, M4.compose(P3.set(s * (half - .24), 3.2, z), Q0, S3.set(.1, 3.4, .22))); });
+    ribs.setMatrixAt(i * 3 + 2, M4.compose(P3.set(0, H - .1, z), Q0, S3.set(half * 2, .5, .9))); strips.setMatrixAt(i * 3 + 2, M4.compose(P3.set(0, H - .42, z), Q0, S3.set(half * .9, .14, .34)));
+    for (let k = 0; k < 3; k++) { lamps.push({ z: -z, on: 0, r: Math.random() }); strips.setColorAt(i * 3 + k, new T.Color('#111')); }
+  }
+  room.add(ribs, strips);
+  const pool = mesh(room, new T.PlaneGeometry(half * 2 + 1, len + 14), lavaMat, 0, -1.7, -len / 2); pool.rotation.x = -Math.PI / 2; parts.set('lava', { pool });
+  // Embers rising from the lava.
+  const N = soft ? 60 : 220, p = new Float32Array(N * 3); for (let i = 0; i < N; i++) { p[i * 3] = (Math.random() - .5) * half * 2; p[i * 3 + 1] = Math.random() * 9 - 1.6; p[i * 3 + 2] = -Math.random() * (len + 4); }
+  embers = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(p, 3)), new T.PointsMaterial({ map: shaftTex, color: level.liquid === 'void' ? '#b79bff' : '#ff9a4a', size: .2, transparent: true, opacity: .8, depthWrite: false, blending: T.AdditiveBlending })); embers.frustumCulled = false; room.add(embers);
+  bits = new T.InstancedMesh(G.box, new T.MeshBasicMaterial({ color: '#fff' }), 90); bits.frustumCulled = false; for (let i = 0; i < 90; i++) { bits.setMatrixAt(i, M4.makeScale(0, 0, 0)); bits.setColorAt(i, a); } room.add(bits); sparks = [];
+  power = C.fixed(level, v) ? 1 : .12; face = Math.PI; sync(true); mood();
+}
+// Matches the pictures with the pieces the code describes now.
+function sync(first) {
+  els = C.build(level, v); const ids = new Set(els.map(e => e.id));
+  els.forEach(e => { let o = parts.get(e.id); if (!o) { o = draw(e); o.k = first ? 1 : 0; o.w = e.w; o.d = first ? e.d : .1; o.y = e.y; o.z = first ? e.z : e.z - e.d / 2; parts.set(e.id, o); } o.e = e; o.gone = false; if (e.t === 'term') paintScreen(o, e.id); });
+  parts.forEach((o, id) => { if (id !== 'lava' && !ids.has(id)) o.gone = true; });
+}
+function burst(x, y, z, n, color) { if (calm()) n = Math.ceil(n / 4); const c = new T.Color(color); while (n--) { if (sparks.length >= 90) sparks.shift(); const a = Math.random() * 6.28, s = 1.5 + Math.random() * 4.5; sparks.push({ x, y, z, vx: Math.cos(a) * s, vy: 2 + Math.random() * 5, vz: Math.sin(a) * s, life: 1, c, s: .08 + Math.random() * .12 }); } }
+
+/* ---------- Every frame ---------- */
+let mode = 'title', film = null, shake = 0, clock = 0, left = 0, deadFor = 0, last = 0, slowN = 0, camPos = new T.Vector3(0, 4, 8), look = new T.Vector3(), seenLift = 0;
+const inp = { x: 0, z: 0, jump: false }, keys = {}, stick = { id: null, x: 0, y: 0 };
+function read() {
+  let x = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + stick.x, z = (keys.up ? 1 : 0) - (keys.down ? 1 : 0) - stick.y; let j = keys.jump || touchJump;
+  const p = navigator.getGamepads && [...navigator.getGamepads()].find(q => q); if (p) { if (Math.abs(p.axes[0]) > .2) x += p.axes[0]; if (Math.abs(p.axes[1]) > .2) z -= p.axes[1]; j = j || p.buttons[0].pressed; if (p.buttons[2].pressed && mode === 'play') useTerm(); }
+  inp.x = clamp(x, -1, 1); inp.z = clamp(z, -1, 1); inp.jump = !!j;
+}
+let touchJump = false;
+const SAY = { jump: 'jump', land: 'land', coin: 'coin', key: 'ok', squash: 'squash', pad: 'pad', check: 'ok', die: 'hurt', crack: 'type', rise: 'error' };
+function events() {
+  d.ev.splice(0).forEach(k => {
+    if (SAY[k]) sound(SAY[k]);
+    if (k === 'coin') burst(d.x, d.y + 1, -d.z, 12, '#ffd23f');
+    if (k === 'key') { burst(d.x, d.y + 1, -d.z, 18, '#ffffff'); }
+    if (k === 'squash') { burst(d.x, d.y, -d.z, 22, '#b45cff'); shake = .25; toast(['Bug fixed!', 'تم إصلاح حشرة!']); }
+    if (k === 'land') burst(d.x, d.y, -d.z, 5, '#8fa3d8');
+    if (k === 'pad') burst(d.x, d.y, -d.z, 16, level.a);
+    if (k === 'check') { burst(d.x, d.y, -d.z, 14, '#3dffa2'); if (d.t > 1.5) toast(['Checkpoint', 'نقطة حفظ']); }
+    if (k === 'rise') { toast(['The lava is rising. Climb!', 'الحمم ترتفع. تسلّق!']); shake = .6; }
+    if (k === 'die') { burst(d.x, d.y + .6, -d.z, 34, level.a); shake = .5; deadFor = .75; }
+    if (k === 'done') finish();
+    hud();
+  });
+}
+function step(dt) {
+  if (mode === 'play') {
+    read();
+    if (d.dead) { deadFor -= dt; if (deadFor <= 0) { C.respawn(d); camPos.set(d.x * .5, d.y + 5, -d.z + 9); toast(['Try again. You keep everything you collected.', 'حاول مرة أخرى. ستحتفظ بكل ما جمعته.']); } }
+    else { left = Math.min(.1, left + dt); while (left >= 1 / 120) { C.step(level, els, v, d, inp, 1 / 120); left -= 1 / 120; } events(); }
+  } else if (mode === 'film') { film.t += dt; if (film.t > film.for) { const f = film; film = null; f.then(); } }
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (document.hidden) { last = now; return; }
+  const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; clock += dt; uni.time.value = clock;
+  // A device that keeps missing frames gets fewer pixels, twice at most.
+  if (raw < 1 && (slowN = Math.max(0, slowN + (raw > .03 ? 1 : -1))) > (soft ? 24 : 70) && quality > (soft ? .3 : .55)) { quality = Math.max(soft ? .3 : .5, quality * .72); slowN = 0; size(); }
+  step(dt);
+  const t = d.t, busy = mode === 'play', ok = C.fixed(level, v), want = ok ? 1 : .12 + .3 * Object.keys(level.terms).filter(k => level.terms[k].ok(v)).length / Object.keys(level.terms).length;
+  power = lerp(power, want, Math.min(1, dt * 1.6)); uni.power.value = power;
+  const flick = power < .5 && !calm() ? (Math.sin(clock * 23) * Math.sin(clock * 7.3) > .82 ? .4 : 1) : 1;
+  sky.intensity = lerp(.4, 3.6, power); sun.intensity = lerp(.2, 3.2, power); scene.environmentIntensity = lerp(.14, 1.1, power); if (soft) { sky.intensity += 1.1; sun.intensity += .6; }; torch.intensity = lerp(30, 16, power); scene.fog.far = lerp(46, 88, power); scene.fog.near = lerp(9, 26, power);
+  scene.fog.color.set('#05070f').lerp(tint, power); scene.background.copy(scene.fog.color); lavaMat.uniforms.far.value.copy(scene.fog.color);
+
+  parts.forEach((o, id) => {
+    if (id === 'lava') { o.pool.position.y = C.lavaY(level, d) - .1; return; }
+    const e = o.e, g = o.g, p = C.at(e, t, d);
+    if (o.scaled) {
+      o.k = lerp(o.k, o.gone ? 0 : 1, Math.min(1, dt * 7)); if (o.gone && o.k < .02) { room.remove(g); parts.delete(id); return; }
+      const f = Math.min(1, dt * 5); if (e.code) { o.d = lerp(o.d, e.d, f); o.z = lerp(o.z, e.z, f); o.y = e.move ? p.y : lerp(o.y, p.y, f); } else { o.d = e.d; o.z = p.z; o.y = p.y; }
+      const wob = e.fall && d.fall[id] != null && t - d.fall[id] < .6 ? Math.sin(clock * 60) * .05 : 0, w = e.w * o.k;
+      g.position.set(p.x + wob, o.y, -(e.move && e.move.ax === 'z' ? p.z : o.z)); g.scale.set(w, e.h, o.d * Math.max(.05, o.k));
+      o.rim.scale.set(1 + .14 / Math.max(.2, w), .1 / e.h, 1 + .14 / Math.max(.2, o.d)); o.rim.position.y = -.09 / e.h;
+      if (o.arrows) o.arrows.forEach((a, i) => { const L2 = e.d, z = ((i * 1.6 - clock * 1.6) % L2 + L2) % L2; a.position.set(p.x, p.y + .03, -(e.z - e.d / 2 + z)); a.rotation.x = Math.PI / 2; });
+      return;
+    }
+    g.position.set(p.x, p.y, -p.z);
+    if (e.t === 'gate') {
+      const is = C.isOpen(e, level, v, d); o.k = lerp(o.k === 1 && !o.set ? 0 : o.k, is ? 1 : 0, Math.min(1, dt * 3.4)); o.set = true;
+      if (e.exit) { o.leaves.forEach((q, i) => { q.position.x = (i ? 1 : -1) * o.k * 2.2; }); o.light.forEach(m => { m.material = is ? mats.good : mats.bad; }); }
+      else { const s = Math.max(.001, 1 - o.k); o.field.material.opacity = (.2 + Math.sin(clock * 5) * .06) * s; o.field.visible = o.k < .95; o.bars.forEach(b => { b.visible = o.k < .95; b.scale.x = (level.half || 7) * 2 * s; }); }
+    } else if (e.t === 'laser') { const on = C.lit(e, t, d); o.beams.forEach((b, i) => { b.visible = on; if (i % 2) b.scale.x = b.scale.z = .3 + Math.sin(clock * 40 + i) * .05; }); o.eyes.forEach(m => { m.material = on ? mats.bad : mats.good; }); }
+    else if (e.t === 'drone') { o.spin.rotation.y = clock * 5; g.position.y += Math.sin(clock * 4 + e.z) * .08; }
+    else if (e.t === 'bug') { const got = d.got[e.id]; o.k = got ? Math.max(0, o.k - dt * 5) : 1; g.visible = o.k > 0; g.scale.set(1 + (1 - o.k) * .6, Math.max(.05, o.k), 1 + (1 - o.k) * .6); const c = Math.cos(Math.PI * 2 * (t / e.move.per + e.move.ph)); g.rotation.y = e.move.ax === 'x' ? (c > 0 ? 1.2 : -1.2) : c > 0 ? Math.PI : 0; o.legs.forEach((l, i) => { l.rotation.x = Math.sin(clock * 22 + i * 2) * .5; }); }
+    else if (e.t === 'coin' || e.t === 'key') { g.visible = !d.got[e.id]; g.rotation.y = clock * 2.4; g.position.y += Math.sin(clock * 2.6 + e.z) * .12; }
+    else if (e.t === 'pad') { const live = e.power > 0; o.disc.material.color.set(live ? (ok ? '#3dffa2' : '#ffd23f') : '#ff2f5e'); const u = live ? (clock * 1.4) % 1 : 0; o.ring.position.y = .2 + u * 1.6; o.ring.scale.setScalar(.9 * (1 - u * .5)); o.ring.visible = live; }
+    else if (e.t === 'check') o.strip.material.color.set(d.savedId === e.id ? '#3dffa2' : '#4a5678');
+    else if (e.t === 'term') { o.mark.position.y = 3 + Math.sin(clock * 3.4) * .16; o.mark.rotation.y = clock * 2; o.mark.visible = !o.state; }
+    else if (o.float) o.float.position.y = Math.sin(clock * 1.6) * .1;
+  });
+  // Lamps wake up one after another, starting at the player.
+  if (lampMesh) { const c = tmpC; lamps.forEach((q, i) => { const far = Math.abs(q.z - d.z); q.on = lerp(q.on, ok && clock - woke > far * .035 ? 1 : q.r > .86 ? .22 * flick : .03, Math.min(1, dt * 9)); c.set(level.a).lerp(white, q.on * .55).multiplyScalar(.05 + q.on * .95); lampMesh.setColorAt(i, c); }); lampMesh.instanceColor.needsUpdate = true; }
+
+  /* The player's avatar */
+  const run = Math.hypot(d.vx, d.vz), moving = busy && !d.dead && run > .6;
+  if (moving && Math.hypot(inp.x, inp.z) > .1) { const a = Math.atan2(d.vx, -d.vz); let q = (a - face + Math.PI * 3) % (Math.PI * 2) - Math.PI; face += q * Math.min(1, dt * 14); }
+  hero.position.set(d.x, d.y, -d.z); hero.rotation.y = mode === 'title' ? -.25 + Math.sin(clock * .5) * .2 : face; lean = lerp(lean, moving && d.on ? .13 : d.on ? 0 : -.08, Math.min(1, dt * 10)); hero.children[0] && (hero.children[0].rotation.x = lean);
+  const gone = d.dead ? Math.max(0, deadFor / .75) : 1; hero.scale.setScalar(.47 * (d.dead ? gone * gone : 1)); hero.visible = gone > .02;
+  if (who) who.update(clock, calm() ? 0 : dt, canvas, moving || (busy && !d.on));
+  uni.me.value.set(d.x, d.y, -d.z); torch.position.set(d.x + .6, d.y + 3.4, -d.z + 1.8); glow.position.set(d.x * .4, d.y + 4, -d.z - 9); glow.intensity = lerp(16, 34, power) * flick; sun.target.position.set(d.x, 0, -d.z - 6); sun.position.set(d.x - 4, 12, -d.z + 5);
+  // The shadow on the ground shows where a jump will land.
+  let under = null; els.forEach(e => { if (e.t !== 'plat') return; const p = C.at(e, t, d); if (Math.abs(d.x - p.x) < e.w / 2 && Math.abs(d.z - p.z) < e.d / 2 && p.y <= d.y + .1 && (under === null || p.y > under)) under = p.y; });
+  shadow.visible = under !== null && !d.dead; if (shadow.visible) { shadow.position.set(d.x, under + .03, -d.z); const s = clamp(1.25 - (d.y - under) * .09, .6, 1.25); shadow.scale.set(s, s, 1); }
+
+  sparks = sparks.filter(q => (q.life -= dt * 1.5) > 0); for (let i = 0; i < 90; i++) { const q = sparks[i]; if (q) { q.vy -= 14 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; bits.setMatrixAt(i, M4.compose(P3.set(q.x, q.y, q.z), Q0, S3.setScalar(q.s * q.life * 1.6))); bits.setColorAt(i, q.c); } else bits.setMatrixAt(i, M4.makeScale(0, 0, 0)); } bits.instanceMatrix.needsUpdate = true; if (bits.instanceColor) bits.instanceColor.needsUpdate = true;
+  if (!calm()) { const a = embers.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) + dt * (.5 + i % 5 * .18); if (y > 9) y = -1.6; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(clock + i) * dt * .2); } a.needsUpdate = true; }
+
+  /* Camera: behind the player; it flies to whatever the code changed. */
+  const tall = innerHeight > innerWidth; let k = Math.min(1, dt * 5);
+  if (mode === 'title') { P3.set(tall ? .3 : -.5, d.y + 1.3, -d.z + (tall ? 4.4 : 3.6)); S3.set(tall ? 0 : -1.15, d.y + (tall ? -.35 : .85), -d.z); }
+  else if (film) { const a = film.at, w = 7 + Math.min(9, a[2] - d.z) * .2; P3.set(a[0] * .5 + 3.4, a[1] + 4.6, -a[2] + w + 4); S3.set(a[0], a[1], -a[2]); k = Math.min(1, dt * 2.6); }
+  else { const back = tall ? 9.4 : 7.6; P3.set(d.x * .72, d.y + (tall ? 5 : 4.1), -d.z + back); S3.set(d.x * .8, d.y + .9, -d.z - 4.6); }
+  if (!d.dead || film) { camPos.x = lerp(camPos.x, P3.x, k); camPos.y = lerp(camPos.y, P3.y, film ? k : Math.min(1, dt * 3.6)); camPos.z = lerp(camPos.z, P3.z, film ? k : Math.min(1, dt * 9)); look.lerp(S3, film ? k : Math.min(1, dt * 8)); }
+  if (camPos.z > 3.8) camPos.z = 3.8;
+  shake = Math.max(0, shake - dt); const sh = calm() ? 0 : shake * .35; cam.position.set(camPos.x + Math.sin(clock * 71) * sh, camPos.y + Math.sin(clock * 83) * sh, camPos.z); cam.lookAt(look);
+  if (busy) tick(); if (!$('#eIntro').hidden && (mode !== 'play' || d.z > 9)) show('#eIntro', false);
+  gl.render(scene, cam);
+}
+let woke = 0; const tint = new T.Color(), tmpC = new T.Color(), white = new T.Color('#fff');
+function mood() { tint.set(level.a).multiplyScalar(.2).add(tmpC.set('#1a2752')); }
+
+/* ---------- On screen: heads up display, computers and menus ---------- */
+ui.innerHTML = `<div class="eh" id="eh" hidden><button type="button" class="eb" id="ePause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button><div class="er" id="eRoom"></div><div class="estat"><span id="eWait" hidden></span><span id="eCoins"></span><span id="eTime"></span></div></div>
+<div class="et" id="eToast" role="status" aria-live="polite" hidden></div><div class="ei" id="eIntro" hidden></div>
+<div class="etouch" id="eTouch" hidden><div class="estick" id="eStick"><i></i></div><button type="button" class="ejump" id="eJump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 4 4 13h5v7h6v-7h5z"/></svg></button></div>
+<button type="button" class="euse" id="eUse" hidden></button><div class="ep" id="ePanel" hidden></div><div class="efade" id="eFade"></div>`;
+const show = (id, on) => { const e = $(id); if (e.hidden === on) e.hidden = !on; };
+let toastT = 0, coinsAll = 0;
+function toast(t, ms) { const e = $('#eToast'); e.innerHTML = two(t); e.hidden = false; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); clearTimeout(toastT); toastT = setTimeout(() => { e.hidden = true; }, ms || 2200); }
+function hud() {
+  $('#eRoom').innerHTML = `<b>${lv + 1}</b>${two(level.name)}`; const s = C.stars(level, d); $('#eCoins').textContent = `⚡ ${s.coins}/${s.all}`;
+  const w = $('#eWait'); w.hidden = !level.wait; if (level.wait) w.textContent = level.wait[0] === 'keys' ? `🔑 ${Object.keys(d.keys).length}/2` : `🐞 ${d.bugsLeft}`;
+}
+let secs = -1;
+function tick() {
+  const s = Math.floor(d.t); if (s !== secs) { secs = s; $('#eTime').textContent = `${s} s`; }
+  const n = C.nearTerm(els, d), can = !!n && !level.terms[n.id].ok(v) && !d.dead; show('#eUse', can);
+  // The exit explains itself when the code is right but something is still missing.
+  if (d.z > level.len - 2.4 && !C.isOpen(els[els.length - 1], level, v, d) && clock - seenLift > 4) { seenLift = clock; toast(!C.fixed(level, v) ? ['Locked. Find the computer and fix the code.', 'مغلق. ابحث عن الحاسوب وأصلح الكود.'] : level.wait[0] === 'keys' ? ['The code is right. Now bring both keys.', 'الكود صحيح. الآن أحضر المفتاحين.'] : ['The code is right, but some bugs are left. Go back and jump on them.', 'الكود صحيح، لكن بقيت حشرات. ارجع واقفز فوقها.'], 3200); }
+}
+function useTerm() { const n = C.nearTerm(els, d); if (n && mode === 'play' && !d.dead && !level.terms[n.id].ok(v)) terminal(n.id); }
+function setMode(m) { mode = m; body.dataset.esc = m; stick.x = stick.y = 0; touchJump = false; for (const k in keys) keys[k] = false; d.vx = d.vz = 0; show('#eh', m === 'play' || m === 'film'); show('#eTouch', touch && m === 'play'); if (m !== 'play') show('#eUse', false); if (m === 'play') { show('#ePanel', false); canvas.focus({ preventScroll: true }); } }
+function panelUp(cls, html) { const p = $('#ePanel'); p.className = 'ep ' + cls; p.innerHTML = html; p.hidden = false; p.scrollTop = 0; const f = $('[data-first]', p); if (f) f.focus({ preventScroll: true }); return p; }
+
+function terminal(id) {
+  const term = level.terms[id], val = JSON.parse(JSON.stringify(v)); let sel = term.order ? null : Object.keys(term.slots)[0], hints = 0;
+  setMode('code'); sound('open');
+  const p = panelUp('code', `<div class="ec" role="dialog" aria-modal="true" aria-label="Computer"><div class="ech"><i></i><i></i><i></i><b>facility.code</b><button type="button" class="ex" id="ecX" aria-label="Close">×</button></div>
+    <p class="ecs">${two(term.order ? ['Tap two lines to swap them.', 'اضغط على سطرين لتبديلهما.'] : ['One of these is wrong. Tap a glowing part and change it.', 'هناك خطأ. اضغط على جزء مضيء وغيّره.'])}</p><div class="ecl" id="ecL" dir="ltr"></div><div class="ect" id="ecT" dir="ltr"></div><div class="echint" id="ecH" aria-live="polite" hidden></div>
+    <div class="ecb"><button type="button" class="eb2" id="ecHint">💡 ${two(['Hint', 'تلميح'])}</button><button type="button" class="go" id="ecRun">▶ ${two(['Run the code', 'شغّل الكود'])}</button></div></div>`);
+  const paint = () => {
+    const lines = term.order ? val.order.map((k, i) => `<button type="button" class="ecr${sel === i ? ' on' : ''}" data-i="${i}"><small>${i + 1}</small>${esc(term.order[k])}</button>`)
+      : term.code.map((l, i) => `<div class="ecr"><small>${i + 1}</small>${l.map(x => x.s ? `<button type="button" class="slot${sel === x.s ? ' on' : ''}" data-s="${x.s}" aria-label="Change ${esc(val[x.s])}">${esc(val[x.s])}</button>` : `<span>${esc(x).replace(/\b(if|else|repeat|times|function|when|for|in|rows)\b/g, '<em>$1</em>')}</span>`).join('')}</div>`);
+    $('#ecL').innerHTML = lines.join('');
+    if (!term.order) { const s = term.slots[sel]; $('#ecT').innerHTML = s.num ? `<button type="button" data-d="-1" aria-label="Less">−</button><b>${esc(val[sel])}</b><button type="button" data-d="1" aria-label="More">+</button>` : s.pick.map((o, i) => `<button type="button" data-o="${i}" class="${o === val[sel] ? 'on' : ''}">${esc(o)}</button>`).join(''); }
+  };
+  paint(); $('#ecT').hidden = !!term.order;
+  p.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.s) { sel = b.dataset.s; sound('tap'); paint(); $(`[data-s="${sel}"]`, p).focus(); }
+    else if (b.dataset.i) { const i = +b.dataset.i; if (sel === null) sel = i; else { [val.order[sel], val.order[i]] = [val.order[i], val.order[sel]]; sel = null; } sound('tap'); paint(); $(`[data-i="${i}"]`, p).focus(); }
+    else if (b.dataset.d) { const n = term.slots[sel].num, k = b.dataset.d; val[sel] = clamp(val[sel] + n[2] * k, n[0], n[1]); sound('type'); paint(); $(`[data-d="${k}"]`, p).focus(); }
+    else if (b.dataset.o) { const k = b.dataset.o; val[sel] = term.slots[sel].pick[k]; sound('type'); paint(); $(`[data-o="${k}"]`, p).focus(); }
+    else if (b.id === 'ecX') { sound('close'); setMode('play'); }
+    else if (b.id === 'ecHint') { const h = $('#ecH'); h.hidden = false; h.innerHTML = two(term.hint[Math.min(hints++, 1)]); sound('tap'); }
+    else if (b.id === 'ecRun') run(id, val);
+  };
+  $('#ecRun').focus({ preventScroll: true });
+}
+// Runs the changed code: the room changes in front of the player, right or wrong.
+function run(id, val) {
+  const term = level.terms[id]; Object.assign(v, val); setMode('film'); show('#ePanel', false); const ok = term.ok(v);
+  woke = clock + .5; sync(); shake = .2; sound(ok ? 'power' : 'error'); if (who) who.act(ok ? 'cheer' : 'shake');
+  if (!ok) toast(term.say(v), 3400); else toast(C.fixed(level, v) ? ['Fixed! The power is back.', 'تم الإصلاح! عادت الطاقة.'] : ['Fixed! Keep going.', 'تم الإصلاح! تابع.'], 2600);
+  if (ok) burst(d.x, d.y + 1, -d.z, 30, '#3dffa2');
+  film = { t: 0, for: ok ? 2.6 : 2.9, at: term.look, then: () => { if (ok) { setMode('play'); hud(); } else terminal(id); } };
+}
+
+function finish() {
+  const s = C.stars(level, d), p = load(), old = p.stars[lv] || 0, gain = Math.max(0, s.n - old);
+  p.stars[lv] = Math.max(old, s.n); p.best[lv] = Math.min(p.best[lv] || 1e9, Math.round(s.time * 10) / 10); keep(p);
+  // Sparks are paid once for each new star, so replaying a room cannot be used to collect them again.
+  let paid = 0; if (gain) try { paid = TLP_ECONOMY.earnAmount(gain * 20); TLP_ECONOMY.earn(gain * 20, 'facility room ' + (lv + 1), true); } catch (e) { paid = 0; }
+  sound('ok'); if (who) who.act('dance'); setMode('done'); const end = lv + 1 >= L.length;
+  const row = (on, t) => `<li class="${on ? 'on' : ''}">★ ${two(t)}</li>`;
+  panelUp('win', `<div class="ew" role="dialog" aria-modal="true"><div class="ewst" aria-label="${s.n} of 3 stars">${[0, 1, 2].map(i => `<i class="${i < s.n ? 'on' : ''}" style="--i:${i}">★</i>`).join('')}</div>
+    ${two(end ? ['You found the Lost Protocol!', 'لقد وجدت البروتوكول المفقود!'] : ['Room clear!', 'اجتزت الغرفة!'], 'h2')}
+    ${end ? two(['Every light in the facility is on again. You did that with code.', 'عادت كل أضواء المنشأة. فعلت ذلك بالكود.'], 'p') : ''}
+    <ul>${row(1, ['Escaped', 'خرجت من الغرفة'])}${row(s.coins === s.all, [`All sparks: ${s.coins} of ${s.all}`, `كل الشرارات: ${s.coins} من ${s.all}`])}${row(s.time <= s.par, [`Time: ${s.time.toFixed(1)} s, target ${s.par} s`, `الوقت: ${s.time.toFixed(1)} ث، الهدف ${s.par} ث`])}</ul>
+    <div class="ewl"><small>${two(['What you just used', 'ما استخدمته الآن'])}</small>${two(level.learn.slice(0, 2), 'b')}${two(level.learn.slice(2), 'p')}</div>${paid ? `<p class="ewp">+${paid} ⚡</p>` : ''}
+    <div class="ecb"><button type="button" class="eb2" data-go="again">${two(['Play again', 'العب مجدداً'])}</button><button type="button" class="eb2" data-go="map">${two(['Map', 'الخريطة'])}</button>${end ? '' : `<button type="button" class="go" data-first data-go="next">${two(['Next room', 'الغرفة التالية'])} ▶</button>`}</div></div>`);
+}
+const fade = fn => { const f = $('#eFade'); f.classList.add('on'); setTimeout(() => { fn(); setTimeout(() => f.classList.remove('on'), 60); }, calm() ? 0 : 260); };
+let introT = 0, tipT = 0;
+function play(n) {
+  fade(() => {
+    open(n); show('#eToast', false); camPos.set(0, 6, 3.6); look.set(0, 1, -6); setMode('play'); hud(); sound('open'); try { TLP_MUSIC.setTheme(n === L.length - 1 ? 'boss' : ['adult', 'g710', 'g1112'][n % 3]); } catch (e) {}
+    const i = $('#eIntro'); i.innerHTML = `<small>${two([`Room ${n + 1} of ${L.length}`, `الغرفة ${n + 1} من ${L.length}`])}</small>${two(level.name, 'h2')}${two(level.intro, 'p')}`; i.hidden = false; clearTimeout(introT); introT = setTimeout(() => { i.hidden = true; }, 5200);
+    clearTimeout(tipT); if (n === 0) tipT = setTimeout(() => { if (lv === 0 && mode === 'play') toast(touch ? ['Left thumb: move. Right button: jump.', 'الإبهام الأيسر: تحرّك. الزر الأيمن: اقفز.'] : ['Arrow keys or WASD to move, Space to jump', 'الأسهم أو WASD للحركة، والمسافة للقفز'], 5000); }, 5400);
+  });
+}
+function title() {
+  setMode('title'); show('#eIntro', false); show('#eToast', false); const p = load(), next = Math.min(L.length - 1, p.stars.filter(Boolean).length);
+  panelUp('title', `<div class="eT"><a class="eback" href="index.html">← ${two(['The Lost Protocol', 'البروتوكول المفقود'])}</a><h1>Escape the <em>Facility</em><i class="ar" lang="ar" dir="rtl">اهرب من المنشأة</i></h1>
+    ${two(['Your robot is lost in the dark. Run, jump, fix the code, and bring the lights back.', 'روبوتك تائه في الظلام. اركض، اقفز، أصلح الكود، وأعد الأضواء.'], 'p')}
+    <div class="ecb"><button type="button" class="go big" data-first data-go="${next}">▶ ${two(total(p) ? ['Continue', 'تابع'] : ['Play', 'العب'])}</button><button type="button" class="eb2" id="eAv">${two(['Change my avatar', 'غيّر شخصيتي'])}</button></div>
+    ${soft ? two(['Running slowly? Turn on graphics acceleration in your browser settings, then restart the browser.', 'هل اللعبة بطيئة؟ فعّل تسريع الرسومات من إعدادات المتصفح ثم أعد تشغيله.'], 'p class="esoft"').replace('</p class="esoft">', '</p>') : ''}<div class="em"><div class="emh">${two(['Rooms', 'الغرف'])}<span>★ ${total(p)} / ${L.length * 3}</span></div><ol>${L.map((q, i) => { const on = i <= next, s = p.stars[i] || 0; return `<li><button type="button" data-go="${i}" ${on ? '' : 'disabled'} style="--c:${q.a}"><b>${on ? i + 1 : '🔒'}</b>${two(q.name)}<small aria-label="${s} stars">${'★'.repeat(s)}<u>${'★'.repeat(3 - s)}</u></small></button></li>`; }).join('')}</ol></div></div>`);
+}
+function pause() {
+  if (mode !== 'play') return; setMode('pause'); sound('open'); const on = (() => { try { return TLP_MUSIC.isEnabled(); } catch (e) { return false; } })();
+  panelUp('pause', `<div class="ew" role="dialog" aria-modal="true">${two(['Paused', 'متوقف'], 'h2')}<div class="ecol"><button type="button" class="go" data-first data-go="resume">${two(['Keep playing', 'تابع اللعب'])}</button><button type="button" class="eb2" data-go="again">${two(['Restart this room', 'أعد الغرفة'])}</button><button type="button" class="eb2" data-go="map">${two(['Rooms', 'الغرف'])}</button><button type="button" class="eb2" data-go="sound">${two(on ? ['Turn sound off', 'أوقف الصوت'] : ['Turn sound on', 'شغّل الصوت'])}</button><a class="eb2" href="index.html">${two(['Leave the facility', 'غادر المنشأة'])}</a></div></div>`);
+}
+$('#ePanel').addEventListener('click', e => {
+  const b = e.target.closest('[data-go], #eAv'); if (!b || mode === 'code') return; const g = b.dataset.go;
+  if (b.id === 'eAv') { try { TLP_AVATAR.open(); } catch (x) {} return; }
+  if (g === 'resume') { sound('close'); setMode('play'); } else if (g === 'again') play(lv); else if (g === 'next') play(lv + 1); else if (g === 'map') fade(() => { open(Math.min(lv, L.length - 1)); title(); }); else if (g === 'sound') { try { TLP_MUSIC.toggle(); } catch (x) {} mode = 'play'; pause(); } else play(+g);
+});
+
+/* ---------- Controls ---------- */
+const KEY = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'jump' };
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return; const typing = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
+  if (e.code === 'Escape') { if (mode === 'play') pause(); else if (mode === 'pause' || mode === 'code') setMode('play'); return; }
+  if (mode !== 'play' || typing) return;
+  if (KEY[e.code]) { keys[KEY[e.code]] = true; e.preventDefault(); } else if (e.code === 'KeyE' || e.code === 'Enter') { e.preventDefault(); useTerm(); } else if (e.code === 'KeyR' && !e.repeat) { d.dead = true; deadFor = .3; }
+});
+addEventListener('keyup', e => { if (KEY[e.code]) keys[KEY[e.code]] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (mode === 'play') pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+$('#ePause').onclick = pause; $('#eUse').innerHTML = `${touch ? '' : '<kbd>E</kbd>'} ${two(['Use the computer', 'استخدم الحاسوب'])}`; $('#eUse').onclick = useTerm;
+const st = $('#eStick'), knob = $('i', st), R = 52;
+const drag = e => { const r = st.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / R, y = (e.clientY - r.top - r.height / 2) / R; const n = Math.hypot(x, y); if (n > 1) { x /= n; y /= n; } stick.x = Math.abs(x) < .14 ? 0 : x; stick.y = Math.abs(y) < .14 ? 0 : y; knob.style.transform = `translate(${x * R}px, ${y * R}px)`; };
+st.addEventListener('pointerdown', e => { stick.id = e.pointerId; try { st.setPointerCapture(e.pointerId); } catch (x) {} drag(e); });
+st.addEventListener('pointermove', e => { if (e.pointerId === stick.id) drag(e); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => st.addEventListener(n, () => { stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; }));
+const jb = $('#eJump'); jb.addEventListener('pointerdown', e => { e.preventDefault(); touchJump = true; }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => jb.addEventListener(n, () => { touchJump = false; }));
+$('#esc').addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------- Start ---------- */
+if (!gl) panelUp('title', `<div class="eT">${two(['This game needs 3D graphics', 'هذه اللعبة تحتاج رسومات ثلاثية الأبعاد'], 'h1')}${two(['Turn on graphics acceleration in your browser settings, then restart it.', 'فعّل تسريع الرسومات من إعدادات المتصفح ثم أعد تشغيله.'], 'p')}<a class="go" href="webgame.html">${two(['Play the coding missions', 'العب مهمات البرمجة'])}</a></div>`);
+else {
+  gl.outputColorSpace = T.SRGBColorSpace; gl.debug.checkShaderErrors = false; size(); studio();
+  shadow = new T.Mesh(new T.PlaneGeometry(1.1, 1.1), new T.MeshBasicMaterial({ map: shaftTex, color: '#000', transparent: true, opacity: .62, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; scene.add(shadow, hero);
+  const dress = () => { try { if (!who) { who = TLP_3D.makeCharacter(); const g = new T.Group(); g.add(who.root); hero.add(g); } else who.build(); simplify(who.root); } catch (e) { console.warn('Avatar skipped:', e); } };
+  dress(); document.addEventListener('tlp-avatar-change', dress); addEventListener('tlp-auth-ready', () => { dress(); if (mode === 'title') title(); });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (mode === 'play') pause(); }); canvas.addEventListener('webglcontextrestored', () => { studio(); size(); });
+  const p = load(); open(Math.min(L.length - 1, p.stars.filter(Boolean).length)); title(); requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
+}
+// Read only by the browser tests.
+window.TLP_ESCAPE_VIEW = { state: () => ({ mode, lv, d, v, els, level, quality, soft }), play, put(o) { Object.assign(d, o); }, run, inp };
