@@ -26,7 +26,10 @@
     try { return window.TLP_VOL ? window.TLP_VOL.factor(kind) : 1; } catch (e) { return 1; }
   }
   // Handle music level logic.
-  function musicLevel() { return Math.max(.0001, .9 * volF('music')); }
+  // Mix loudness: the tracks were written too quietly for a room or projector. The compressor after this still
+  // catches the peaks, so raising this trades a little dynamic range for clear audible music.
+  var MUSIC_BOOST = 6;
+  function musicLevel() { return Math.max(.0001, MUSIC_BOOST * .9 * volF('music')); }
 
 
 
