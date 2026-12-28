@@ -472,6 +472,9 @@ function tab(n) {
   ['Gate', 'Alg', 'Mas', 'Ach'].forEach((k) => { $('#t' + k).setAttribute('aria-selected', k === n); $('#p' + k).hidden = k !== n; });
   try { localStorage.setItem('tlp-bonus-tab', n); } catch (e) {}
   renderProg();
+  // The two workshops are practice only (no scores), so Premium can unlock them without changing rankings.
+  const workshop = (n === 'Gate' || n === 'Alg') && window.TLP_PLAN && !TLP_PLAN.can('bonus.workshops');
+  if (workshop) { $('#p' + n).innerHTML = TLP_PLAN.lock('Workshops are Premium', 'The Logic Gate and Algorithm workshops are practice spaces with hints. Premium unlocks them. Mastery Missions stay free.'); return; }
   if (n === 'Gate') buildGate(); if (n === 'Alg') buildAlg(); if (n === 'Mas') buildMas(); if (n === 'Ach') renderAch();
 }
 $('#tGate').onclick = () => tab('Gate'); $('#tAlg').onclick = () => tab('Alg'); $('#tMas').onclick = () => tab('Mas'); $('#tAch').onclick = () => tab('Ach');

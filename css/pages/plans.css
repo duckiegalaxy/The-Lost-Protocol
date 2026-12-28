@@ -1,0 +1,13 @@
+﻿/* Plans page, locked-content card and promo. Same surfaces and buttons as the rest of the game. */
+.plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin: 18px 0; }
+.plan-card { display: flex; flex-direction: column; gap: 8px; min-height: 260px; }
+.plan-card h3 { margin: 0; }
+.plan-price { font: 800 26px/1.1 var(--sans); }
+.plan-price small { font: 600 13px var(--sans); color: var(--mut); }
+.plan-card ul { margin: 6px 0 0; padding-inline-start: 18px; }
+.plan-card li { margin: 4px 0; }
+.plan-note { color: var(--mut); font-size: 14px; max-width: 68ch; }
+.plan-lock, .plan-promo { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.plan-lock h3, .plan-promo p { margin: 0; }
+.plan-promo { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 14px 0; }
+.plan-promo-btns { display: flex; gap: 8px; flex-wrap: wrap; }

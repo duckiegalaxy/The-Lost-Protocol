@@ -26,7 +26,9 @@ const clean = (v, n) => String(v ?? "").replace(/[\u0000-\u001f\u007f<>]/g, " ")
 const DOMAIN = "learner.lostprotocol.app";
 const PATHS = ["g16", "g710", "g1112", "adult"];
 const DIFFS = ["beg", "int", "pro"];
-const MAX_LEARNERS = 60;
+// A teacher's classroom holds up to 20 learners. Institute accounts get a larger limit agreed with us (placeholder).
+const MAX_LEARNERS = 20;
+const MAX_LEARNERS_INSTITUTE = 200;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -40,7 +42,7 @@ Deno.serve(async (req) => {
   if (!u || !u.user) return json({ error: "signin" }, 401);
 
   const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: prof } = await admin.from("profiles").select("role").eq("id", u.user.id).single();
+  const { data: prof } = await admin.from("profiles").select("role, plan").eq("id", u.user.id).single();
   if (!prof || prof.role !== "parent") return json({ error: "not_educator" }, 403);
 
   let body;
@@ -51,7 +53,8 @@ Deno.serve(async (req) => {
     if (name.length < 2 || !PATHS.includes(grade) || !DIFFS.includes(diff)) return json({ error: "bad_request" }, 400);
     if (pw.length < 10 || pw.length > 72) return json({ error: "weak_password" }, 400);
     const { count } = await admin.from("learners").select("id", { count: "exact", head: true }).eq("parent_user_id", u.user.id).eq("created_by_educator", true);
-    if ((count ?? 0) >= MAX_LEARNERS) return json({ error: "limit_reached" }, 409);
+    const cap = prof.plan === "institute" ? MAX_LEARNERS_INSTITUTE : MAX_LEARNERS;
+    if ((count ?? 0) >= cap) return json({ error: "limit_reached" }, 409);
 
     const { data: pid, error: pidErr } = await admin.rpc("generate_player_id");
     if (pidErr || !pid) { console.error("player id failed"); return json({ error: "server" }, 500); }

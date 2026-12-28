@@ -280,6 +280,7 @@
           role: role,
           isAdmin: isAdmin,
           isTestAccount: isTest,
+          plan: ['premium', 'classroom', 'institute'].indexOf(profile && profile.plan) >= 0 ? profile.plan : 'free',
           displayName: (profile && profile.display_name) || supabaseUser.email.split('@')[0]
         };
 

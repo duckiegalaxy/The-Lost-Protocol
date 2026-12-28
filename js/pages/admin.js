@@ -178,6 +178,22 @@ const TABS = {
     return '<div class="kv"><div><b>' + profiles.length + '</b>accounts</div><div><b>' + learners.length + '</b>learners</div><div><b>' + bugs.length + '</b>bug reports</div><div><b>' + open + '</b>open bugs</div></div>' +
       (d ? '<h3>Diagnostics</h3><pre style="white-space:pre-wrap;font-size:13px">' + esc(JSON.stringify(d, null, 2)) + '</pre>' : '');
   },
+  // Plans. Administrators can use everything; this chooses which learners have Premium.
+  async access() {
+    const r = await A().supabase.from('profiles').select('id,display_name,role,is_admin,plan').order('created_at', { ascending: false }).limit(300);
+    if (r.error) {
+      if (/plan/i.test(String(r.error.message))) return '<h3>Plans</h3><p>Plans need one database step. Run <code>supabase/migrations/20261228000000_plans.sql</code> in the Supabase SQL editor, then open this tab again.</p>';
+      throw r.error;
+    }
+    const rows = r.data.map((p) => {
+      const admin = p.is_admin || p.role === 'admin';
+      const plan = admin ? 'Admin (everything)' : ({ free: 'Free', premium: 'Premium', classroom: 'Classroom', institute: 'Institute' })[p.plan || 'free'] || 'Free';
+      const opts = ['free', 'premium', 'classroom', 'institute'].map((k) => '<option value="' + k + '"' + ((p.plan || 'free') === k ? ' selected' : '') + '>' + ({ free: 'Free', premium: 'Premium', classroom: 'Classroom', institute: 'Institute' })[k] + '</option>').join('');
+      const action = admin ? '' : '<select data-plan-pick="' + esc(p.id) + '" aria-label="Plan">' + opts + '</select> <button type="button" class="row-btn" data-plan-set="' + esc(p.id) + '">Save</button>';
+      return '<tr><td>' + esc(p.display_name || '') + '</td><td>' + esc(p.role) + '</td><td>' + plan + '</td><td>' + action + '</td></tr>';
+    });
+    return '<p>Administrators can use everything. Choose which learners have Premium. A learner sees a change the next time they sign in.</p>' + table(['Name', 'Role', 'Plan', ''], rows);
+  },
   // Account list. Admin rights are intentionally read only here: they are only
   // granted through the Supabase SQL Editor, never from a web page.
   async users() {
@@ -445,6 +461,13 @@ async function show(name) {
 document.addEventListener('click', async (e) => {
   const t = e.target;
   if (t.matches('.tabs button')) { LG.stop(); return show(t.dataset.tab); }
+  if (t.dataset && t.dataset.planSet) {
+    const msg = document.getElementById('msg');
+    const pick = document.querySelector('[data-plan-pick="' + t.dataset.planSet + '"]');
+    const r = await A().supabase.rpc('admin_set_plan', { target: t.dataset.planSet, new_plan: pick ? pick.value : 'free' });
+    if (msg) msg.textContent = r.error ? 'Could not change the plan: ' + r.error.message : 'Plan updated.';
+    return show('access');
+  }
   const g = t.closest('[data-lg]');
   if (g) return g.dataset.lg === 'list' ? show('live') : g.dataset.lg === 'watch' ? LG.watch(g.dataset.code) : LG.send(g.dataset.cmd);
   if (t.closest('.stver button')) {
