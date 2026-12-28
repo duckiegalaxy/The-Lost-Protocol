@@ -787,6 +787,10 @@
       if (el.classList.contains('tools')) { tools = el; return; }
       links.appendChild(el);
     });
+    // Home is always the first thing in the menu.
+    var home = links.querySelector('a[href="index.html"]');
+    if (!home) { home = document.createElement('a'); home.className = 'navlink'; home.href = 'index.html'; home.innerHTML = '<span class="sp" aria-hidden="true"></span>Home'; }
+    links.insertBefore(home, links.firstChild);
     panel.appendChild(links);
     if (tools) {
       var tw = document.createElement('div');

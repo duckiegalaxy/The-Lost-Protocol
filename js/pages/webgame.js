@@ -618,7 +618,7 @@ const uiChoiceCards=(key,label,options,note)=>{
  const st=uiStats();
  const cards=options.map(([v,n])=>{
   const p=UI_PREMIUM[key+':'+v],locked=!!p&&!uiPremiumOK(key,v,st),on=String(uiDraft[key]??'')===v;
-  const status=locked?'Locked · '+p.t:p?'Premium':'Included';
+  const status=locked?'Locked · '+p.t:p?'Unlocked':'Included';
   return '<button class="ui-bg-choice'+(on?' on':'')+'" type="button" data-ui-key="'+key+'" data-ui-value="'+v+'" aria-pressed="'+(on?'true':'false')+'" aria-label="'+n+(locked?'. Locked: '+p.t:'')+'" title="'+(locked?'Locked — '+p.t:n)+'"'+(locked?' disabled':'')+'><span class="ui-bg-art" data-art="'+key+':'+v+'" aria-hidden="true"><i></i></span><b>'+n+'</b><small class="'+(locked?'is-locked':'')+'">'+status+'</small></button>';
  }).join('');
  return '<section class="ui-choice-section"><div class="ui-choice-head"><b>'+label+'</b><small>'+note+'</small></div><select id="ui-'+key+'" aria-label="'+label+'" hidden>'+options.map(([v,n])=>'<option value="'+v+'"'+(String(uiDraft[key])===v?' selected':'')+'>'+n+'</option>').join('')+'</select><div class="ui-bg-grid">'+cards+'</div></section>';

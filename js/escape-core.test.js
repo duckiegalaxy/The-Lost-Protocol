@@ -67,3 +67,13 @@ if (!process.argv[2]) {
   const bug = els.find(e => e.t === 'bug'); let p = C.at(bug, d.t + .05, d); Object.assign(d, { x: p.x, z: p.z - 1.6, vx: 0, vz: 0, y: 0, ready: 0, tapped: false }); run(14, { x: 0, z: 1, dash: true }); assert(d.got[bug.id] && !d.dead, 'dash smashes a bug');
   Object.assign(d, { x: 0, y: 0, z: 56.8, vy: 0 }); for (let i = 0; i < 12; i++) { d.ready = 0; d.tapped = false; run(20, { x: 0, z: 1, dash: true }); } assert(d.z < level.len && !d.done, 'dash does not pass the exit'); console.log('dash ok');
 }
+{ // Standing still is standing still: no tick may count as falling, and a computer cannot be walked through.
+  const level = C.LEVELS[0], v = { door: '"open"' }, els = C.build(level, v), d = C.start(level), still = { x: 0, z: 0 };
+  for (let i = 0; i < 600; i++) { C.step(level, els, v, d, still, 1 / 120); assert(d.on && d.y === 0 && d.x === 0, 'the robot shakes while standing'); }
+  const e = els.find(q => q.t === 'term'); Object.assign(d, { x: e.x, z: e.z - 2, save: [0, 0, 0] }); for (let i = 0; i < 240; i++) C.step(level, els, v, d, { x: 0, z: 1 }, 1 / 120);
+  assert(d.z < e.z, 'walked through the computer');
+  const shut = { door: '"closed"' }, E2 = C.build(level, shut), q = C.start(level); Object.assign(q, { x: -2, z: e.z - 1 }); for (let i = 0; i < 240; i++) C.step(level, E2, shut, q, { x: 0, z: 1 }, 1 / 120);
+  assert(q.z < e.z + 1.5, 'walked past broken code');
+  // A short tap is a small step.
+  const s = C.start(level); for (let i = 0; i < 60; i++) C.step(level, els, v, s, { x: i < 10 ? 1 : 0, z: 0 }, 1 / 120); assert(s.x > .05 && s.x < .35, 'tap moves ' + s.x); console.log('still ok, tap moves', s.x.toFixed(2), 'm');
+}

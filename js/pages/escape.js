@@ -227,6 +227,7 @@ function draw(e) {
       const f = new T.MeshBasicMaterial({ color: '#ff2f5e', transparent: true, opacity: .3, side: T.DoubleSide, depthWrite: false });
       o.field = mesh(g, G.box, f, 0, -2.5, 0, half * 2, 5, .1); o.bars = [-4.6, -3.4, -2.2, -1, 0].map(y => mesh(g, G.box, mats.bad, 0, y, 0, half * 2, .08, .14));
       [-3.2, 3.2].forEach(x => mesh(g, G.box, mats.dark, x, -2.5, 0, .4, 5.4, .5));
+      if (e.stop) { [...g.children].forEach(q => { q.position.y -= 4; }); o.tag = label(g, '{ BUG }', '#ffd0da', 0, -5.9, .2, 3.4); }
     }
   } else if (e.t === 'trap') { Object.assign(o, X.trap(e, g));
   } else if (e.t === 'laser') {
@@ -378,7 +379,7 @@ function frame(now) {
     if (e.t === 'gate') {
       const is = C.isOpen(e, level, v, d); o.k = lerp(o.k === 1 && !o.set ? 0 : o.k, is ? 1 : 0, Math.min(1, dt * 3.4)); o.set = true;
       if (e.exit) { o.leaves.forEach((q, i) => { q.position.x = (i ? 1 : -1) * o.k * 2.2; }); o.light.forEach(m => { m.material = is ? mats.good : mats.bad; }); }
-      else { const s = Math.max(.001, 1 - o.k); o.field.material.opacity = (.2 + Math.sin(clock * 5) * .06) * s; o.field.visible = o.k < .95; o.bars.forEach(b => { b.visible = o.k < .95; b.scale.x = (level.half || 7) * 2 * s; }); }
+      else { const s = Math.max(.001, 1 - o.k); o.field.material.opacity = (.2 + Math.sin(clock * 5) * .06) * s; o.field.visible = o.k < .95; if (o.tag) o.tag.visible = o.k < .3; o.bars.forEach(b => { b.visible = o.k < .95; b.scale.x = (level.half || 7) * 2 * s; }); }
     } else if (o.trap) { X.moveTrap(o, e, d, dt); if (e.k === 'press') o.move.visible = e.z > d.z - 1.6; }
     else if (e.t === 'laser') { const on = C.lit(e, t, d); o.beams.forEach((b, i) => { b.visible = on; if (i % 2) b.scale.x = b.scale.z = .3 + Math.sin(clock * 40 + i) * .05; }); o.eyes.forEach(m => { m.material = on ? mats.bad : mats.good; }); }
     else if (e.t === 'drone') { o.spin.rotation.y = clock * 5; g.position.y += Math.sin(clock * 4 + e.z) * .08; }
@@ -393,14 +394,14 @@ function frame(now) {
   if (lampMesh) { const c = tmpC; lamps.forEach((q, i) => { const far = Math.abs(q.z - d.z); q.on = lerp(q.on, ok && clock - woke > far * .035 ? 1 : q.r > .86 ? .22 * flick : .03, Math.min(1, dt * 9)); c.set(level.a).lerp(white, q.on * .55).multiplyScalar(.05 + q.on * .95); lampMesh.setColorAt(i, c); }); lampMesh.instanceColor.needsUpdate = true; }
 
   /* The player's avatar */
-  const run = Math.hypot(d.vx, d.vz), moving = busy && !d.dead && run > .6;
+  const run = Math.hypot(d.vx, d.vz), moving = busy && !d.dead && run > .5;
   if (moving && Math.hypot(inp.x, inp.z) > .1) { const a = Math.atan2(d.vx, -d.vz); let q = (a - face + Math.PI * 3) % (Math.PI * 2) - Math.PI; face += q * Math.min(1, dt * 14); }
-  hero.position.set(d.x, d.y - 8 * falling * falling, -d.z); if (falling && who) hero.rotation.z = falling * 1.4; else hero.rotation.z = 0; hero.rotation.y = mode === 'title' ? -.25 + Math.sin(clock * .5) * .2 : face; lean = lerp(lean, moving && d.on ? .13 : d.on ? 0 : -.08, Math.min(1, dt * 10)); hero.children[0] && (hero.children[0].rotation.x = lean);
+  hero.position.set(d.x, d.y - 8 * falling * falling, -d.z); if (falling && who) hero.rotation.z = falling * 1.4; else hero.rotation.z = 0; hero.rotation.y = mode === 'title' ? -.25 : face; lean = lerp(lean, moving && d.on ? .13 : d.on ? 0 : -.08, Math.min(1, dt * 10)); hero.children[0] && (hero.children[0].rotation.x = lean);
   const gone = d.dead ? Math.max(0, deadFor / .75) : 1; squashV += (-(squash - 1) * 190 - squashV * 13) * dt; squash = clamp(squash + squashV * dt, .6, 1.4); { const s = .47 * (d.dead ? gone * gone : 1), q = calm() ? 1 : squash; hero.scale.set(s * (2 - q), s * q, s * (2 - q)); }
   if (moving && d.on && (dustT -= dt) < 0) { dustT = .16; burst(d.x, d.y + .05, -d.z, 1, '#9fb2e0'); }
   if (t < d.dash && !d.dead) burst(d.x, d.y + .5, -d.z, 2, level.a);
   friends(dt, t); hero.visible = gone > .02 && !(mode === 'film' && film && film.fly && film.t < film.for * .55);
-  if (who) who.update(clock, calm() ? 0 : dt, canvas, moving || (busy && !d.on));
+  if (who) who.update(clock * .75, calm() ? 0 : dt, canvas, moving || (busy && !d.on && d.air > .06), true);
   uni.me.value.set(d.x, d.y, -d.z); torch.position.set(d.x + .6, d.y + 3.4, -d.z + 1.8); glow.position.set(d.x * .4, d.y + 4, -d.z - 9); glow.intensity = lerp(16, 34, power) * flick; sun.target.position.set(d.x, 0, -d.z - 6); sun.position.set(d.x - 4, 12, -d.z + 5);
   // The shadow on the ground shows where a jump will land.
   let under = null; els.forEach(e => { if (e.t !== 'plat') return; const p = C.at(e, t, d); if (Math.abs(d.x - p.x) < e.w / 2 && Math.abs(d.z - p.z) < e.d / 2 && p.y <= d.y + .1 && (under === null || p.y > under)) under = p.y; });
@@ -487,6 +488,7 @@ function tick() {
   const n = C.nearTerm(els, d), can = !!n && !level.terms[n.id].ok(v) && !d.dead; show('#eUse', can);
   // The exit explains itself when the code is right but something is still missing.
   if (level.radio) while (radioAt < level.radio.length && d.z > level.radio[radioAt][0]) radio(level.radio[radioAt++]);
+  { const s = els.find(q => q.stop && !q.open && d.z > q.z - 1.3 && d.z < q.z); if (s && Math.abs(inp.z) > .3 && clock - seenLift > 5) { seenLift = clock; toast(['A bug blocks the way. Fix the computer to open it.', 'خلل يسد الطريق. أصلح الحاسوب لتفتحه.'], 2800); } }
   if (!level.city && d.z > level.len - 2.4 && !C.isOpen(els[els.length - 1], level, v, d) && clock - seenLift > 4) { seenLift = clock; toast(!C.fixed(level, v) && !level.boss ? ['Locked. Find the computer and fix the code.', 'مغلق. ابحث عن الحاسوب وأصلح الكود.'] : level.boss ? ['The guardian holds this door. Beat it first.', 'الحارس يمسك هذا الباب. اهزمه أولاً.'] : level.wait[0] === 'keys' ? ['The code is right. Now bring both keys.', 'الكود صحيح. الآن أحضر المفتاحين.'] : ['The code is right, but some bugs are left. Go back and jump on them.', 'الكود صحيح، لكن بقيت حشرات. ارجع واقفز فوقها.'], 3200); }
 }
 const WHO = { l: ['Dr. Lena Voss', 'د. لينا فوس', '#ffd23f'], u: ['Unison', 'Unison', '#6ff3ff'], v: ['VIRUS', 'الفيروس', '#ff3f6e'], s: ['Nexus City', 'مدينة نيكسس', '#b9c6ff'] };

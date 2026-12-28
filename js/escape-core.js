@@ -7,7 +7,7 @@
  */
 (function (root) {
   'use strict';
-  var R = .36, TALL = 1.35, SPEED = 6.6, JUMP = 10.9, GRAV = 27, LAVA = -1.6;
+  var R = .36, TALL = 1.35, SPEED = 5.8, JUMP = 10.9, GRAV = 27, LAVA = -1.6;
 
   /* ---------- Room pieces ---------- */
   // Solid with its top at y. o: h height, move {ax, amp, per, ph}, fall, belt, id.
@@ -22,7 +22,7 @@
   function key(id, x, y, z, color) { return { t: 'key', id: id, x: x, y: y, z: z, color: color }; }
   function pad(x, y, z, power) { return { t: 'pad', x: x, y: y, z: z, power: power }; }
   function check(y, z, x) { return { t: 'check', x: x || 0, y: y, z: z }; }
-  function term(id, x, y, z) { return { t: 'term', id: id, x: x, y: y, z: z }; }
+  function term(id, x, y, z) { return { t: 'term', id: id, x: x, y: y, z: z, w: 1.8, d: .8, h: 2.3 }; }
   function gate(id, z, open, y) { return { t: 'gate', id: id, x: 0, y: (y || 0) + 5, z: z, w: 30, h: 5, d: .5, open: open }; }
   function sign(text, x, y, z) { return { t: 'sign', text: text, x: x, y: y, z: z }; }
 
@@ -195,6 +195,8 @@
   function build(level, v) {
     var n = {}, els = level.make(v);
     els.forEach(function (e) { if (!e.id) { n[e.t] = (n[e.t] || 0) + 1; e.id = e.t + n[e.t]; } });
+    // A wall of energy behind every computer: nobody walks past broken code.
+    if (!level.boss) els.filter(function (e) { return e.t === 'term'; }).forEach(function (e) { els.push({ t: 'gate', id: 'stop' + e.id, stop: e.id, x: 0, y: e.y + 9, z: e.z + 1.5, w: 30, h: 9, d: .4, open: level.terms[e.id].ok(v) }); });
     var y = exitY(els, level.len);
     els.push(F(level.len, level.len + 9, y, { id: 'hall' }));
     els.push({ t: 'gate', id: 'exit', x: 0, y: y + 5, z: level.len, w: 30, h: 5, d: .5, exit: true });
@@ -205,7 +207,7 @@
 
   // d holds everything that changes while playing, so a copy of it is a saved moment.
   function start(level) {
-    return { t: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, on: true, air: 0, want: 9, held: false, ground: null, fall: {}, got: {}, keys: {}, dead: false, deaths: 0, save: [0, 0, 0], savedId: '', rise: null, done: false, dash: 0, ready: 0, tapped: false, fx: 0, fz: 1, cause: '', boss: level.boss ? { hp: 3, mode: 'guard', t: 0, n: -1, px: 0, pz: 0, fx: 0, fz: BZ } : null, bugsLeft: level.make(level.v).filter(function (e) { return e.t === 'bug'; }).length, ev: [] };
+    return { t: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, on: true, air: 0, want: 9, held: false, ground: null, fall: {}, got: {}, keys: {}, dead: false, deaths: 0, save: [0, 0, 0], savedId: '', rise: null, done: false, dash: 0, ready: 0, tapped: false, pace: 0, fx: 0, fz: 1, cause: '', boss: level.boss ? { hp: 3, mode: 'guard', t: 0, n: -1, px: 0, pz: 0, fx: 0, fz: BZ } : null, bugsLeft: level.make(level.v).filter(function (e) { return e.t === 'bug'; }).length, ev: [] };
   }
   function at(e, t, d) {
     var x = e.x, y = e.y, z = e.z, m = e.move;
@@ -220,7 +222,7 @@
   }
   function lavaY(level, d) { return LAVA + (d.rise == null ? 0 : (d.t - d.rise) * level.rise.speed); }
   function isOpen(e, level, v, d) { return e.exit ? fixed(level, v) && (!level.open || level.open(d)) : e.open; }
-  function solid(e) { return e.t === 'plat' || e.t === 'gate'; }
+  function solid(e) { return e.t === 'plat' || e.t === 'gate' || e.t === 'term'; }
 
   /* ---------- Guardians ---------- */
   // d.boss: hp, mode (guard: shield up, open: can be hit, dead), t: when the mode began, n: the attack number,
@@ -275,8 +277,10 @@
     }
     d.t = t;
     for (var id in d.fall) if (t - d.fall[id] > 3.4) delete d.fall[id];
-    var len = Math.hypot(inp.x, inp.z), s = len > 1 ? 1 / len : 1, k = Math.min(1, dt * (d.on ? 14 : 8));
-    d.vx += (inp.x * s * SPEED - d.vx) * k; d.vz += (inp.z * s * SPEED - d.vz) * k;
+    var len = Math.hypot(inp.x, inp.z), s = len > 1 ? 1 / len : 1, k = Math.min(1, dt * (d.on ? len > .1 ? 14 : 22 : 8));
+    // A tap is a small careful step; holding the key builds up to a run.
+    d.pace = len > .1 ? Math.min(1, d.pace + dt * 2.6) : 0; var speed = SPEED * (.4 + .6 * d.pace);
+    d.vx += (inp.x * s * speed - d.vx) * k; d.vz += (inp.z * s * speed - d.vz) * k;
     // A jump pressed just before landing, or just after leaving an edge, still counts.
     if (inp.jump && !d.held) d.want = 0; else d.want += dt;
     if (d.want < .13 && d.air < .11) { d.vy = JUMP; d.on = false; d.air = 1; d.want = 9; d.ground = null; d.ev.push('jump'); d.cut = true; }
@@ -290,7 +294,7 @@
     if (t < d.dash) { d.vx = d.fx * 16; d.vz = d.fz * 16; d.vy = 0; }
 
     var solids = [], half = (level.half || 7) - R;
-    for (i = 0; i < els.length; i++) { e = els[i]; if (!solid(e) || e.t === 'gate' && isOpen(e, level, v, d) || e.t === 'plat' && Math.abs(e.z - d.z) > e.d / 2 + 6) continue; b = at(e, t, d); solids.push({ e: e, x: b.x, y: b.y, z: b.z, X: e.w / 2 + R, Z: e.d / 2 + R, lo: b.y - e.h }); }
+    for (i = 0; i < els.length; i++) { e = els[i]; if (!solid(e) || e.t === 'gate' && isOpen(e, level, v, d) || e.t === 'plat' && Math.abs(e.z - d.z) > e.d / 2 + 6) continue; b = at(e, t, d); var up = e.t === 'term' ? e.h : 0; solids.push({ e: e, x: b.x, y: b.y + up, z: b.z, X: e.w / 2 + R, Z: e.d / 2 + R, lo: b.y + up - e.h }); }
     var hits = function (q) { return Math.abs(d.x - q.x) < q.X && Math.abs(d.z - q.z) < q.Z && d.y < q.y - .01 && d.y + TALL > q.lo + .01; };
     var side = function (ax, size) {
       solids.forEach(function (q) {
@@ -306,6 +310,8 @@
     var was = d.y, fell = d.vy, on = null;
     d.y += d.vy * dt;
     solids.forEach(function (q) {
+      // Without the first test a robot that stands still counts as falling in most ticks.
+      if (d.vy <= 0 && was >= q.y - .001 && d.y <= q.y && Math.abs(d.x - q.x) < q.X && Math.abs(d.z - q.z) < q.Z) { d.y = q.y; on = q.e; return; }
       if (!hits(q)) return;
       if (d.vy <= 0 && was >= q.y - .45) { d.y = q.y; on = q.e; } else if (d.vy > 0 && was + TALL <= q.lo + .3) { d.y = q.lo - TALL; d.vy = 0; }
     });

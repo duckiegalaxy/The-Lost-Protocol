@@ -47,21 +47,20 @@ const views = [];
 let lite = false, late = 0, lastFrame = 0;
 // soft: the browser has no graphics card to use (often "graphics acceleration" is off in its settings), so the
 // processor draws. The world behind the page is then drawn sharply once and stays still, which leaves the time for
-// the characters; if it is still too slow, this visit continues with the flat page.
+// the characters; if it is still too slow, they are drawn less often.
 let soft = false, slow = 0;
 const tooSlow = () => { try { return sessionStorage.getItem('tlp-flat') === '1'; } catch (e) { return false; } };
-function goFlat() {
-  try { sessionStorage.setItem('tlp-flat', '1'); } catch (e) {}
-  views.forEach(v => v.swap(true));
-  const c = document.documentElement.classList; c.remove('has-3d'); c.add('no-3d');
-  document.dispatchEvent(new CustomEvent('tlp-flat'));
+// Characters keep their 3D picture and are only drawn less often. A mission board has to answer at once, so it goes flat.
+function easeOff() {
+  if (views.some(v => v.board)) try { sessionStorage.setItem('tlp-flat', '1'); } catch (e) {}
+  views.forEach(v => { if (v.board) v.swap(true); else v.gap = Math.min(500, Math.max(62, v.gap) * 2); });
 }
 function makeRenderer(canvas, board) {
   // Smooth edges cost the processor more than half its speed on a mission board, so only the other pictures get them.
   const o = { canvas, alpha: true, antialias: !(soft && board), powerPreference: 'low-power', failIfMajorPerformanceCaveat: !soft };
+  if (board && tooSlow()) throw new Error('This computer draws the flat board.');
   if (soft) return new T.WebGLRenderer(o);
   try { return new T.WebGLRenderer(o); } catch (e) {
-    if (tooSlow()) throw e;
     const r = new T.WebGLRenderer({ ...o, antialias: !board, failIfMajorPerformanceCaveat: false });
     soft = true; goLite(); setTimeout(tellSoft, 4000);
     return r;
@@ -91,7 +90,7 @@ function makeView(canvas, fov, tick, maxFps) {
   // Asking the graphics card for compile errors freezes the page, and the scenes are fixed.
   renderer.debug.checkShaderErrors = false;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(fov, 1, .1, 120);
-  const v = { canvas, renderer, scene, camera, tick, on: false, last: 0, t: 0, drawn: 0, gap: lite ? 62 : maxFps ? 1000 / maxFps - 4 : 0, resized: null };
+  const v = { board: !maxFps && canvas.closest('.game-stage'), canvas, renderer, scene, camera, tick, on: false, last: 0, t: 0, drawn: 0, gap: lite ? 62 : maxFps ? 1000 / maxFps - 4 : 0, resized: null };
   const size = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
@@ -151,8 +150,8 @@ function loop(now) {
   const calm = still();
   // 40 more late frames (under 25 a second) than good ones means this device is struggling.
   if (!lite && wait < 1000) { late = Math.max(0, late + (wait > 40 ? 1 : -1)); if (late > 40) goLite(); }
-  // Under 10 pictures a second for a while: even the light drawing is too much here.
-  if (soft && wait < 1000 && (slow = Math.max(0, slow + (wait > 100 ? 1 : -1))) > 40) { soft = false; goFlat(); }
+  // Under 10 pictures a second for a while: draw less often.
+  if (soft && wait < 1000 && (slow = Math.max(0, slow + (wait > 100 ? 1 : -1))) > 40) { slow = 0; easeOff(); }
   for (let i = views.length - 1; i >= 0; i--) {
     const v = views[i];
     if (cover && !cover.contains(v.canvas)) continue;
@@ -499,24 +498,25 @@ function makeCharacter(look) {
     act(name) { if (!still() && ACTS[name]) act = { name, k: 0 }; },
     talk(ms) { talkUntil = performance.now() + ms; },
     // canvas: used to aim the head at the pointer. walk: limbs swing while travelling.
-    update(t, dt, canvas, walk) {
+    // steady: a game character. It ignores the pointer and stands still when it is not walking.
+    update(t, dt, canvas, walk, steady) {
       // Measuring the page on every picture is slow; four times a second is enough to aim the eyes.
       if (!box || t - boxAt > .25 || t < boxAt) { box = canvas.getBoundingClientRect(); boxAt = t; }
-      const r = box, calm = !dt;
+      const r = box, calm = !dt, fixed = calm || steady;
       const tx = Math.max(-1, Math.min(1, (pointer.x - r.left - r.width / 2) / (innerWidth * .4)));
       const ty = Math.max(-1, Math.min(1, (pointer.y - r.top - r.height * .4) / (innerHeight * .5)));
-      lx = calm ? 0 : lerp(lx, tx, Math.min(1, dt * 7)); ly = calm ? 0 : lerp(ly, ty, Math.min(1, dt * 7));
+      lx = fixed ? 0 : lerp(lx, tx, Math.min(1, dt * 7)); ly = fixed ? 0 : lerp(ly, ty, Math.min(1, dt * 7));
       const p = { y: 0, ry: lx * .22, rz: 0, hx: ly * .28, hy: lx * .55, hz: 0, al: .25 + Math.sin(t * 2) * .06, ar: .25 + Math.sin(t * 2 + 1) * .06, alx: 0, arx: 0, leg: 0, sq: 1 + Math.sin(t * 2.4) * .014, x: 0, sc: 1, glow: 1, shut: false };
       let mood = '';
       if (walk) { const s = Math.sin(t * 20); p.alx = s * .9; p.arx = -s * .9; p.leg = s * .7; }
-      else if (!act && !calm) own(t, p);
+      else if (steady) { p.al = p.ar = .25; p.sq = 1 + Math.sin(t * 2.4) * .006; } else if (!act && !calm) own(t, p);
       if (act) {
         const a = ACTS[act.name]; act.k += dt / a[0];
         if (act.k >= 1 || calm) act = null; else { a[1](act.k, p); mood = FACE[act.name] || ''; }
       }
       body.position.set(p.x, p.y, 0); body.rotation.set(0, p.ry, p.rz);
       body.scale.set((2 - p.sq) * p.sc, p.sq * p.sc, (2 - p.sq) * p.sc); shine.emissiveIntensity = 1.3 * p.glow;
-      head.rotation.set(p.hx, p.hy, p.hz); head.position.y = 1.82 + Math.sin(t * 2.4) * .02;
+      head.rotation.set(p.hx, p.hy, p.hz); head.position.y = 1.82 + (steady ? 0 : Math.sin(t * 2.4) * .02);
       armL.rotation.set(p.alx, 0, -p.al); armR.rotation.set(p.arx, 0, p.ar);
       legL.rotation.x = p.leg; legR.rotation.x = -p.leg;
       if (core) core.scale.setScalar(1 + Math.sin(t * 3.4) * .1);
@@ -584,7 +584,15 @@ function say(en, ar, actName, announce) {
 }
 
 // A pedestal with orbiting rings and code cubes, used for the large heroes.
-function heroHost(holder, zoom, look) {
+function heroHost(holder, zoom, look, again) {
+  try { heroView(holder, zoom, look); $$('.b3-flat', holder).forEach(e => e.remove()); } catch (e) {
+    // The graphics card can be busy for a while: show the flat robot meanwhile and keep trying.
+    $$('.b3-canvas', holder).forEach(c => c.remove()); again = again || 0;
+    if (!$('.b3-flat', holder) && window.TLP_AVATAR) { const f = document.createElement('div'); f.className = 'b3-flat'; f.innerHTML = TLP_AVATAR.svg(look || TLP_AVATAR.get(), 240); holder.appendChild(f); }
+    if (again < 8) setTimeout(heroHost, 2500, holder, zoom, look, again + 1);
+  }
+}
+function heroView(holder, zoom, look) {
   const canvas = document.createElement('canvas');
   canvas.className = 'b3-canvas'; canvas.setAttribute('aria-hidden', 'true');
   holder.appendChild(canvas);
@@ -1538,7 +1546,9 @@ let tries = 0;
 function start() {
   const file = location.pathname.split('/').pop().replace('.html', ''), book = /^archives/.test(file), page = book ? BOOK : PAGES[file], root = document.documentElement;
   const hero = $('#home .hero'), hub = $('.hero-stage'), intro = $('#intro'), at = page && page[1] && $(page[1]), look = page && page[0] ? crewLook(page[0]) : undefined;
-  try { if (intro) tunnel(intro); if (!book && file !== 'history') world(); } catch (e) { $$('.b3-cover, #b3World').forEach(c => c.remove()); if (tries++ < 2) setTimeout(start, 2500); else document.documentElement.classList.add('no-3d'); return; }
+  // Without its world the page still has its characters.
+  try { if (intro) tunnel(intro); } catch (e) { $$('.b3-cover').forEach(c => c.remove()); }
+  try { if (!book && file !== 'history') world(); } catch (e) { $$('#b3World').forEach(c => c.remove()); }
   if (window.TLP_ARENA) TLP_ARENA.mount = mountArena;
   // The opening story can already be playing when this file is ready.
   document.addEventListener('tlp-story', tellStory); tellStory();

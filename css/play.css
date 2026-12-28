@@ -400,6 +400,7 @@ html[data-theme="light"] .mini-pan > .mini-stage { background: color-mix(in srgb
 
 /* ---- Home page robot: level with the title, and always on screen ---- */
 .page-home #home .hero:has(> .b3-slot) { align-items: start; }
+.b3-flat { position: absolute; inset: 0; display: grid; place-items: center; }
 .b3-slot { align-self: stretch; } html.no-3d .b3-slot { display: none; }
 .page-home .b3-home { position: sticky; top: 84px; }
 .page-home .b3-home.mini { position: fixed; z-index: 60; top: auto; right: 14px; bottom: 14px; width: 190px; height: 190px; animation: b3Mini .35s cubic-bezier(.3, 1.4, .5, 1); }

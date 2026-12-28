@@ -86,10 +86,8 @@
     }
     return out;
   }
-  // Advanced analytics (Premium). Free players see a locked card; administrators and Premium players see the table.
+  // Stars in each chapter, and which chapters to replay.
   function advancedHTML() {
-    if (!window.TLP_PLAN) return '';
-    if (!TLP_PLAN.can('analytics.advanced')) return TLP_PLAN.lock('Advanced analytics are Premium', 'See the stars in each chapter and the chapters to replay next. Your saved progress is not changed.');
     var d = chapterDetail(), ids = Object.keys(d);
     if (!ids.length) return '<h3 style="margin-top:28px">Advanced analytics</h3><p>Play a few levels and your chapter stars appear here.</p>';
     ids.sort(function (a, b) { return Number(a) - Number(b); });
@@ -104,7 +102,7 @@
       '<table class="plan-table"><thead><tr><th>Chapter</th><th>Levels solved</th><th>Stars</th><th>Score</th></tr></thead><tbody>' + rows + '</tbody></table>';
   }
 
-  // Sign-in is restored after this page first draws, so the Premium check runs again once it is ready.
+  // Sign-in is restored after this page first draws, so the table is filled again once it is ready.
   function refreshAdvanced() {
     var fill = function () { var el = document.getElementById('advBox'); if (el) el.innerHTML = advancedHTML(); };
     fill();

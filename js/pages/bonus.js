@@ -472,9 +472,6 @@ function tab(n) {
   ['Gate', 'Alg', 'Mas', 'Ach'].forEach((k) => { $('#t' + k).setAttribute('aria-selected', k === n); $('#p' + k).hidden = k !== n; });
   try { localStorage.setItem('tlp-bonus-tab', n); } catch (e) {}
   renderProg();
-  // The two workshops are practice only (no scores), so Premium can unlock them without changing rankings.
-  const workshop = (n === 'Gate' || n === 'Alg') && window.TLP_PLAN && !TLP_PLAN.can('bonus.workshops');
-  if (workshop) { $('#p' + n).innerHTML = TLP_PLAN.lock('Workshops are Premium', 'The Logic Gate and Algorithm workshops are practice spaces with hints. Premium unlocks them. Mastery Missions stay free.'); return; }
   if (n === 'Gate') buildGate(); if (n === 'Alg') buildAlg(); if (n === 'Mas') buildMas(); if (n === 'Ach') renderAch();
 }
 $('#tGate').onclick = () => tab('Gate'); $('#tAlg').onclick = () => tab('Alg'); $('#tMas').onclick = () => tab('Mas'); $('#tAch').onclick = () => tab('Ach');
@@ -494,6 +491,6 @@ window.BONUS = { evalCircuit, genSteps, PUZZLES, ALGS, get comps() { return comp
 
     let lp = 'g710'; try { lp = localStorage.getItem('tlp-path') || 'g710'; } catch (e) {}
     if (!admin && lp === 'g16') { $('#tMas').hidden = true; $('#pMas').hidden = true; }
-    loadLocal(); await loadCloud(); $('#app').hidden = false; if (window.TLP_PLAN) TLP_PLAN.promo(document.getElementById('planPromo'), 'bonus'); let _bt = 'Gate'; try { const _s = localStorage.getItem('tlp-bonus-tab'); if (_s && ['Gate','Alg','Mas','Ach'].includes(_s)) _bt = _s; } catch (e) {} tab(_bt);
+    loadLocal(); await loadCloud(); $('#app').hidden = false; let _bt = 'Gate'; try { const _s = localStorage.getItem('tlp-bonus-tab'); if (_s && ['Gate','Alg','Mas','Ach'].includes(_s)) _bt = _s; } catch (e) {} tab(_bt);
   } catch (e) { g.hidden = false; g.textContent = 'Something went wrong: ' + (e && e.message || e); }
 })();
