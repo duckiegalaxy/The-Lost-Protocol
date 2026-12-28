@@ -24,13 +24,15 @@ function load() {
   // The first version kept a plain list in the old order of rooms.
   if (p && Array.isArray(p.stars)) { const o = { stars: {}, best: {} }; C.OLD.forEach((id, i) => { o.stars[id] = p.stars[i]; o.best[id] = (p.best || [])[i]; }); p = o; }
   const s = p && p.stars || {}, b = p && p.best || {};
-  return { stars: L.map(l => clamp(Math.floor(+s[l.id]) || 0, 0, 3)), best: L.map(l => Math.max(0, +b[l.id]) || 0), story: !!(p && p.story) };
+  return { stars: L.map(l => clamp(Math.floor(+s[l.id]) || 0, 0, 3)), best: L.map(l => Math.max(0, +b[l.id]) || 0), story: !!(p && p.story), trail: p && typeof p.trail === 'string' ? p.trail : 'none' };
 }
 // The best run of each room, as x, y, z ten times a second, so the player can race it.
 const ghostKey = n => store().replace('tlp-escape:', 'tlp-escape-ghost:') + ':' + (n < 0 ? 'prologue' : L[n].id) + '2';
 function loadGhost(n) { try { const g = JSON.parse(localStorage.getItem(ghostKey(n))); if (Array.isArray(g) && g.length < 4000 && g.every(Number.isFinite)) return g; } catch (e) {} return null; }
-function keep(p) { const o = { stars: {}, best: {}, story: p.story }; L.forEach((l, i) => { if (p.stars[i]) o.stars[l.id] = p.stars[i]; if (p.best[i]) o.best[l.id] = p.best[i]; }); try { localStorage.setItem(store(), JSON.stringify(o)); } catch (e) {} }
+function keep(p) { const o = { stars: {}, best: {}, story: p.story, trail: p.trail }; L.forEach((l, i) => { if (p.stars[i]) o.stars[l.id] = p.stars[i]; if (p.best[i]) o.best[l.id] = p.best[i]; }); try { localStorage.setItem(store(), JSON.stringify(o)); } catch (e) {} }
 const nextRoom = p => { const i = p.stars.findIndex(x => !x); return i < 0 ? L.length - 1 : i; };
+// Trails behind the robot: stars open them, and a new one is put on at once.
+const TRAILS = [['none', 0, 'Off', 'بدون', '#5b6aa8'], ['spark', 1, 'Spark', 'شرارة', '#ffd23f'], ['fire', 9, 'Fire', 'نار', '#ff7a2b'], ['code', 21, 'Code', 'كود', '#3dffa2'], ['rainbow', 36, 'Rainbow', 'قوس قزح', '#ff5cc8'], ['star', 60, 'Galaxy', 'مجرة', '#b48bff']];
 const total = p => p.stars.reduce((a, b) => a + (b || 0), 0);
 
 /* ---------- Renderer ---------- */
@@ -181,12 +183,50 @@ function studio() {
 
 /* ---------- One room ---------- */
 let lv = 0, level = L[0], v = {}, els = [], d = null, room = null, parts = new Map(), who = null, hero = new T.Group(), shadow, sparks = [], bits, embers, lampMesh, screens = {}, power = .12, face = 0, aim = 0, lean = 0;
+const ghostSkin = soft ? new T.MeshBasicMaterial({ color: '#8fe0ff', transparent: true, opacity: .4, depthWrite: false }) : new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 1 } }, // a hologram: bright at the edges, clear in the middle
+  vertexShader: 'varying vec3 n, w; void main() { vec4 p = modelViewMatrix * vec4(position, 1.); n = normalize(normalMatrix * normal); w = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
+  fragmentShader: 'uniform float k; varying vec3 n, w; void main() { float r = 1. - abs(dot(normalize(n), normalize(w))); gl_FragColor = vec4(mix(vec3(.16, .55, .9), vec3(.75, .97, 1.), r), k * (.3 + .7 * r * r)); }' }), ghostHide = new T.MeshBasicMaterial({ colorWrite: false }); let rivalWho = null, raceAt = 0;
+// The ghost is the player's own robot, see-through. Each part first fills the depth only, so inner parts do not show.
+// Without a graphics card it stays two simple shapes, which costs nothing.
+function ghostBody() {
+  if (soft || rivalWho) return; try { rivalWho = TLP_3D.makeCharacter(); } catch (e) { return; } const l = []; rivalWho.root.traverse(o => { if (o.isMesh) l.push(o); else if (o.isSprite || o.isPoints) o.visible = false; });
+  l.forEach(o => { if (o.material.transparent) { o.visible = false; return; } o.material = ghostSkin; o.renderOrder = 6; const q = new T.Mesh(o.geometry, ghostHide); q.renderOrder = 5; o.add(q); });
+  ghost.children.forEach(o => { o.visible = false; }); const g = new T.Group(); g.scale.setScalar(.47); g.add(rivalWho.root); ghost.add(g);
+}
+/* The trail: one flat ribbon behind the robot, drawn once per frame, with a sharp picture along it. */
+const RIB = 46, ribbon = (() => {
+  const g = new T.BufferGeometry(), n = RIB * 2, ix = []; for (let i = 0; i < RIB - 1; i++) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(n * 2), 2)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(n * 4).fill(1), 4)); g.setIndex(ix);
+  const m = new T.Mesh(g, new T.MeshBasicMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, vertexColors: true, fog: false })); m.frustumCulled = false; m.visible = false; m.renderOrder = 3; scene.add(m); return m;
+})();
+let ribPts = [], ribLen = 0, trail = 'none'; const ribArt = {};
+function trailArt(k) {
+  if (ribArt[k]) return ribArt[k]; const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d'), fill = (y0, y1, l) => { const q = g.createLinearGradient(0, y0, 0, y1); l.forEach(([a, b]) => q.addColorStop(a, b)); g.fillStyle = q; g.fillRect(0, 0, 512, 256); };
+  if (k === 'spark') fill(0, 256, [[0, 'rgba(255,210,63,0)'], [.3, 'rgba(255,210,63,.55)'], [.5, '#fffbe0'], [.7, 'rgba(255,210,63,.55)'], [1, 'rgba(255,210,63,0)']]);
+  else if (k === 'fire') { [['#ff3b1f', 118, 34], ['#ff8a1f', 84, 26], ['#ffe04d', 46, 16]].forEach(([q, h, w], n) => { g.fillStyle = q; g.beginPath(); for (let x = 0; x <= 512; x += 4) g.lineTo(x, 128 - h + w * Math.sin(x / 512 * Math.PI * (4 + n * 2)) * .6); for (let x = 512; x >= 0; x -= 4) g.lineTo(x, 128 + h - w * Math.sin(x / 512 * Math.PI * (6 - n * 2) + 1) * .6); g.fill(); }); }
+  else if (k === 'code') { fill(0, 256, [[0, 'rgba(5,40,30,.0)'], [.12, 'rgba(5,46,34,.85)'], [.88, 'rgba(5,46,34,.85)'], [1, 'rgba(5,40,30,0)']]); g.fillStyle = '#3dffa2'; g.font = '800 84px Consolas, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; [['1', 0, '{', 1], [0, 1, '}', ';']].forEach((r, y) => r.forEach((s, x) => { g.save(); g.translate(64 + x * 128, 76 + y * 104); g.rotate(-Math.PI / 2); g.fillText(s, 0, 0); g.restore(); })); }
+  else if (k === 'rainbow') ['#ff4d5e', '#ff9f38', '#ffe14d', '#4ddc7a', '#45b6ff', '#a06bff'].forEach((q, i) => { g.fillStyle = q; g.fillRect(0, 8 + i * 40, 512, 41); });
+  else { fill(0, 256, [[0, 'rgba(90,40,220,0)'], [.2, 'rgba(96,52,230,.9)'], [.5, '#ff7ae0'], [.8, 'rgba(60,90,255,.9)'], [1, 'rgba(60,90,255,0)']]); g.fillStyle = '#fff'; [[50, 90, 26], [150, 160, 16], [230, 70, 14], [300, 150, 30], [400, 96, 18], [470, 170, 14]].forEach(([x, y, r]) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, q = i % 2 ? r * .42 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.fill(); }); }
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; t.anisotropy = 8; t.userData.keep = true; return ribArt[k] = t;
+}
+function wear(k) { trail = k; if (k !== 'none') { ribbon.material.map = trailArt(k); ribbon.material.needsUpdate = true; } ribPts = []; ribbon.visible = false; }
+function moveTrail(dt) {
+  const on = trail !== 'none' && (mode === 'play' || mode === 'film' || mode === 'done') && !d.dead; if (!on) { ribPts = []; ribbon.visible = false; return; }
+  const h = ribPts[0], far = h ? Math.hypot(d.x - h.x, d.y - h.y, d.z - h.z) : 0; if (far > 4) ribPts = [];
+  if (!ribPts.length || far > .13) { ribLen += far > 4 ? 0 : far; ribPts.unshift({ x: d.x, y: d.y, z: d.z, u: ribLen, life: 1 }); if (ribPts.length > RIB - 1) ribPts.pop(); }
+  ribPts.forEach(q => { q.life -= dt * 1.15; }); while (ribPts.length && ribPts[ribPts.length - 1].life <= 0) ribPts.pop();
+  ribbon.visible = ribPts.length > 1; if (!ribbon.visible) return;
+  const P = ribbon.geometry.attributes.position, U = ribbon.geometry.attributes.uv, K = ribbon.geometry.attributes.color, l = [{ x: d.x, y: d.y, z: d.z, u: ribLen + Math.hypot(d.x - ribPts[0].x, d.z - ribPts[0].z), life: 1 }, ...ribPts];
+  let sx = 1, sz = 0; for (let i = 0; i < RIB; i++) { const q = l[Math.min(i, l.length - 1)], a = l[Math.max(0, Math.min(i, l.length - 1) - 1)], b = l[Math.min(i + 1, l.length - 1)], dx = a.x - b.x, dz = a.z - b.z, r = Math.hypot(dx, dz); if (r > .02) { sx = dz / r; sz = -dx / r; }
+    const life = i < l.length ? Math.max(0, q.life) : 0, w = .12 + .34 * Math.sqrt(life), y = q.y + .14 + (1 - life) * .12; P.setXYZ(i * 2, q.x + sx * w, y, -(q.z + sz * w)); P.setXYZ(i * 2 + 1, q.x - sx * w, y, -(q.z - sz * w)); const u = q.u * .42; U.setXY(i * 2, u, 1); U.setXY(i * 2 + 1, u, 0); K.setW(i * 2, life * .95); K.setW(i * 2 + 1, life * .95); }
+  P.needsUpdate = U.needsUpdate = K.needsUpdate = true;
+}
 const buddy = new T.Group(), ghost = new T.Group(); let virus = null, track = [], rival = null, squash = 1, squashV = 0, dustT = 0, lastEvent = 0;
 { // Unison, the flying friend.
   const pale = new Solid(plain({ color: '#eef4ff', roughness: .25, metalness: .2 })), eye = new T.MeshBasicMaterial({ color: '#6ff3ff' });
   mesh(buddy, G.ball, pale, 0, 0, 0, .62, .56, .58); mesh(buddy, G.ball, mats.dark, 0, .01, .13, .48, .34, .4); buddy.userData.eyes = [-.1, .1].map(x => mesh(buddy, G.low, eye, x, .03, .32, .09, .15, .05));
   buddy.userData.ring = mesh(buddy, G.ring, mats.gold, 0, -.02, 0, .42); buddy.userData.ring.rotation.x = Math.PI / 2; mesh(buddy, G.tube, mats.dark, 0, .34, 0, .03, .18, .03); mesh(buddy, G.low, mats.gold, 0, .45, 0, .1);
-  const g = new T.MeshBasicMaterial({ color: '#9fd8ff', transparent: true, opacity: .26, depthWrite: false }); mesh(ghost, G.ball, g, 0, .95, 0, .78, .6, .6); mesh(ghost, G.ball, g, 0, .42, 0, .5, .56, .42); ghost.visible = false; scene.add(buddy, ghost);
+  mesh(ghost, G.ball, ghostSkin, 0, .95, 0, .78, .6, .6); mesh(ghost, G.ball, ghostSkin, 0, .42, 0, .5, .56, .42); ghost.visible = false; scene.add(buddy, ghost);
 }
 function makeVirus() {
   const g = new T.Group(), skin = new Solid(plain({ color: '#5a0f3c', emissive: '#7a0a35', roughness: .4, metalness: .3 })); mesh(g, G.ball, skin, 0, 0, 0, 5);
@@ -291,7 +331,7 @@ function open(n) {
   embers = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(p, 3)), new T.PointsMaterial({ map: shaftTex, color: level.liquid === 'void' ? '#b79bff' : '#ff9a4a', size: .2, transparent: true, opacity: .8, depthWrite: false, blending: T.AdditiveBlending })); embers.frustumCulled = false; room.add(embers);
   // Ones and zeros float up with them.
   { const q = new Float32Array(36 * 3); for (let i = 0; i < 36; i++) { q[i * 3] = (i % 2 ? 1 : -1) * (half - .4 - Math.random() * 2.6); q[i * 3 + 1] = Math.random() * 8 - 1; q[i * 3 + 2] = -Math.random() * len; } [0, 1].forEach(k => { const g = new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(q.slice(k * 54, k * 54 + 54), 3)), m = new T.Points(g, new T.PointsMaterial({ map: X.glyph(String(k), '#ffffff'), color: k ? level.a : level.b, size: .75, transparent: true, opacity: .55, depthWrite: false })); m.frustumCulled = false; room.add(m); }); }
-  bits = new T.InstancedMesh(G.box, new T.MeshBasicMaterial({ color: '#fff' }), 90); bits.frustumCulled = false; for (let i = 0; i < 90; i++) { bits.setMatrixAt(i, M4.makeScale(0, 0, 0)); bits.setColorAt(i, a); } room.add(bits); sparks = []; track = []; rival = level.boss || level.city ? null : loadGhost(n); virus = null; if (level.rise || level.city) { virus = makeVirus(); room.add(virus); }
+  bits = new T.InstancedMesh(G.box, new T.MeshBasicMaterial({ color: '#fff' }), 90); bits.frustumCulled = false; for (let i = 0; i < 90; i++) { bits.setMatrixAt(i, M4.makeScale(0, 0, 0)); bits.setColorAt(i, a); } room.add(bits); sparks = []; track = []; rival = level.boss || level.city ? null : loadGhost(n); if (rival) ghostBody(); ghost.rotation.y = Math.PI; raceAt = 0; virus = null; if (level.rise || level.city) { virus = makeVirus(); room.add(virus); }
   if (level.boss) { foe = X.guardian(level.boss.k, level.a, level.b); room.add(foe.g); strike = X.attacks(room, level.b); }
   // Small things first and the big surfaces behind them last, so hidden pixels are never painted.
   room.children.forEach(o => { if (o.isMesh && !o.material.transparent) o.renderOrder = o === pool ? 3 : o.isInstancedMesh ? 1 : 2; }); if (wallCode) wallCode.g.children.forEach(o => { o.renderOrder = 1; });
@@ -403,7 +443,7 @@ function frame(now) {
   if (busy && !d.dead) { const q = Math.atan2(Math.sin(aim - face), Math.cos(aim - face)), most = dt * 13; face += Math.max(-most, Math.min(most, q * Math.min(1, dt * 11))); }
   hero.position.set(d.x, d.y - 8 * falling * falling, -d.z); if (falling && who) hero.rotation.z = falling * 1.4; else hero.rotation.z = 0; hero.rotation.y = mode === 'title' ? -.25 : face; lean = lerp(lean, moving && d.on ? .13 : d.on ? 0 : -.08, Math.min(1, dt * 10)); hero.children[0] && (hero.children[0].rotation.x = lean);
   const gone = d.dead ? Math.max(0, deadFor / .75) : 1; squashV += (-(squash - 1) * 190 - squashV * 13) * dt; squash = clamp(squash + squashV * dt, .6, 1.4); { const s = .47 * (d.dead ? gone * gone : 1), q = calm() ? 1 : squash; hero.scale.set(s * (2 - q), s * q, s * (2 - q)); }
-  if (moving && d.on && (dustT -= dt) < 0) { dustT = .16; burst(d.x, d.y + .05, -d.z, 1, '#9fb2e0'); }
+  if (trail === 'none' && moving && d.on && (dustT -= dt) < 0) { dustT = .16; burst(d.x, d.y + .05, -d.z, 1, '#9fb2e0'); }
   if (t < d.dash && !d.dead) burst(d.x, d.y + .5, -d.z, 2, level.a);
   friends(dt, t); hero.visible = gone > .02 && !(mode === 'film' && film && film.fly && film.t < film.for * .55);
   if (who) who.update(clock * .75, calm() ? 0 : dt, canvas, moving || (busy && !d.on && d.air > .06), true);
@@ -464,8 +504,11 @@ function friends(dt, t) { buddy.visible = true;
   }
   // Speech bubble, held above Unison.
   const b = $('#eSay'); if (!b.hidden) { if (clock > chirpT || mode !== 'play') b.hidden = true; else { seenAt.copy(buddy.position); seenAt.y += .55; seenAt.project(cam); const w = b.offsetWidth / 2 + 8; b.style.transform = `translate(${clamp((seenAt.x + 1) / 2 * innerWidth, w, innerWidth - w).toFixed(1)}px, ${clamp((1 - seenAt.y) / 2 * innerHeight, 150, innerHeight - 40).toFixed(1)}px) translate(-50%, -100%)`; } }
+  moveTrail(dt);
   // The ghost of the best run.
-  ghost.visible = false; if (rival && mode === 'play' && !d.dead) { const i = Math.floor(t * 10), f = t * 10 - i, a = i * 3; if (a + 5 < rival.length) { ghost.visible = true; ghost.position.set(lerp(rival[a], rival[a + 3], f), lerp(rival[a + 1], rival[a + 4], f), -lerp(rival[a + 2], rival[a + 5], f)); if (ghost.position.distanceTo(hero.position) < 1.2) ghost.visible = false; if (t > 6 && d.z > rival[a + 2] + 3) once('ghost', LINES.ghost[0]); } }
+  ghost.visible = false; show('#eRace', !!rival && mode === 'play'); if (rival && mode === 'play' && !d.dead) { const i = Math.floor(t * 10), f = t * 10 - i, a = i * 3; if (a + 5 < rival.length) { ghost.visible = true; ghost.position.set(lerp(rival[a], rival[a + 3], f), lerp(rival[a + 1], rival[a + 4], f), -lerp(rival[a + 2], rival[a + 5], f)); { const q = clamp((ghost.position.distanceTo(hero.position) - .5) * .9, .1, 1); if (soft) ghostSkin.opacity = q * .42; else ghostSkin.uniforms.k.value = q; } const gx = rival[a + 3] - rival[a], gz = rival[a + 5] - rival[a + 2], go = Math.hypot(gx, gz) > .12; if (go) { const q = Math.atan2(gx, -gz); ghost.rotation.y += Math.atan2(Math.sin(q - ghost.rotation.y), Math.cos(q - ghost.rotation.y)) * Math.min(1, dt * 10); } if (rivalWho) rivalWho.update(clock * .75, dt, canvas, go, true); if (t > 6 && d.z > rival[a + 2] + 3) once('ghost', LINES.ghost[0]); }
+    // How far ahead: the time the ghost needed to reach this place, against the time now.
+    if (clock > raceAt) { raceAt = clock + .2; let k = 2; while (k < rival.length && rival[k] < d.z - .05) k += 3; const gap = (k - 2) / 30 - t, e = $('#eRace'), up = gap >= 0; e.className = 'erace ' + (up ? 'up' : 'down'); e.innerHTML = `<b dir="ltr">${up ? '+' : '−'}${Math.abs(gap).toFixed(1)} s</b>${two(up ? ['ahead of your ghost', 'أمام شبحك'] : ['behind your ghost', 'خلف شبحك'])}`; } }
   // The virus sits in the lava of the last room and rises with it.
   if (virus && level.city) { const q = virus.userData, w = Math.sin(clock * .7), z = Math.min(level.len + 16, d.z + 30 + Math.sin(clock * .5) * 4); virus.position.lerp(P3.set(w * 9, 11 + Math.sin(clock * 1.3) * 2, -z), Math.min(1, dt * 2)); virus.scale.setScalar(1.15); virus.rotation.y = Math.atan2(d.x - virus.position.x, -d.z - virus.position.z); q.spikes.rotation.y = clock * .8; q.mouth.scale.y = .5 + Math.abs(Math.sin(clock * 6)) * .9; buddy.visible = d.z > 79 || mode !== 'play'; }
   else if (virus) { const q = virus.userData, beaten = v.act === 'delete' && mode === 'done', rage = d.rise != null; virus.position.set(4.9 + Math.sin(clock * .8) * .5, C.lavaY(level, d) + (rage ? 1.2 : .2) + Math.sin(clock * 1.3) * .5, -(rage ? Math.max(74, d.z + 9) : 78)); virus.scale.setScalar(lerp(virus.scale.x, beaten ? .01 : rage ? 1 : .85, Math.min(1, dt * 3))); virus.rotation.y = Math.atan2(d.x - virus.position.x, -d.z - virus.position.z); q.spikes.rotation.y = clock * .6; q.mouth.scale.y = .5 + Math.abs(Math.sin(clock * (rage ? 7 : 2))) * .7;
@@ -476,7 +519,7 @@ let woke = 0; const tint = new T.Color(), tmpC = new T.Color(), white = new T.Co
 function mood() { tint.set(level.a).multiplyScalar(.2).add(tmpC.set('#1a2752')); }
 
 /* ---------- On screen: heads up display, computers and menus ---------- */
-ui.innerHTML = `<div class="eh" id="eh" hidden><button type="button" class="eb" id="ePause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button><div class="er" id="eRoom"></div><div class="estat"><span id="eWait" hidden></span><span id="eCoins"></span><span id="eTime"></span></div></div><div class="egoal" id="eGoal" hidden></div>
+ui.innerHTML = `<div class="eh" id="eh" hidden><button type="button" class="eb" id="ePause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button><div class="er" id="eRoom"></div><div class="estat"><span id="eWait" hidden></span><span id="eCoins"></span><span id="eTime"></span></div></div><div class="egoal" id="eGoal" hidden></div><div class="erace" id="eRace" hidden></div>
 <button type="button" class="eask" id="eAsk" hidden></button><div class="esay" id="eSay" role="status" hidden></div><div class="ebar" id="eBoss" hidden></div><div class="efilm" id="eTitle" hidden></div><div class="erad" id="eRadio" role="status" aria-live="polite" hidden></div><button type="button" class="eb2 eskip" id="eSkip" hidden></button><div class="et" id="eToast" role="status" aria-live="polite" hidden></div><div class="ei" id="eIntro" hidden></div>
 <div class="etouch" id="eTouch" hidden><div class="estick" id="eStick"><i></i></div><button type="button" class="edash" id="eDash" aria-label="Dash"><svg viewBox="0 0 24 24"><path d="M3 5l8 7-8 7zM12 5l9 7-9 7z"/></svg></button><button type="button" class="ejump" id="eJump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 4 4 13h5v7h6v-7h5z"/></svg></button></div>
 <button type="button" class="euse" id="eUse" hidden></button><div class="ep" id="ePanel" hidden></div><div class="efade" id="eFade"></div>`;
@@ -502,6 +545,7 @@ function tick() {
   const s = Math.floor(d.t); if (s !== secs) { secs = s; $('#eTime').textContent = `${s} s`; }
   { const g = goal(); if (g[0] !== goalWas) { goalWas = g[0]; const e = $('#eGoal'); e.innerHTML = '<i>➤</i>' + two(g); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } }
   if (level.tips) while (tipAt < level.tips.length && d.z > level.tips[tipAt][0]) { const q = level.tips[tipAt++]; toast(touch ? [q[3], q[4]] : [q[1], q[2]], 4200); }
+  if (d.z > 1.2 || d.t > 4) show('#eIntro', false); // the room's title never covers a moving robot
   const n = C.nearTerm(els, d), can = !!n && !level.terms[n.id].ok(v) && !d.dead; show('#eUse', can);
   // The exit explains itself when the code is right but something is still missing.
   if (level.radio) while (radioAt < level.radio.length && d.z > level.radio[radioAt][0]) radio(level.radio[radioAt++]);
@@ -603,7 +647,7 @@ function finish() {
     const p = load(); p.story = true; keep(p); shake = 2; sound('die'); setMode('film'); show('#eRadio', false); toast(['The floor is breaking!', 'الأرضية تنكسر!'], 1500); film = { end: true, t: 0, for: 1.9, then: () => play(0) }; return;
   }
   const s = C.stars(level, d), p = load(), old = p.stars[lv] || 0, gain = Math.max(0, s.n - old);
-  p.stars[lv] = Math.max(old, s.n); const time = Math.round(s.time * 10) / 10, record = !p.best[lv] || time < p.best[lv]; if (record) { p.best[lv] = time; try { localStorage.setItem(ghostKey(lv), JSON.stringify(track)); } catch (e) {} } keep(p);
+  p.stars[lv] = Math.max(old, s.n); const time = Math.round(s.time * 10) / 10, record = !p.best[lv] || time < p.best[lv]; const was = p.best[lv], before = total({ stars: p.stars.map((x, i) => i === lv ? old : x) }), stars = total(p), fresh = TRAILS.filter(q => q[1] > before && q[1] <= stars).pop(), soon = TRAILS.find(q => q[1] > stars); if (fresh) { p.trail = fresh[0]; wear(fresh[0]); } if (record) { p.best[lv] = time; try { localStorage.setItem(ghostKey(lv), JSON.stringify(track)); } catch (e) {} } keep(p);
   // Sparks are paid once for each new star, so replaying a room cannot be used to collect them again.
   let paid = 0; if (gain) try { paid = TLP_ECONOMY.earnAmount(gain * 20); TLP_ECONOMY.earn(gain * 20, 'facility room ' + (lv + 1), true); } catch (e) { paid = 0; }
   const end = lv + 1 >= L.length, now = load().stars.filter(Boolean).length; if (end) watch('ending', win); else win();
@@ -613,10 +657,12 @@ function finish() {
   panelUp('win', `<div class="ew" role="dialog" aria-modal="true"><div class="ewst" aria-label="${s.n} of 3 stars">${[0, 1, 2].map(i => `<i class="${i < s.n ? 'on' : ''}" style="--i:${i}">★</i>`).join('')}</div>
     ${two(end ? ['You found the Lost Protocol!', 'لقد وجدت البروتوكول المفقود!'] : level.boss ? ['Guardian defeated!', 'هُزم الحارس!'] : ['Room clear!', 'اجتزت الغرفة!'], 'h2')}
     ${end ? two(['You fixed the code, freed the robots and escaped.', 'أصلحت الكود، وحررت الروبوتات، وهربت.'], 'p') : ''}
+    ${rival && was ? `<p class="ewr ${record ? 'up' : ''}">👻 ${two(record ? [`You beat your ghost by ${(was - time).toFixed(1)} s!`, `سبقت شبحك بـ ${(was - time).toFixed(1)} ث!`] : [`Your ghost was ${(time - was).toFixed(1)} s faster. Try again!`, `كان شبحك أسرع بـ ${(time - was).toFixed(1)} ث. حاول مجدداً!`])}</p>` : ''}
+    ${fresh ? `<p class="ewt new" style="--c:${fresh[4]}">🎁 ${two([`New trail: ${fresh[2]}! It is on now.`, `أثر جديد: ${fresh[3]}! تم تفعيله.`])}</p>` : soon ? `<p class="ewt" style="--c:${soon[4]}">${two([`${soon[1] - stars} more ★ for the ${soon[2]} trail`, `${soon[1] - stars} ★ أخرى لأثر ${soon[3]}`])}<i><u style="width:${Math.round(stars / soon[1] * 100)}%"></u></i></p>` : ''}
     <div class="efix"><span>🔧 ${two(['Repaired', 'تم إصلاح'])}: ${two(PARTS[lv], 'b')}</span><i><u style="width:${now * 4}%"></u></i><small>${two([`${now} of ${L.length} parts of the facility work again`, `${now} من ${L.length} من أجزاء المنشأة تعمل من جديد`])}</small></div>
     <ul>${row(1, ['Escaped', 'خرجت من الغرفة'])}${row(s.coins === s.all, [`All sparks: ${s.coins} of ${s.all}`, `كل الشرارات: ${s.coins} من ${s.all}`])}${row(s.time <= s.par, [`Time: ${s.time.toFixed(1)} s, target ${s.par} s`, `الوقت: ${s.time.toFixed(1)} ث، الهدف ${s.par} ث`])}</ul>
-    <div class="ewl"><small>${two(['What you just used', 'ما استخدمته الآن'])}</small>${two(level.learn.slice(0, 2), 'b')}${two(level.learn.slice(2), 'p')}</div><p class="ewp">${paid ? `+${paid} ⚡ ` : ''}${record && rival ? two(['New record!', 'رقم قياسي جديد!']) : ''}</p>
-    <div class="ecb"><button type="button" class="eb2" data-go="again">${two(['Play again', 'العب مجدداً'])}</button><button type="button" class="eb2" data-go="map">${two(['Map', 'الخريطة'])}</button>${end ? '' : `<button type="button" class="go" data-first data-go="next">${two(['Next room', 'الغرفة التالية'])} ▶</button>`}</div></div>`);
+    <div class="ewl"><small>${two(['What you just used', 'ما استخدمته الآن'])}</small>${two(level.learn.slice(0, 2), 'b')}${two(level.learn.slice(2), 'p')}</div><p class="ewp">${paid ? `+${paid} ⚡ ` : ''}</p>
+    <div class="ecb"><button type="button" class="eb2" data-go="again">${two(level.boss ? ['Play again', 'العب مجدداً'] : ['Race my ghost', 'سابق شبحي'])}</button><button type="button" class="eb2" data-go="map">${two(['Map', 'الخريطة'])}</button>${end ? '' : `<button type="button" class="go" data-first data-go="next">${two(['Next room', 'الغرفة التالية'])} ▶</button>`}</div></div>`);
   }
 }
 const fade = fn => { const f = $('#eFade'); f.classList.add('on'); setTimeout(() => { fn(); setTimeout(() => f.classList.remove('on'), 60); }, calm() ? 0 : 260); };
@@ -636,13 +682,14 @@ function title() {
   panelUp('title', `<div class="eT"><a class="eback" href="index.html">← ${two(['The Lost Protocol', 'البروتوكول المفقود'])}</a><h1>Escape the <em>Facility</em><i class="ar" lang="ar" dir="rtl">اهرب من المنشأة</i></h1>
     ${two(['Your robot is lost in the dark. Run, jump, fix the code, and bring the lights back.', 'روبوتك تائه في الظلام. اركض، اقفز، أصلح الكود، وأعد الأضواء.'], 'p')}
     <div class="ecb"><button type="button" class="go big" data-first data-go="${total(p) || p.story ? next : -1}">▶ ${two(total(p) ? ['Continue', 'تابع'] : ['Play', 'العب'])}</button><button type="button" class="eb2" data-go="-1">🎬 ${two(['Story', 'القصة'])}</button><button type="button" class="eb2" data-go="how">🎮 ${two(['How to play', 'كيف ألعب'])}</button>${p.stars[L.length - 1] ? `<button type="button" class="eb2" data-go="end">🌅 ${two(['Ending', 'النهاية'])}</button>` : ''}<button type="button" class="eb2" id="eAv">${two(['Change my avatar', 'غيّر شخصيتي'])}</button></div>
-    ${soft ? two(['Your graphics card is switched off in this browser. For the sharpest, smoothest game: open the browser settings, search for “graphics acceleration”, turn it on, then restart the browser.', 'كرت الشاشة متوقف في هذا المتصفح. لأوضح وأسرع لعبة: افتح إعدادات المتصفح، ابحث عن “تسريع الرسومات”، فعّله، ثم أعد تشغيل المتصفح.'], 'p class="esoft"').replace('</p class="esoft">', '</p>') : ''}<div class="em"><div class="emh">${two(['Rooms', 'الغرف'])}<span>★ ${total(p)} / ${L.length * 3}</span></div>${ACTS.map((t, k) => `<h3>${k + 1}. ${two(t)}</h3><ol>${L.slice(k * 5, k * 5 + 5).map((q, m) => { const i = k * 5 + m, s = p.stars[i] || 0, on = i <= next || s; return `<li><button type="button" class="${q.boss ? 'foe' : ''}" data-go="${i}" ${on ? '' : 'disabled'} style="--c:${q.a}"><b>${on ? q.boss ? '👾' : i + 1 : '🔒'}</b>${two(q.name)}<small aria-label="${s} stars">${'★'.repeat(s)}<u>${'★'.repeat(3 - s)}</u></small></button></li>`; }).join('')}</ol>`).join('')}</div></div>`);
+    ${soft ? two(['Your graphics card is switched off in this browser. For the sharpest, smoothest game: open the browser settings, search for “graphics acceleration”, turn it on, then restart the browser.', 'كرت الشاشة متوقف في هذا المتصفح. لأوضح وأسرع لعبة: افتح إعدادات المتصفح، ابحث عن “تسريع الرسومات”، فعّله، ثم أعد تشغيل المتصفح.'], 'p class="esoft"').replace('</p class="esoft">', '</p>') : ''}<div class="etr"><div class="emh">${two(['Trail', 'الأثر'])}</div><div class="etl" role="group" aria-label="Trail">${TRAILS.map(q => { const on = total(p) >= q[1]; return `<button type="button" data-trail="${q[0]}" aria-pressed="${p.trail === q[0]}" ${on ? '' : 'disabled'} style="--c:${q[4]}"><i class="t-${q[0]}"></i>${on ? two([q[2], q[3]]) : `<span>★ ${q[1]}</span>`}</button>`; }).join('')}</div></div><div class="em"><div class="emh">${two(['Rooms', 'الغرف'])}<span>★ ${total(p)} / ${L.length * 3}</span></div>${ACTS.map((t, k) => `<h3>${k + 1}. ${two(t)}</h3><ol>${L.slice(k * 5, k * 5 + 5).map((q, m) => { const i = k * 5 + m, s = p.stars[i] || 0, on = i <= next || s; return `<li><button type="button" class="${q.boss ? 'foe' : ''}" data-go="${i}" ${on ? '' : 'disabled'} style="--c:${q.a}"><b>${on ? q.boss ? '👾' : i + 1 : '🔒'}</b>${two(q.name)}<small aria-label="${s} stars">${'★'.repeat(s)}<u>${'★'.repeat(3 - s)}</u></small></button></li>`; }).join('')}</ol>`).join('')}</div></div>`);
 }
 function pause() {
   if (mode !== 'play') return; setMode('pause'); sound('open'); const on = (() => { try { return TLP_MUSIC.isEnabled(); } catch (e) { return false; } })();
   panelUp('pause', `<div class="ew" role="dialog" aria-modal="true">${two(['Paused', 'متوقف'], 'h2')}<div class="ecol"><button type="button" class="go" data-first data-go="resume">${two(['Keep playing', 'تابع اللعب'])}</button><button type="button" class="eb2" data-go="again">${two(['Restart this room', 'أعد الغرفة'])}</button><button type="button" class="eb2" data-go="map">${two(['Rooms', 'الغرف'])}</button><button type="button" class="eb2" data-go="sound">${two(on ? ['Turn sound off', 'أوقف الصوت'] : ['Turn sound on', 'شغّل الصوت'])}</button><a class="eb2" href="index.html">${two(['Leave the facility', 'غادر المنشأة'])}</a></div></div>`);
 }
 $('#ePanel').addEventListener('click', e => {
+  const tr = e.target.closest('[data-trail]'); if (tr) { const p = load(); p.trail = tr.dataset.trail; keep(p); wear(p.trail); sound('coin'); $('#ePanel').querySelectorAll('[data-trail]').forEach(x => x.setAttribute('aria-pressed', x === tr)); return; }
   const b = e.target.closest('[data-go], #eAv'); if (!b || mode === 'code') return; const g = b.dataset.go;
   if (b.id === 'eAv') { try { TLP_AVATAR.open(); } catch (x) {} return; }
   if (g === 'resume') { sound('close'); setMode('play'); } else if (g === 'again') play(lv); else if (g === 'next') play(lv + 1); else if (g === 'map') fade(() => { open(clamp(lv, 0, L.length - 1)); title(); }); else if (g === 'sound') { try { TLP_MUSIC.toggle(); } catch (x) {} mode = 'play'; pause(); } else if (g === '-1') story(); else if (g === 'how') watch('how', () => fade(title)); else if (g === 'end') watch('ending', () => fade(() => { open(L.length - 1); title(); })); else play(+g);
@@ -679,7 +726,7 @@ else {
   const dress = () => { TLP_3D.coarse = soft; try { if (!who) { who = TLP_3D.makeCharacter(); const g = new T.Group(); g.add(who.root); hero.add(g); } else who.build(); simplify(who.root); } catch (e) { console.warn('Avatar skipped:', e); } TLP_3D.coarse = false; };
   dress(); document.addEventListener('tlp-avatar-change', dress); addEventListener('tlp-auth-ready', () => { dress(); if (mode === 'title') title(); });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (mode === 'play') pause(); }); canvas.addEventListener('webglcontextrestored', () => { studio(); size(); });
-  const p = load(); open(nextRoom(p)); title(); requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); }); if (/[?&]story\b/.test(location.search)) story();
+  const p = load(); wear(p.trail); open(nextRoom(p)); title(); requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); }); if (/[?&]story\b/.test(location.search)) story();
 }
 // For the browser tests; the public site does not have it.
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.TLP_ESCAPE_VIEW = { state: () => ({ mode, lv, d, v, els, level, quality, soft }), sharp(q) { quality = q; size(); }, gl, scene, play, watch, film: () => movie, put(o) { Object.assign(d, o); }, run, inp, question, info: () => ({ ...gl.info.memory }) };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.TLP_ESCAPE_VIEW = { state: () => ({ mode, lv, d, v, els, level, quality, soft }), sharp(q) { quality = q; size(); }, gl, scene, play, watch, wear, film: () => movie, put(o) { Object.assign(d, o); }, run, inp, question, info: () => ({ ...gl.info.memory }) };

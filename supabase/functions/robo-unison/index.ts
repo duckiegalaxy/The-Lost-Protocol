@@ -109,10 +109,10 @@ const MODELS = [
   { model: "qwen/qwen3.8-27b", reasoning_effort: "none" },
 ];
 
-// Daily allowance per learner: 20 questions on Free, 50 on paid plans, teachers and administrators.
+// Daily allowance per learner. Normal values: 20 for everybody, 50 for teachers and administrators.
 // Guests share the Free allowance per network address. Counts live in public.ai_usage (see migration).
-const FREE_DAILY = 20;
-const PAID_DAILY = 50;
+const FREE_DAILY = 100; // raised from 20 for the judging, 2026-12-28
+const PAID_DAILY = 100; // was 50
 const PAID_PLANS = ["premium", "classroom", "institute"];
 const GLOBAL_DAILY = 800;
 const SB_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -151,7 +151,7 @@ async function dailyQuota(req: Request, caller: string) {
   if (globalOk === false) return { ok: false, limit: GLOBAL_DAILY, plan, message: "RoboUnison has reached today's shared limit. Please try again tomorrow." };
   const mine = await take(key, limit);
   const message = plan === "free" && key.startsWith("u:")
-    ? "You have used today's " + limit + " RoboUnison questions. Come back tomorrow, or ask about a Premium plan for " + PAID_DAILY + " a day."
+    ? "You have used today's " + limit + " RoboUnison questions. Come back tomorrow."
     : key.startsWith("ip:")
       ? "You have used today's " + limit + " RoboUnison questions. Sign in to use your own daily allowance, or come back tomorrow."
       : "You have used today's " + limit + " RoboUnison questions. Come back tomorrow.";
