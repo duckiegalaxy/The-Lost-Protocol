@@ -494,6 +494,6 @@ window.BONUS = { evalCircuit, genSteps, PUZZLES, ALGS, get comps() { return comp
 
     let lp = 'g710'; try { lp = localStorage.getItem('tlp-path') || 'g710'; } catch (e) {}
     if (!admin && lp === 'g16') { $('#tMas').hidden = true; $('#pMas').hidden = true; }
-    loadLocal(); await loadCloud(); $('#app').hidden = false; let _bt = 'Gate'; try { const _s = localStorage.getItem('tlp-bonus-tab'); if (_s && ['Gate','Alg','Mas','Ach'].includes(_s)) _bt = _s; } catch (e) {} tab(_bt);
+    loadLocal(); await loadCloud(); $('#app').hidden = false; if (window.TLP_PLAN) TLP_PLAN.promo(document.getElementById('planPromo'), 'bonus'); let _bt = 'Gate'; try { const _s = localStorage.getItem('tlp-bonus-tab'); if (_s && ['Gate','Alg','Mas','Ach'].includes(_s)) _bt = _s; } catch (e) {} tab(_bt);
   } catch (e) { g.hidden = false; g.textContent = 'Something went wrong: ' + (e && e.message || e); }
 })();

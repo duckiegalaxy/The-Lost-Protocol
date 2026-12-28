@@ -734,6 +734,8 @@ function paintHomeWho() {
         : 'Playing as <b>Guest</b> · progress stays on this device · <a href="auth.html">log in to sync</a>';
 }
 paintHomeWho();
+// Premium invitation: small, dismissible, once a week. Never shown to Premium players.
+if (window.TLP_PLAN) TLP_PLAN.promo(document.getElementById('planPromo'), 'home');
 // Mounts the optional lifeline widget once. The _lfMounted flag prevents a
 // duplicate mount if this block runs again after a partial reload.
 (function mountHomeLife() {
