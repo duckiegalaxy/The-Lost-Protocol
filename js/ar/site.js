@@ -4,6 +4,7 @@ window.TLP_AR_MORE = Object.assign(window.TLP_AR_MORE || {}, {
   "Learn to code": "تعلّم البرمجة",
   "Missions, arcade and Robo Goblet.": "المهمات والأركيد وكأس Robo Goblet.",
   "Escape the Facility": "اهرب من المنشأة",
+  "Play the story": "العب القصة",
   "A 3D adventure. Run, jump, fix the code.": "مغامرة ثلاثية الأبعاد. اركض واقفز وأصلح الكود.",
   "Escape": "اهرب",
   "Run, jump and fix the code in 3D.": "اركض واقفز وأصلح الكود في عالم ثلاثي الأبعاد.",

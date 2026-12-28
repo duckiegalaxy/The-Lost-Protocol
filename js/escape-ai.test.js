@@ -1,6 +1,6 @@
 // Run with: node js/escape-ai.test.js. Checks what is sent to the AI and that its reply cannot spoil a room.
-const assert = require('assert'), A = require('./escape-ai.js'), C = require('./escape-core.js');
-const L = C.LEVELS, bridge = L[1].terms.a, door = L[0].terms.a, lift = L[4].terms.a;
+const assert = require('assert'), A = require('./escape-ai.js'), C = require('./escape-core.js'); require('./escape-rooms.js');
+const L = C.LEVELS, bridge = L[1].terms.a, door = L[0].terms.a, lift = L[5].terms.a;
 L.forEach(l => Object.values(l.terms).forEach(t => {
   const m = A.message({ room: l.name[0], goal: l.intro[0], term: t, v: l.v, result: t.say(l.v)[0], question: 'x'.repeat(900), place: 'y'.repeat(900) });
   assert(m.length < 1800 && /AR: the same in simple Arabic$/.test(m), l.name[0] + ': message fits and keeps its rules');

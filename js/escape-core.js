@@ -26,6 +26,12 @@
   function gate(id, z, open, y) { return { t: 'gate', id: id, x: 0, y: (y || 0) + 5, z: z, w: 30, h: 5, d: .5, open: open }; }
   function sign(text, x, y, z) { return { t: 'sign', text: text, x: x, y: y, z: z }; }
 
+  // Traps: spikes come out of the floor, spears out of a side wall (s: -1 left, 1 right), and a press falls from above.
+  // per, duty and ph: when they are out. on: always out or never. rule: see lit().
+  function spikes(z, o) { return Object.assign({ t: 'trap', k: 'floor', x: 0, y: 0, z: z, w: 6, h: .7, d: 1.6 }, o); }
+  function spear(z, s, o) { return Object.assign({ t: 'trap', k: 'wall', s: s, x: s * 3.6, y: 0, z: z, w: 6.8, h: 1.7, d: 1.1 }, o); }
+  function press(z, o) { return Object.assign({ t: 'trap', k: 'press', x: 0, y: 0, z: z, w: 6, h: 3, d: 2.2 }, o); }
+
   /* ---------- Levels ----------
    * terms: one entry per computer. code: lines made of text and {slot} parts.
    * slots: num [min, max, step] or pick [options]. ok(v): is it fixed. say(v): what a wrong answer did. */
@@ -199,7 +205,7 @@
 
   // d holds everything that changes while playing, so a copy of it is a saved moment.
   function start(level) {
-    return { t: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, on: true, air: 0, want: 9, held: false, ground: null, fall: {}, got: {}, keys: {}, dead: false, deaths: 0, save: [0, 0, 0], savedId: '', rise: null, done: false, dash: 0, ready: 0, tapped: false, fx: 0, fz: 1, cause: '', bugsLeft: level.make(level.v).filter(function (e) { return e.t === 'bug'; }).length, ev: [] };
+    return { t: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, on: true, air: 0, want: 9, held: false, ground: null, fall: {}, got: {}, keys: {}, dead: false, deaths: 0, save: [0, 0, 0], savedId: '', rise: null, done: false, dash: 0, ready: 0, tapped: false, fx: 0, fz: 1, cause: '', boss: level.boss ? { hp: 3, mode: 'guard', t: 0, n: -1, px: 0, pz: 0, fx: 0, fz: BZ } : null, bugsLeft: level.make(level.v).filter(function (e) { return e.t === 'bug'; }).length, ev: [] };
   }
   function at(e, t, d) {
     var x = e.x, y = e.y, z = e.z, m = e.move;
@@ -208,12 +214,55 @@
     return { x: x, y: y, z: z };
   }
   function lit(e, t, d) {
+    if (e.on != null) return e.on;
     if (e.rule) return Math.abs(d.z - e.z) < 4.2 ? e.near : e.far;
     return !e.per || ((t / e.per + (e.ph || 0)) % 1) < e.duty;
   }
   function lavaY(level, d) { return LAVA + (d.rise == null ? 0 : (d.t - d.rise) * level.rise.speed); }
   function isOpen(e, level, v, d) { return e.exit ? fixed(level, v) && (!level.open || level.open(d)) : e.open; }
   function solid(e) { return e.t === 'plat' || e.t === 'gate'; }
+
+  /* ---------- Guardians ---------- */
+  // d.boss: hp, mode (guard: shield up, open: can be hit, dead), t: when the mode began, n: the attack number,
+  // px pz: where the player was when that attack began, fx fz: where the guardian came from.
+  var BZ = 26;
+  function rnd(n, k) { var x = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }
+  function beat(level, d) { return d.boss.mode === 'open' ? 2.8 : 3.5 - (3 - d.boss.hp) * .35 - level.boss.k * .06; }
+  function bossAt(level, d) {
+    var b = d.boss, u = d.t - b.t, k = Math.min(1, u / 1.1), e = k * k * (3 - 2 * k), x, y, z;
+    if (b.mode === 'open') { x = 4 * Math.sin(Math.max(0, u - 1.1) * 1.15); y = 0; z = 13; }
+    else if (b.mode === 'dead') { x = 0; y = 0; z = BZ; }
+    else { x = level.boss.k === 0 ? Math.round(rnd(Math.floor(u / 1.6), 3) * 4 - 2) * 2 : 3.6 * Math.sin(u * .9); y = 1.5; z = BZ; }
+    return { x: b.fx + (x - b.fx) * e, y: (b.mode === 'open' ? 1.5 : 0) * (1 - e) + y * e, z: b.fz + (z - b.fz) * e };
+  }
+  // Everything dangerous right now. on: it hurts; otherwise it is only the warning.
+  function haz(level, d) {
+    var b = d.boss, out = [], u = d.t - b.t - 1.2, B, i; if (!b || b.mode === 'dead' || u < 0) return out;
+    B = beat(level, d); var now = Math.floor(u / B), ph = 3 - b.hp, row = level.boss.moves[Math.min(ph, 2)];
+    var spot = function (x, z, a, w) { if (w > a && w < a + 1.45) out.push({ k: 'rain', x: x, z: z, w: 3, d: 3, h: 2.4, on: w > a + 1.1, f: (w - a) / 1.1 }); };
+    for (var n = Math.max(0, now - 1); n <= now; n++) {
+      var w = u - n * B, m = b.mode === 'open' ? 'r' : row[n % row.length];
+      if (m === 'W' || m === 'D') for (i = 0; i < (m === 'D' ? 2 : 1); i++) { var z = BZ - 2 - (w - .5 - i) * (8 + ph * .5); if (w > .5 + i && z > -3) out.push({ k: 'wave', x: 0, z: z, w: 15, d: .5, h: .55, on: true }); }
+      if (n < now) continue;
+      if (m === 'L') { var safe = Math.floor(rnd(n, ph + level.boss.k) * 4), also = ph ? -1 : (safe + 2) % 4; for (i = 0; i < 4; i++) if (i !== safe && i !== also && w < 2.3) out.push({ k: 'lane', x: -5.1 + i * 3.4, z: 10, w: 3.2, d: 25, h: 1.6, on: w > 1.45, f: w / 1.45 }); }
+      if (m === 'O') for (i = 0; i < 6; i++) if ((i + n) % 2 && w < 2.1) out.push({ k: 'lane', x: 0, z: .4 + i * 4, w: 14, d: 3.6, h: 1.6, on: w > 1.3, f: w / 1.3 });
+      if (m === 'R') { spot(b.px, b.pz, .1, w); for (i = 0; i < 2 + ph * 2; i++) spot(rnd(n, i + 5) * 11 - 5.5, rnd(n, i + 11) * 19, .1 + i * .12, w); }
+      if (m === 'r') spot(b.px, b.pz, .4, w);
+    }
+    return out;
+  }
+  function fight(level, v, d) {
+    var b = d.boss, t = d.t, p = bossAt(level, d), go = function (mode, ev) { b.fx = p.x; b.fz = p.z; b.mode = mode; b.t = t; b.n = -1; d.ev.push(ev); }, i, h, hurt = '';
+    if (b.mode === 'dead') return '';
+    if (b.mode === 'guard') { var T = level.terms['abc'[3 - b.hp]]; if (T && T.ok(v)) { go('open', 'bossopen'); return ''; } }
+    var n = Math.floor((t - b.t - 1.2) / beat(level, d)); if (n !== b.n) { b.n = n; b.px = d.x; b.pz = d.z; if (n >= 0) d.ev.push('bossmove'); }
+    haz(level, d).forEach(function (q) { if (q.on && Math.abs(d.x - q.x) < q.w / 2 + R * .4 && Math.abs(d.z - q.z) < q.d / 2 + R * .4 && d.y < q.h) hurt = 'boss' + q.k; });
+    if (t - b.t > 1.1 && Math.hypot(d.x - p.x, d.z - p.z) < 1.75 && d.y < p.y + 1.75) {
+      if (b.mode === 'open' && (t < d.dash + .08 || d.vy < 0 && d.y > .55)) { b.hp--; d.vy = 9; d.air = 1; d.on = false; d.ground = null; d.dash = 0; go(b.hp > 0 ? 'guard' : 'dead', b.hp > 0 ? 'bosshit' : 'bossdead'); return ''; }
+      hurt = 'boss';
+    }
+    return hurt;
+  }
 
   // One tick. inp: x and z from -1 to 1, jump: the button is down.
   function step(level, els, v, d, inp, dt) {
@@ -275,18 +324,20 @@
       else if (e.t === 'pad') { if (e.power && dx < 1 && dz < 1 && dy < .2 && dy > -.1 && d.vy <= 0) { d.vy = e.power; d.on = false; d.air = 1; d.ground = null; d.cut = false; d.ev.push('pad'); } }
       else {
         var w = (e.w / 2) + R * .7, h = dx < w && dz < e.d / 2 + R * .7 && dy < e.h && dy > -TALL;
-        if (!h || e.t === 'laser' && !lit(e, t, d)) continue;
-        if (e.t === 'bug' && (d.vy < 0 && dy > .2 || t < d.dash + .05)) { d.got[e.id] = 1; d.bugsLeft--; d.vy = 9; d.air = 1; d.ev.push('squash'); } else hurt = e.rule ? 'rule' : e.per ? 'timed' : e.t;
+        if (!h || (e.t === 'laser' || e.t === 'trap') && !lit(e, t, d)) continue;
+        if (e.t === 'bug' && (d.vy < 0 && dy > .2 || t < d.dash + .05)) { d.got[e.id] = 1; d.bugsLeft--; d.vy = 9; d.air = 1; d.ev.push('squash'); } else hurt = e.t === 'trap' ? 'trap' + e.k : e.rule ? 'rule' : e.per ? 'timed' : e.t;
       }
     }
+    if (level.boss) hurt = fight(level, v, d) || hurt;
     if (hurt) { d.dead = true; d.cause = hurt; d.deaths++; d.ev.push('die'); }
     else if (d.z > level.len + 1.6) { d.done = true; d.ev.push('done'); }
   }
-  function respawn(d) { d.x = d.save[0]; d.y = d.save[1] + .02; d.z = d.save[2]; d.vx = d.vy = d.vz = 0; d.dead = false; d.on = true; d.air = 0; d.ground = null; d.fall = {}; d.rise = null; d.want = 9; d.held = true; d.dash = 0; }
-  function nearTerm(els, d) { return els.find(function (e) { return e.t === 'term' && Math.abs(e.y - d.y) < 1 && Math.hypot(e.x - d.x, e.z - d.z) < 2.6; }); }
-  function par(level) { return Math.round(level.len * .6 + 8); }
+  function respawn(d) { d.x = d.save[0]; d.y = d.save[1] + .02; d.z = d.save[2]; d.vx = d.vy = d.vz = 0; d.dead = false; d.on = true; d.air = 0; d.ground = null; d.fall = {}; d.rise = null; d.want = 9; d.held = true; d.dash = 0; if (d.boss && d.boss.mode !== 'dead') { d.boss.t = d.t; d.boss.n = -1; } }
+  function nearTerm(els, d) { return els.find(function (e) { return e.t === 'term' && (e.ph == null || d.boss.mode === 'guard' && e.ph === 3 - d.boss.hp) && Math.abs(e.y - d.y) < 1 && Math.hypot(e.x - d.x, e.z - d.z) < 2.6; }); }
+  function par(level) { return level.boss ? 75 : Math.round(level.len * .6 + 8); }
   function stars(level, d) { var n = level.make(level.v).filter(function (e) { return e.t === 'coin'; }).length, c = Object.keys(d.got).filter(function (k) { return /^coin/.test(k); }).length; return { coins: c, all: n, time: d.t, par: par(level), n: 1 + (c === n ? 1 : 0) + (d.t <= par(level) ? 1 : 0) }; }
 
-  var API = { LEVELS: LEVELS, build: build, start: start, step: step, at: at, lit: lit, lavaY: lavaY, isOpen: isOpen, fixed: fixed, respawn: respawn, nearTerm: nearTerm, stars: stars, TALL: TALL };
+  var API = { LEVELS: LEVELS, build: build, start: start, step: step, at: at, lit: lit, lavaY: lavaY, isOpen: isOpen, fixed: fixed, respawn: respawn, nearTerm: nearTerm, stars: stars, TALL: TALL, haz: haz, bossAt: bossAt,
+    kit: { P: P, F: F, M: M, laser: laser, drone: drone, bug: bug, coin: coin, check: check, term: term, gate: gate, sign: sign, spikes: spikes, spear: spear, press: press } };
   if (typeof module !== 'undefined') module.exports = API; else root.TLP_ESCAPE = API;
 })(this);

@@ -1,9 +1,9 @@
 // Run with: node js/escape-core.test.js [level]. A search plays every level with the real movement rules:
 // it must reach each spark, key, bug and computer, and the exit, and the exit must stay shut until the code is right.
-const assert = require('assert'), C = require('./escape-core.js');
+const assert = require('assert'), C = require('./escape-core.js'); require('./escape-rooms.js');
 const DIRS = [[0, 1], [.7, .7], [-.7, .7], [1, 0], [-1, 0], [0, 0], [0, -1], [.7, -.7], [-.7, -.7]], ACT = [];
 DIRS.forEach(a => [0, 1].forEach(j => ACT.push({ x: a[0], z: a[1], jump: !!j })));
-const copy = d => ({ ...d, fall: { ...d.fall }, got: { ...d.got }, keys: { ...d.keys }, save: d.save.slice(), ev: [] });
+const copy = d => ({ ...d, fall: { ...d.fall }, got: { ...d.got }, keys: { ...d.keys }, save: d.save.slice(), boss: d.boss && { ...d.boss }, ev: [] });
 function seek(level, els, v, from, goal, aim) {
   const seen = new Set(), heap = [];
   const push = n => { let i = heap.push(n) - 1; while (i) { const p = (i - 1) >> 1; if (heap[p].f <= n.f) break; heap[i] = heap[p]; i = p; } heap[i] = n; };
@@ -26,12 +26,20 @@ function seek(level, els, v, from, goal, aim) {
   return null;
 }
 const only = process.argv[2] && +process.argv[2] - 1;
-C.LEVELS.forEach((level, n) => {
+C.LEVELS.concat(C.PROLOGUE).forEach((level, n) => {
   if (only !== undefined && only !== n && process.argv[2]) return;
   const v = JSON.parse(JSON.stringify(level.v)), tag = n + 1 + ' ' + level.name[0]; let els = C.build(level, v), d = C.start(level);
   for (const [k, t] of Object.entries(level.terms)) { assert(!t.ok(v), tag + ': starts broken'); assert(t.say(v)[1] && t.hint.length === 2, tag + ' texts'); }
   // Order: walk forward, fixing each computer on the way.
-  const goals = els.filter(e => /coin|key|bug|term/.test(e.t)).sort((a, b) => a.z - b.z);
+  if (level.boss) { // A guardian: reach the computer, repair it, then hit it. Three times.
+    for (const k of 'abc') {
+      const e = els.find(q => q.id === k), hp = d.boss.hp; let r = seek(level, els, v, d, q => q.on && (C.nearTerm(els, q) || {}).id === k, () => e);
+      if (!r) { console.log('FAIL', tag, 'cannot reach computer', k); process.exitCode = 1; return; } d = r; Object.assign(v, level.terms[k].fix);
+      r = seek(level, els, v, d, q => q.boss.hp < hp, q => C.bossAt(level, q)); if (!r) { console.log('FAIL', tag, 'cannot hit in phase', k); process.exitCode = 1; return; } d = r;
+      assert.strictEqual(C.isOpen(els[els.length - 1], level, v, d), d.boss.hp === 0, tag + ': exit opens only after the last hit');
+    }
+  }
+  const goals = els.filter(e => (level.boss ? /coin/ : /coin|key|bug|term/).test(e.t)).sort((a, b) => a.z - b.z);
   let missing = [];
   for (const e of goals) {
     if (d.got[e.id]) continue;
@@ -54,7 +62,7 @@ C.LEVELS.forEach((level, n) => {
 });
 // Dash: covers ground, waits before the next one, smashes bugs and never passes a shut door.
 if (!process.argv[2]) {
-  const level = C.LEVELS[5], els = C.build(level, level.v), d = C.start(level), run = (n, i) => { while (n--) C.step(level, els, level.v, d, i, 1 / 120); };
+  const level = C.LEVELS.find(l => l.id === 'room6'), els = C.build(level, level.v), d = C.start(level), run = (n, i) => { while (n--) C.step(level, els, level.v, d, i, 1 / 120); };
   run(20, { x: 0, z: 0, dash: true }); assert(d.z > 2 && d.z < 3.5, 'dash distance ' + d.z); const z = d.z; run(10, { x: 0, z: 0 }); run(10, { x: 0, z: 0, dash: true }); assert(d.z - z < 1.5, 'dash waits');
   const bug = els.find(e => e.t === 'bug'); let p = C.at(bug, d.t + .05, d); Object.assign(d, { x: p.x, z: p.z - 1.6, vx: 0, vz: 0, y: 0, ready: 0, tapped: false }); run(14, { x: 0, z: 1, dash: true }); assert(d.got[bug.id] && !d.dead, 'dash smashes a bug');
   Object.assign(d, { x: 0, y: 0, z: 56.8, vy: 0 }); for (let i = 0; i < 12; i++) { d.ready = 0; d.tapped = false; run(20, { x: 0, z: 1, dash: true }); } assert(d.z < level.len && !d.done, 'dash does not pass the exit'); console.log('dash ok');
