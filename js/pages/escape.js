@@ -4,11 +4,11 @@
  * through them and opens the computers. No rule of the game lives here.
  */
 import * as T from '../vendor/three.module.min.js';
-import { cast } from './escape-cast.js';
+import { cast } from './escape-cast.js?v=2';
 import { films } from './escape-films.js?v=2';
 
 window.TLP_BUSY = true; // no "are you still here?" window in this game: stopping to think is part of it
-const SCRIPT = window.TLP_ESCAPE_SCRIPT, AI = window.TLP_ESCAPE_AI, C = window.TLP_ESCAPE, L = C.LEVELS, $ = (s, r) => (r || document).querySelector(s);
+const SONG = window.TLP_ESCAPE_MUSIC, WORDS = window.TLP_ESCAPE_WORDS, SCRIPT = window.TLP_ESCAPE_SCRIPT, AI = window.TLP_ESCAPE_AI, C = window.TLP_ESCAPE, L = C.LEVELS, $ = (s, r) => (r || document).querySelector(s);
 const ui = $('#escUi'), canvas = $('#escView'), body = document.body;
 const lerp = (a, b, k) => a + (b - a) * k, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || !!(window.TLP && TLP.FX && TLP.FX.get());
@@ -51,7 +51,8 @@ const FLOOR = soft ? .65 : .8;
 function size() {
   if (!gl) return;
   const w = innerWidth, h = innerHeight;
-  gl.setPixelRatio(quality); gl.setSize(w, h, false);
+  gl.setPixelRatio(soft && mode === 'title' ? Math.max(quality, 1.3) : quality); // the start screen stands still, so it can afford smooth edges
+  gl.setSize(w, h, false);
   // A narrow phone needs a wider view to show the same path.
   cam.aspect = w / h; cam.fov = w < h ? 70 : 56; cam.updateProjectionMatrix();
 }
@@ -239,11 +240,14 @@ const X = cast({ Solid, mats, G, mesh, soft, C });
 const FILMS = films({ Solid, mats, G, mesh, soft, X, LIT, makeVirus, simplify, env: () => scene.environment, canvas, sound, SCRIPT });
 let movie = null, foe = null, strike = null, wallCode = null, town = null, radioAt = 0;
 const lamps = [], M4 = new T.Matrix4(), Q0 = new T.Quaternion(), P3 = new T.Vector3(), S3 = new T.Vector3();
+const SIGN = { 'OPEN SESAME': 'افتح يا سمسم', EVEN: 'زوجي', '10 m': '10 أمتار', 'x 5': '5 مرات', 'power 3': 'القوة 3', '1st': 'الأول', '2nd': 'الثاني', '3rd': 'الثالث', '4th': 'الرابع', '5 rows x 3': '5 صفوف × 3', '{ BUG }': 'خلل', OUT: 'الخروج' };
+const signAr = t => arabic() ? SIGN[t] || (/^ROOM /.test(t) ? 'الغرفة ' + t.slice(5) : '') : '';
 const textTex = (lines, color, w, h) => {
-  const c = document.createElement('canvas'); c.width = w || 512; c.height = h || 192; const g = c.getContext('2d');
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color; g.shadowColor = color; g.shadowBlur = 26;
-  g.font = `800 ${Math.min(120, c.width / Math.max(3, lines.length) * 1.5)}px "Baloo Bhaijaan 2", system-ui, sans-serif`; g.fillText(lines, c.width / 2, c.height / 2); g.fillText(lines, c.width / 2, c.height / 2);
-  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
+  const c = document.createElement('canvas'), ar = signAr(lines); c.width = w || 1024; c.height = h || 384; const g = c.getContext('2d');
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color; g.shadowColor = color; g.shadowBlur = 40;
+  const put = (s, y, k) => { g.font = `800 ${Math.min(240, c.width / Math.max(3, s.length) * 1.5) * k}px "Baloo Bhaijaan 2", system-ui, sans-serif`; g.fillText(s, c.width / 2, y); g.fillText(s, c.width / 2, y); };
+  if (ar) { put(lines, c.height * .28, .72); put(ar, c.height * .74, .72); } else put(lines, c.height / 2, 1);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
 };
 const label = (p, text, color, x, y, z, w) => mesh(p, new T.PlaneGeometry(1, .375), new T.MeshBasicMaterial({ map: textTex(text, color), transparent: true, depthWrite: false, fog: false }), x, y, z, w, w, 1);
 const shaftTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d'), a = g.createRadialGradient(32, 32, 0, 32, 32, 32); a.addColorStop(0, 'rgba(255,255,255,1)'); a.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = a; g.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
@@ -293,7 +297,7 @@ function draw(e) {
   else if (e.t === 'term') {
     mesh(g, G.box, mats.dark, 0, .5, 0, .9, 1, .5); mesh(g, G.box, mats.metal, 0, .04, 0, 1.3, .1, .9);
     const h = new T.Group(); h.position.set(0, 1.62, 0); h.rotation.x = -.16; g.add(h); mesh(h, G.box, mats.dark, 0, 0, 0, 2, 1.3, .16);
-    const cv = document.createElement('canvas'); cv.width = 384; cv.height = 240; const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace;
+    const cv = document.createElement('canvas'); cv.width = 768; cv.height = 480; cv.getContext('2d').scale(2, 2); const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace;
     mesh(h, new T.PlaneGeometry(1.84, 1.15), new T.MeshBasicMaterial({ map: tex }), 0, 0, .09); o.cv = cv; o.tex = tex;
     o.mark = mesh(g, G.cone, mats.bad, 0, 3, 0, .5, .6, .5); o.mark.rotation.x = Math.PI; X.bake(g, [o.mark]);
   }
@@ -301,7 +305,7 @@ function draw(e) {
 }
 function paintScreen(o, k) {
   const term = level.terms[k], ok = term.ok(v), c = o.cv.getContext('2d'); if (o.state === ok) return; o.state = ok;
-  c.fillStyle = ok ? '#04251a' : '#2a0612'; c.fillRect(0, 0, 384, 240); c.fillStyle = ok ? '#3dffa2' : '#ff5a7d'; c.font = '700 54px ui-monospace, Consolas, monospace'; c.textAlign = 'center'; c.fillText(ok ? 'FIXED' : 'ERROR', 192, 92);
+  c.fillStyle = ok ? '#04251a' : '#2a0612'; c.fillRect(0, 0, 384, 240); c.fillStyle = ok ? '#3dffa2' : '#ff5a7d'; c.font = '700 54px ui-monospace, Consolas, monospace'; c.textAlign = 'center'; c.fillText(ok ? 'FIXED' : 'ERROR', 192, arabic() ? 66 : 92); if (arabic()) { c.font = '700 40px "Baloo Bhaijaan 2", sans-serif'; c.fillText(ok ? 'تم الإصلاح' : 'خطأ', 192, 112); }
   for (let i = 0; i < 4; i++) { c.globalAlpha = .55; c.fillRect(60, 128 + i * 24, 90 + (i * 67) % 170, 10); } c.globalAlpha = 1; o.tex.needsUpdate = true; o.mark.material = ok ? mats.good : mats.bad;
 }
 function free(g) { g.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !Object.values(G).includes(o.geometry)) o.geometry.dispose(); const m = o.material; if (m && !Object.values(mats).includes(m) && m !== lavaMat) { if (m.map && m.map !== shaftTex && !m.map.userData.keep) m.map.dispose(); m.dispose(); } }); }
@@ -386,7 +390,7 @@ function events() {
     if (k === 'dash') { burst(d.x, d.y + .6, -d.z, 14, '#ffffff'); squashV = -3; }
     if (/^boss/.test(k) && k !== 'bossmove') { const p = C.bossAt(level, d); hud(); shake = k === 'bossopen' ? .4 : .8;
       if (k === 'bossopen') { toast(['Shield down! Jump on its head, or dash into it!', 'سقط الدرع! اقفز على رأسه أو اندفع نحوه!'], 3000); burst(p.x, 2.5, -p.z, 30, level.b); }
-      else { foe.hurt = 1; burst(d.x, d.y + 1, -d.z, 40, '#ffd23f'); if (who) who.act('cheer'); if (k === 'bossdead') { burst(d.x, 2, -d.z - 2, 40, level.a); toast(['GUARDIAN DEFEATED! The exit is open.', 'هُزم الحارس! المخرج مفتوح.'], 3600); } else toast(d.boss.hp === 2 ? ['HIT! Two more. A new computer woke up.', 'إصابة! بقي اثنتان. استيقظ حاسوب جديد.'] : ['HIT! One more. Now it is angry.', 'إصابة! بقيت واحدة. إنه غاضب الآن.'], 3000); } }
+      else { foe.hurt = 1; try { TLP_MUSIC.speed(k === 'bossdead' ? 1 : 1 + (3 - d.boss.hp) * .05); } catch (e) {} burst(d.x, d.y + 1, -d.z, 40, '#ffd23f'); if (who) who.act('cheer'); if (k === 'bossdead') { burst(d.x, 2, -d.z - 2, 40, level.a); toast(['GUARDIAN DEFEATED! The exit is open.', 'هُزم الحارس! المخرج مفتوح.'], 3600); } else toast(d.boss.hp === 2 ? ['HIT! Two more. A new computer woke up.', 'إصابة! بقي اثنتان. استيقظ حاسوب جديد.'] : ['HIT! One more. Now it is angry.', 'إصابة! بقيت واحدة. إنه غاضب الآن.'], 3000); } }
     if (k === 'coin') burst(d.x, d.y + 1, -d.z, 12, '#ffd23f');
     if (k === 'key') { burst(d.x, d.y + 1, -d.z, 18, '#ffffff'); }
     if (k === 'squash') { burst(d.x, d.y, -d.z, 22, '#b45cff'); shake = .25; chirp(pick(LINES.squash)); }
@@ -413,10 +417,10 @@ function frame(now) {
   if (document.hidden) { last = now; return; }
   const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; clock += dt; uni.time.value = clock;
   // A device that keeps missing frames gets fewer pixels, down to a limit that still looks clean.
-  if (raw < 1 && (slowN = Math.max(0, slowN + (raw > (soft ? .045 : .03) ? 1 : -1))) > (soft ? 24 : 70) && quality > FLOOR) { quality = Math.max(FLOOR, quality * .85); slowN = 0; size(); }
+  if (raw < 1 && (slowN = Math.max(0, slowN + (raw > (soft ? .045 : .03) ? 1 : -1))) > (soft ? 24 : 70) && quality > FLOOR && mode !== 'title') { quality = Math.max(FLOOR, quality * .85); slowN = 0; size(); }
   if (movie) { cinema(Math.min(.15, raw)); return; }
   step(dt);
-  const t = d.t, busy = mode === 'play', ok = C.fixed(level, v), want = ok ? 1 : .12 + .3 * Object.keys(level.terms).filter(k => level.terms[k].ok(v)).length / Object.keys(level.terms).length;
+  const t = d.t, busy = mode === 'play', ok = C.fixed(level, v), want = mode === 'title' ? .72 : ok ? 1 : .12 + .3 * Object.keys(level.terms).filter(k => level.terms[k].ok(v)).length / Object.keys(level.terms).length;
   power = lerp(power, want, Math.min(1, dt * 1.6)); uni.power.value = power;
   const flick = power < .5 && !calm() ? (Math.sin(clock * 23) * Math.sin(clock * 7.3) > .82 ? .4 : 1) : 1;
   sky.intensity = lerp(1, 3.6, power); sun.intensity = lerp(.2, 3.2, power); scene.environmentIntensity = lerp(.32, 1.1, power); if (soft) { LIT.sky.value.copy(sky.color).multiplyScalar(lerp(.55, 1.15, power)); LIT.low.value.copy(sky.groundColor).multiplyScalar(lerp(.2, .62, power)); LIT.sun.value.setScalar(lerp(.4, 1.05, power)); LIT.torch.value = lerp(1.5, .7, power); } torch.intensity = lerp(30, 16, power); scene.fog.far = level.city ? 95 : lerp(54, 88, power); scene.fog.near = level.city ? 30 : lerp(14, 26, power);
@@ -464,10 +468,11 @@ function frame(now) {
   if (moving && Math.hypot(inp.x, inp.z) > .1) aim = Math.atan2(inp.x, -inp.z);
   // Always the short way round, never faster than half a turn in a quarter second, and finished even if the key is let go.
   if (busy && !d.dead) { const q = Math.atan2(Math.sin(aim - face), Math.cos(aim - face)), most = dt * 13; face += Math.max(-most, Math.min(most, q * Math.min(1, dt * 11))); }
-  hero.position.set(d.x, d.y - 8 * falling * falling, -d.z); if (falling && who) hero.rotation.z = falling * 1.4; else hero.rotation.z = 0; hero.rotation.y = mode === 'title' ? -.25 : face; lean = lerp(lean, moving && d.on ? .13 : d.on ? 0 : -.08, Math.min(1, dt * 10)); hero.children[0] && (hero.children[0].rotation.x = lean);
+  hero.position.set(d.x, d.y - 8 * falling * falling, -d.z); if (falling && who) hero.rotation.z = falling * 1.4; else hero.rotation.z = 0; hero.rotation.y = mode === 'title' ? -.25 + (calm() ? 0 : Math.sin(clock * .7) * .22) : face; showStage(dt); lean = lerp(lean, moving && d.on ? .13 : d.on ? 0 : -.08, Math.min(1, dt * 10)); hero.children[0] && (hero.children[0].rotation.x = lean);
   const down = d.over ? clock - overAt : -1, gone = d.dead && !d.over ? Math.max(0, deadFor / .75) : 1; squashV += (-(squash - 1) * 190 - squashV * 13) * dt; squash = clamp(squash + squashV * dt, .6, 1.4); { const s = .47 * gone * gone, q = calm() ? 1 : squash; hero.scale.set(s * (2 - q), s * q, s * (2 - q)); }
   if (trail === 'none' && moving && d.on && (dustT -= dt) < 0) { dustT = .16; burst(d.x, d.y + .05, -d.z, 1, '#9fb2e0'); }
   if (t < d.dash && !d.dead) burst(d.x, d.y + .5, -d.z, 2, level.a);
+  if (mode === 'title') hero.position.y += .156;
   friends(dt, t); if (down >= 0) { // stagger, topple over backwards, bounce once, lie still
     const u = clamp((down - .45) / .55, 0, 1), hop = down > 1 && down < 1.4 ? Math.sin((down - 1) / .4 * Math.PI) * .16 : 0, tip = u * u * 1.5 - hop; hero.position.y += u * .2 + hop;
     if (hero.children[0]) { hero.children[0].rotation.x = -tip; hero.children[0].rotation.z = u ? 0 : Math.sin(down * 26) * .16; }
@@ -544,6 +549,21 @@ function friends(dt, t) { buddy.visible = true;
 }
 
 let woke = 0; const tint = new T.Color(), tmpC = new T.Color(), white = new T.Color('#fff');
+// The start screen shows the player's robot on a small lit stage, and now and then it waves or dances.
+const stage = new T.Group(); let stageAt = 1.2, stageN = 0;
+{
+  const add = (g, c, o) => new T.Mesh(g, new T.MeshBasicMaterial({ color: c, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, ...o }));
+  const base = new T.Mesh(new T.CylinderGeometry(1.15, 1.3, .2, 48), mats.dark), rim = new T.Mesh(new T.TorusGeometry(1.17, .035, 10, 72), new T.MeshBasicMaterial({ color: '#5fe3ff' })), top = new T.Mesh(new T.CircleGeometry(1.1, 48), new T.MeshBasicMaterial({ color: '#2b3f9c' }));
+  base.position.y = .1; rim.position.y = .2; rim.rotation.x = top.rotation.x = -Math.PI / 2; top.position.y = .203;
+  const dash = add(new T.RingGeometry(.86, .96, 6, 1), '#ffc93c', { opacity: .8 }), halo = add(new T.PlaneGeometry(5.4, 5.4), '#4a7dff', { map: shaftTex, opacity: .75 }), ring = add(new T.RingGeometry(1.5, 1.54, 80), '#5fe3ff', { opacity: .55 }), ring2 = add(new T.RingGeometry(1.68, 1.76, 80, 1, 0, 4.4), '#ffc93c', { opacity: .6 });
+  dash.rotation.x = -Math.PI / 2; dash.position.y = .21; halo.position.set(0, 1.1, -1.6); ring.position.set(0, 1.1, -1.4); ring2.position.set(0, 1.1, -1.38);
+  stage.add(base, top, rim, dash, halo, ring, ring2); stage.userData = { dash, ring2, halo }; stage.scale.setScalar(.78); stage.visible = false; scene.add(stage);
+}
+function showStage(dt) {
+  const on = mode === 'title'; stage.visible = on; if (!on) return; const u = stage.userData; stage.position.set(d.x, d.y, -d.z); stage.rotation.y = -.12;
+  if (calm()) return; u.dash.rotation.z += dt * .5; u.ring2.rotation.z -= dt * .7; u.halo.material.opacity = .65 + Math.sin(clock * 1.8) * .12;
+  if (clock > stageAt && who) { stageAt = clock + 5.5; who.act(['wave', 'cheer', 'dance', 'jump'][stageN++ % 4]); }
+}
 function mood() { tint.set(level.a).multiplyScalar(.2).add(tmpC.set('#1a2752')); }
 
 /* ---------- On screen: heads up display, computers and menus ---------- */
@@ -600,11 +620,12 @@ function caption(r) {
   const w = WHO[r[1]], e = $('#eRadio'); e.style.setProperty('--c', w[2]); e.innerHTML = two(w, 'b') + two([r[2], r[3]], 'p'); e.hidden = false; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); clearTimeout(radioT); if (r[1] === 'v') shake = .7;
 }
 function useTerm() { const n = C.nearTerm(els, d); if (n && mode === 'play' && !d.dead && !level.terms[n.id].ok(v)) terminal(n.id); }
-function setMode(m) { mode = m; body.dataset.esc = m; stick.x = stick.y = 0; touchJump = touchDash = false; show('#eAsk', m === 'play' && lv >= 0); show('#eSkip', m === 'movie' || lv < 0 && (m === 'play' || m === 'film')); for (const k in keys) keys[k] = false; d.vx = d.vz = 0; show('#eh', m === 'play' || m === 'film'); show('#eGoal', m === 'play'); show('#eTouch', touch && m === 'play'); if (m !== 'play') show('#eUse', false); if (m === 'play') { show('#ePanel', false); canvas.focus({ preventScroll: true }); } }
+function setMode(m) { const was = mode; mode = m; if ((m === 'film' || m === 'movie') && document.activeElement) document.activeElement.blur(); // a key must never press a button that is already gone
+  if (soft && (m === 'title') !== (was === 'title')) size(); body.dataset.esc = m; stick.x = stick.y = 0; touchJump = touchDash = false; show('#eAsk', m === 'play' && lv >= 0); show('#eSkip', m === 'movie' || lv < 0 && (m === 'play' || m === 'film')); for (const k in keys) keys[k] = false; d.vx = d.vz = 0; show('#eh', m === 'play' || m === 'film'); show('#eGoal', m === 'play'); show('#eTouch', touch && m === 'play'); if (m !== 'play') show('#eUse', false); if (m === 'play') { show('#ePanel', false); canvas.focus({ preventScroll: true }); } }
 function panelUp(cls, html) { const p = $('#ePanel'); p.className = 'ep ' + cls; p.innerHTML = html; p.hidden = false; p.scrollTop = 0; const f = $('[data-first]', p); if (f) f.focus({ preventScroll: true }); return p; }
 
 let lastRun = '';
-const askForm = () => `<form class="eai" id="eAi"><span class="eface" aria-hidden="true"><i></i><i></i></span><input id="eAiQ" maxlength="160" autocomplete="off" aria-label="Ask Unison" placeholder="Ask Unison anything about this"><button type="submit" class="eb2">${two(['Ask AI', 'اسأل الـ AI'])}</button></form><div class="eans" id="eAns" aria-live="polite" hidden></div>`;
+const askForm = () => `<form class="eai" id="eAi"><span class="eface" aria-hidden="true"><i></i><i></i></span><input id="eAiQ" dir="${arabic() ? 'rtl' : 'auto'}" maxlength="160" autocomplete="off" aria-label="Ask Unison" placeholder="${arabic() ? 'اسأل Unison أي سؤال بالعربية' : 'Ask Unison anything about this'}"><button type="submit" class="eb2">${two(['Ask AI', 'اسأل الـ AI'])}</button></form><div class="eans" id="eAns" aria-live="polite" hidden></div>`;
 const FAIL = { unclear: ['My answer would spoil it! Here is a hint instead:', 'إجابتي ستكشف الحل! إليك تلميحاً بدلاً منها:'], limit: ['My AI brain has used all its questions for today. Here is my own hint:', 'انتهت أسئلة الذكاء الاصطناعي لليوم. هذا تلميحي أنا:'], topic: ['I only know about code and this facility. Try this:', 'أعرف فقط عن الكود وهذه المنشأة. جرّب هذا:'] };
 function wireAsk(id, values) {
   const f = $('#eAi'), a = $('#eAns');
@@ -635,11 +656,12 @@ function terminal(id) {
   const p = panelUp('code', `<div class="ec" role="dialog" aria-modal="true" aria-label="Computer"><div class="ech"><i></i><i></i><i></i><b>facility.code</b><button type="button" class="ex" id="ecX" aria-label="Close">×</button></div>
     <p class="ecs">${two(term.order ? ['Tap two lines to swap them.', 'اضغط على سطرين لتبديلهما.'] : ['One of these is wrong. Tap a glowing part and change it.', 'هناك خطأ. اضغط على جزء مضيء وغيّره.'])}</p><div class="ecl" id="ecL" dir="ltr"></div><div class="ect" id="ecT" dir="ltr"></div><div class="echint" id="ecH" aria-live="polite" hidden></div>${askForm()}
     <div class="ecb"><button type="button" class="eb2" id="ecHint">💡 ${two(['Hint', 'تلميح'])}</button><button type="button" class="go" id="ecRun">▶ ${two(['Run the code', 'شغّل الكود'])}</button></div></div>`);
+  const says = (WORDS.LINES[level.id] || {})[id] || [], gloss = t => t ? `<i class="ar egl" lang="ar" dir="rtl">${esc(t)}</i>` : '';
   const paint = () => {
-    const lines = term.order ? val.order.map((k, i) => `<button type="button" class="ecr${sel === i ? ' on' : ''}" data-i="${i}"><small>${i + 1}</small>${esc(term.order[k])}</button>`)
-      : term.code.map((l, i) => `<div class="ecr"><small>${i + 1}</small>${l.map(x => x.s ? `<button type="button" class="slot${sel === x.s ? ' on' : ''}" data-s="${x.s}" aria-label="Change ${esc(val[x.s])}">${esc(val[x.s])}</button>` : `<span>${esc(x).replace(/\b(if|else|repeat|times|function|when|for|in|rows)\b/g, '<em>$1</em>')}</span>`).join('')}</div>`);
+    const lines = term.order ? val.order.map((k, i) => `<button type="button" class="ecr${sel === i ? ' on' : ''}" data-i="${i}"><small>${i + 1}</small>${esc(term.order[k])}${gloss(says[k])}</button>`)
+      : term.code.map((l, i) => `<div class="ecr"><small>${i + 1}</small>${l.map(x => x.s ? `<button type="button" class="slot${sel === x.s ? ' on' : ''}" data-s="${x.s}" aria-label="Change ${esc(val[x.s])}">${esc(val[x.s])}</button>` : `<span>${esc(x).replace(/\b(if|else|repeat|times|function|when|for|in|rows)\b/g, '<em>$1</em>')}</span>`).join('')}</div>${gloss(says[i])}`);
     $('#ecL').innerHTML = lines.join('');
-    if (!term.order) { const s = term.slots[sel]; $('#ecT').innerHTML = s.num ? `<button type="button" data-d="-1" aria-label="Less">−</button><b>${esc(val[sel])}</b><button type="button" data-d="1" aria-label="More">+</button>` : s.pick.map((o, i) => `<button type="button" data-o="${i}" class="${o === val[sel] ? 'on' : ''}">${esc(o)}</button>`).join(''); }
+    if (!term.order) { const s = term.slots[sel]; $('#ecT').innerHTML = s.num ? `<button type="button" data-d="-1" aria-label="Less">−</button><b>${esc(val[sel])}</b><button type="button" data-d="1" aria-label="More">+</button>` : s.pick.map((o, i) => `<button type="button" data-o="${i}" class="${o === val[sel] ? 'on' : ''}">${esc(o)}${gloss(WORDS.word(o))}</button>`).join(''); }
   };
   paint(); $('#ecT').hidden = !!term.order; wireAsk(id, () => val);
   p.onclick = e => {
@@ -669,7 +691,7 @@ function watch(name, then) {
   $('#eFade').innerHTML = name === 'intro' ? two(['Nexus City, tonight…', 'مدينة نيكسس، هذه الليلة…'], 'b') : ''; // read while the first picture is being built
   fade(() => {
     hush(); stopFilm(); show('#ePanel', false); show('#eIntro', false); show('#eToast', false); show('#eRadio', false); show('#eBoss', false); show('#eSay', false);
-    movie = { ...FILMS[name](touch), t: 0, said: 0, then }; ready(movie.lines); gl.shadowMap.enabled = !soft; gl.shadowMap.type = T.PCFSoftShadowMap; setMode('movie'); show('#eTitle', false); try { TLP_MUSIC.setTheme(name === 'intro' ? 'boss' : 'g710'); } catch (e) {}
+    movie = { ...FILMS[name](touch), t: 0, said: 0, then }; ready(movie.lines); gl.shadowMap.enabled = !soft; gl.shadowMap.type = T.PCFSoftShadowMap; setMode('movie'); show('#eTitle', false); SONG.play({ intro: 'city', how: 'room1' }[name] || 'ending');
   });
 }
 // The whole opening: what happened, how to play, then the playable escape.
@@ -712,14 +734,15 @@ let introT = 0, tipT = 0, tipAt = 0;
 const ACTS = [['Wake up', 'الاستيقاظ'], ['Data and danger', 'بيانات وخطر'], ['Secrets', 'أسرار'], ['The machine', 'الآلة'], ['The core', 'النواة']];
 function play(n) {
   fade(() => {
-    hush(); ready(n < 0 ? SCRIPT.radio : [...SCRIPT.win.slice(n, n + 1), ...SCRIPT.down, ...SCRIPT.low]); show('#eBoss', false); film = null; stopFilm();
-    open(n); show('#eToast', false); chirped = {}; falls = {}; lastRun = ''; tipAt = 0; virusSaid = false; lastEvent = clock; buddy.position.set(2, 5, -6); camPos.set(0, 6, 3.6); look.set(0, 1, -6); hud(); if (calm()) setMode('play'); else { setMode('film'); show('#ePanel', false); film = { fly: true, t: 0, for: 2.7, then: () => setMode('play') }; } sound('open'); try { TLP_MUSIC.setTheme(level.boss || level.city || level.rise ? 'boss' : ['adult', 'g710', 'g1112'][Math.floor(Math.max(0, n) / 5) % 3]); } catch (e) {}
+    if (mode !== 'done' || n !== lv + 1) hush(); // "let's move on" may finish while the next room opens
+    ready(n < 0 ? SCRIPT.radio : [...SCRIPT.win.slice(n, n + 1), ...SCRIPT.down, ...SCRIPT.low]); show('#eBoss', false); film = null; stopFilm();
+    open(n); show('#eToast', false); chirped = {}; falls = {}; lastRun = ''; tipAt = 0; virusSaid = false; lastEvent = clock; buddy.position.set(2, 5, -6); camPos.set(0, 6, 3.6); look.set(0, 1, -6); hud(); if (calm()) setMode('play'); else { setMode('film'); show('#ePanel', false); film = { fly: true, t: 0, for: 2.7, then: () => setMode('play') }; } sound('open'); SONG.play(lv < 0 ? 'city' : level.id); if (L[n + 1]) setTimeout(() => { if (lv === n) SONG.prepare(L[n + 1].id); }, 9000);
     const i = $('#eIntro'); i.innerHTML = `<small>${two(n < 0 ? ['The story', 'القصة'] : level.boss ? ['GUARDIAN', 'حارس'] : [`Room ${n + 1} of ${L.length}`, `الغرفة ${n + 1} من ${L.length}`])}</small>${two(level.name, 'h2')}${two(level.intro, 'p')}`; i.hidden = false; clearTimeout(introT); introT = setTimeout(() => { i.hidden = true; }, 7000);
     clearTimeout(tipT); if (n === 0) tipT = setTimeout(() => { if (lv === n && mode === 'play') toast(touch ? ['Left: move. Big button: jump. Small button: dash.', 'اليسار: تحرّك. الزر الكبير: اقفز. الزر الصغير: اندفع.'] : ['Arrow keys to move, Space to jump, F to dash, Q to ask Unison. You have 3 hearts!', 'الأسهم للحركة، المسافة للقفز، F للاندفاع، Q لسؤال Unison. لديك 3 قلوب!'], 5600); }, 7200);
   });
 }
 function title() {
-  stopFilm();
+  stopFilm(); SONG.play('title');
   setMode('title'); show('#eIntro', false); show('#eToast', false); const p = load(), next = nextRoom(p);
   panelUp('title', `<div class="eT"><a class="eback" href="index.html">← ${two(['The Lost Protocol', 'البروتوكول المفقود'])}</a><h1>Escape the <em>Facility</em><i class="ar" lang="ar" dir="rtl">اهرب من المنشأة</i></h1>
     ${two(['Your robot is lost in the dark. Run, jump, fix the code, and bring the lights back.', 'روبوتك تائه في الظلام. اركض، اقفز، أصلح الكود، وأعد الأضواء.'], 'p')}
@@ -742,7 +765,7 @@ const KEY = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowL
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return; const typing = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
   if (e.code === 'Escape') { if (mode === 'play') pause(); else if (mode === 'pause' || mode === 'code' || mode === 'ask') setMode('play'); return; }
-  if (mode === 'film' && film && film.fly) { film.t = film.for; return; }
+  if (mode === 'film' && film && film.fly) { e.preventDefault(); film.t = film.for; return; }
   if (mode !== 'play' || typing) return;
   if (KEY[e.code]) { keys[KEY[e.code]] = true; e.preventDefault(); } else if (e.code === 'KeyE' || e.code === 'Enter') { e.preventDefault(); useTerm(); } else if (e.code === 'KeyQ') { e.preventDefault(); question(); } else if (e.code === 'KeyR' && !e.repeat) { d.dead = true; deadFor = .3; }
 });

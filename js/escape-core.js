@@ -165,7 +165,7 @@
       terms: { a: { look: [0, 2, 62], code: [['if red_key ', { s: 'op' }, ' ', { s: 'k' }, ':'], ['    door.open()']], slots: { op: { pick: ['or', 'and'] }, k: { pick: ['not blue_key', 'blue_key'] } },
         ok: function (v) { return v.op === 'and' && v.k === 'blue_key'; },
         say: function (v) { return v.op === 'or' ? ['With or, one key is enough. The door is not safe, so the alarm locks it.', 'مع or يكفي مفتاح واحد. الباب غير آمن، فيغلقه الإنذار.'] : ['It wants the red key and no blue key. Strange door.', 'يريد المفتاح الأحمر وألا يكون معك الأزرق. باب غريب.']; },
-        hint: [['Which small word means both together?', 'أي كلمة صغيرة تعني الاثنين معاً؟'], ['red_key and blue_key', 'red_key and blue_key']] } },
+        hint: [['Which small word means both together?', 'أي كلمة صغيرة تعني الاثنين معاً؟'], ['red_key and blue_key', 'red_key and blue_key: الأحمر "و" الأزرق معاً.']] } },
       open: function (d) { return !!(d.keys.red && d.keys.blue); }, wait: ['keys', 'مفاتيح'] },
 
     { name: ['The Lost Protocol', 'البروتوكول المفقود'], len: 104, a: '#7df9ff', b: '#ff2f5e', ceil: 32, half: 8,

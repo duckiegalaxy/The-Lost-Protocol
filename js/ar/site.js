@@ -2,6 +2,9 @@
  * Read by tlp-arabic.js. Key: the English on the page. Value: the Arabic shown with it. */
 window.TLP_AR_MORE = Object.assign(window.TLP_AR_MORE || {}, {
   "Learn to code": "تعلّم البرمجة",
+  "Advanced analytics": "تحليلات متقدمة",
+  "Play a few levels and your chapter stars appear here.": "العب بعض المراحل وستظهر نجوم فصولك هنا.",
+  "Drop here to turn off": "أفلته هنا لإيقافه",
   "Missions, arcade and Robo Goblet.": "المهمات والأركيد وكأس Robo Goblet.",
   "Escape the Facility": "اهرب من المنشأة",
   "Play the story": "العب القصة",

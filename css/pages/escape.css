@@ -124,3 +124,4 @@ body[data-esc="movie"] #escUi::before, body[data-esc="movie"] #escUi::after { co
 @media (max-width: 760px) { .ebr { width: 22vw; height: 12px; } .ehp b { font-size: 13px; white-space: nowrap; } #escUi .ebar { gap: 8px; padding: 5px 10px 8px; min-height: 0; } .ehs { gap: 1px; } }
 @media (prefers-reduced-motion: reduce) { .ehe i, #escUi.hit::before { animation: none; } }
 .efade { display: grid; place-items: center; text-align: center; padding: 24px; color: #fff; font-size: clamp(30px, 5vw, 60px); }
+.egl { font-family: "Baloo Bhaijaan 2", var(--sans) !important; } .tlp-ar-on #escUi .ecl > .egl { margin: 0 34px 8px 34px; padding: 2px 12px 4px; border-radius: 8px; background: rgba(95, 227, 255, .1); color: #a9eaff; font-size: 17px; text-align: right; white-space: normal; } .tlp-ar-on #escUi .ect .egl { font-size: 17px; font-weight: 700; } .tlp-ar-on #escUi button.ecr .egl { margin-inline-start: auto; padding-left: 24px; color: #ffe08a; font-size: 17px; }

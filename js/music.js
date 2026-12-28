@@ -208,6 +208,20 @@
     }
   }
 
+  /* A finished recording (js/escape-music.js) can take the place of the live notes. It loops by itself. */
+  var song = null, src = null, ends = [0, 0];
+  function speaking() { return !!(window.TLP_VOICE && TLP_VOICE.speaking); }
+  // How loud right now: silent when muted, and a step back while somebody is talking.
+  function loud() { return muted() ? .0001 : (song ? Math.max(.0001, volF('music') * .95) : musicLevel()) * (speaking() ? .28 : 1); }
+  function endSong(fade) { if (!src) return; var s = src; src = null; try { s.g.gain.setTargetAtTime(.0001, ctx.currentTime, fade || .15); s.n.stop(ctx.currentTime + 1); } catch (e) {} }
+  function startSong() {
+    endSong(); var n = ctx.createBufferSource(), g = ctx.createGain(); n.buffer = song; n.loop = true; n.loopStart = ends[0]; n.loopEnd = ends[1]; g.gain.setValueAtTime(.0001, ctx.currentTime); g.gain.linearRampToValueAtTime(1, ctx.currentTime + .35);
+    n.connect(g); g.connect(master); n.start(ctx.currentTime + .02, ends[0]); src = { n: n, g: g };
+  }
+  function playSong(buffer, from, to) { song = buffer; ends = [from, to]; if (playing && ctx) startSong(); }
+  // A guardian that was hit makes the music faster.
+  function setSpeed(k) { if (src) src.n.playbackRate.setTargetAtTime(k, ctx.currentTime, .3); }
+
   // Handle tick logic.
   function tick() {
     if (!ctx || !playing) return;
@@ -216,7 +230,8 @@
       nextT = Math.max(nextT, ctx.currentTime + .05);
       return;
     }
-    master.gain.setTargetAtTime(musicLevel(), ctx.currentTime, .2);
+    master.gain.setTargetAtTime(loud(), ctx.currentTime, speaking() ? .1 : .3);
+    if (song) return;
     var stepDur = 60 / T().bpm / 4;
     while (nextT < ctx.currentTime + LOOK) {
       barStep(step, nextT);
@@ -233,7 +248,7 @@
     playing = true; step = 0; nextT = ctx.currentTime + .08;
     master.gain.cancelScheduledValues(ctx.currentTime);
     master.gain.setValueAtTime(.0001, ctx.currentTime);
-    master.gain.exponentialRampToValueAtTime(musicLevel(), ctx.currentTime + 1.2);
+    if (song) startSong(); else master.gain.exponentialRampToValueAtTime(musicLevel(), ctx.currentTime + 1.2);
     clearInterval(timer);
     timer = setInterval(tick, TICK);
   }
@@ -242,7 +257,7 @@
   function stop() {
     if (!ctx) { playing = false; return; }
     playing = false;
-    clearInterval(timer); timer = null;
+    clearInterval(timer); timer = null; endSong();
     try {
       master.gain.cancelScheduledValues(ctx.currentTime);
       master.gain.setTargetAtTime(.0001, ctx.currentTime, .12);
@@ -252,7 +267,8 @@
   // Handle set theme logic.
   function setTheme(name) {
     if (!THEMES[name]) name = 'home';
-    if (name === cur) return;
+    if (name === cur && !song) return;
+    song = null; endSong();
     cur = name; step = 0;
     if (playing && ctx) nextT = ctx.currentTime + .06;
   }
@@ -295,9 +311,7 @@
   function setVolume() {
     if (!ctx || !master || !playing) return;
     try {
-      if (muted()) master.gain.setTargetAtTime(.0001, ctx.currentTime, .05);
-      // The music steps back while the narrator is talking.
-      else { var talk = window.TLP_VOICE && TLP_VOICE.speaking; master.gain.setTargetAtTime(musicLevel() * (talk ? .3 : 1), ctx.currentTime, talk ? .15 : .5); }
+      master.gain.setTargetAtTime(loud(), ctx.currentTime, speaking() ? .12 : .4);
     } catch (e) {}
   }
 
@@ -353,7 +367,7 @@
     setEnabled: setEnabled,
     toggle: function () { setEnabled(!allowed()); return allowed(); },
     isEnabled: allowed,
-    setVolume: setVolume,
+    setVolume: setVolume, song: playSong, speed: setSpeed,
     theme: function () { return cur; },
     ready: function () { return !!ctx; },
     blip: blip,

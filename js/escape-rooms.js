@@ -40,7 +40,7 @@
       terms: { a: { look: [0, 3, 26], code: [['password = ', { s: 'x' }, ' + ', { s: 'y' }], ['door.say(password)']], slots: { x: { pick: ['"PIZZA"', '"OPEN"', '"CLOSE"'] }, y: { pick: ['"CHEESE"', '"SESAME"', '"PLEASE"'] } },
         ok: function (v) { return v.x === '"OPEN"' && v.y === '"SESAME"'; },
         say: function (v) { return v.x === '"PIZZA"' ? ['The door is hungry now. Still shut.', 'الباب جائع الآن. وما زال مغلقاً.'] : v.y === '"PLEASE"' ? ['Very polite. The door smiles, and stays shut.', 'مهذب جداً. ابتسم الباب وبقي مغلقاً.'] : ['Wrong words. The door yawns.', 'كلمات خاطئة. الباب يتثاءب.']; },
-        hint: [['Somebody wrote it high on the wall.', 'كتبها أحدهم في أعلى الجدار.'], ['"OPEN" + "SESAME"', '"OPEN" + "SESAME"']] } } },
+        hint: [['Somebody wrote it high on the wall.', 'كتبها أحدهم في أعلى الجدار.'], ['"OPEN" + "SESAME"', 'اختر "OPEN" ثم "SESAME": افتح يا سمسم.']] } } },
 
     press: { name: ['Crusher Street', 'شارع المكابس'], len: 66, a: '#ff5c5c', b: '#ffd23f',
       intro: ['Giant hammers. Their loop says: smash while someone is below.', 'مطارق عملاقة. حلقتها تقول: اضرب طالما أحدهم بالأسفل.'],
