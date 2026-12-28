@@ -20,5 +20,6 @@ assert.deepStrictEqual(A.read('EN: Hop!\nAR: اقفز!', door, { door: '"closed"
   assert.strictEqual((await A.ask(o('b'), async () => { throw Object.assign(new Error('x'), { status: 429 }); })).fail, 'limit');
   assert.strictEqual((await A.ask(o('c'), async () => { throw new Error('network'); })).fail, 'offline');
   assert.strictEqual((await A.ask(o('d'), async () => ({ mode: 'redirect', reply: 'no' }))).fail, 'topic');
+  let k = 0; assert.strictEqual((await A.ask(o('e'), async () => { if (!k++) throw Object.assign(new Error('RoboUnison returned an empty answer.'), { status: 502 }); return { reply: 'EN: Hi!\nAR: أهلاً!' }; })).say[0], 'Hi!', 'an empty answer is asked again');
   console.log('escape AI ok');
 })().catch(e => { console.error(e); process.exit(1); });

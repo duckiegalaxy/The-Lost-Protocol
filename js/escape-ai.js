@@ -35,7 +35,7 @@
     });
   }
   function read(text, term, v) {
-    var rows = String(text || '').replace(/[*_#]/g, '').split('\n').map(function (r) { return r.replace(/^\s*(EN|AR)\s*:\s*/i, '').trim(); }).filter(Boolean);
+    var rows = String(text || '').replace(/[*_#]/g, '').split('\n').map(function (r) { return r.replace(/^\s*(EN|AR)\s*:\s*/i, '').trim(); }).filter(function (r) { return r && !/^TOPIC:/i.test(r); });
     var arabic = function (r) { return (r.match(/[\u0600-\u06ff]/g) || []).length > r.length / 3; };
     var en = rows.filter(function (r) { return !arabic(r); }).join(' '), ar = rows.filter(arabic).join(' ');
     if (!en || en.length > 420 || ar.length > 420) return null;
@@ -55,7 +55,9 @@
     try {
       // A reply that gives the answer away, or cannot be read, gets one more try.
       for (var i = 0; i < 2; i++) {
-        var r = await send({ name: 'Player', pathLabel: o.path || 'Grades 7 to 10', diffLabel: 'Beginner', language: 'Blocks and JavaScript', history: EXAMPLE, message: text });
+        var r;
+        try { r = await send({ name: 'Player', pathLabel: o.path || 'Grades 7 to 10', diffLabel: 'Beginner', language: 'Blocks and JavaScript', history: EXAMPLE, message: text }); }
+        catch (e) { if (!i && /empty answer/i.test(e && e.message)) continue; throw e; }
         if (r && r.mode === 'redirect') return { fail: 'topic' };
         var say = read(r && r.reply, o.term, o.v); if (say) { seen[text] = say; return { say: say }; }
       }
