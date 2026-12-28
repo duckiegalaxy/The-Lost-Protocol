@@ -4,7 +4,7 @@
  * through them and opens the computers. No rule of the game lives here.
  */
 import * as T from '../vendor/three.module.min.js';
-import { cast } from './escape-cast.js?v=4';
+import { cast } from './escape-cast.js?v=5';
 import { films } from './escape-films.js?v=2';
 
 window.TLP_BUSY = true; // no "are you still here?" window in this game: stopping to think is part of it
@@ -153,9 +153,9 @@ function noisePic() {
 // Molten lava, or a starry void where the level asks for one.
 const lavaMat = new T.ShaderMaterial({
   defines: soft ? { SOFT: 1 } : {},
-  uniforms: { t: uni.time, pic: { value: soft ? noisePic() : null }, me: uni.me, hot: { value: 1 }, far: { value: new T.Color('#05070f') }, power: uni.power },
+  uniforms: { t: uni.time, pic: { value: soft ? noisePic() : null }, me: uni.me, hot: { value: 1 }, cA: { value: new T.Vector3() }, cB: { value: new T.Vector3() }, cC: { value: new T.Vector3() }, far: { value: new T.Color('#05070f') }, power: uni.power },
   vertexShader: 'varying vec3 w; varying float dist; void main(){ vec4 q = modelMatrix * vec4(position,1.); w = q.xyz; vec4 v = viewMatrix * q; dist = -v.z; gl_Position = projectionMatrix * v; }',
-  fragmentShader: `varying vec3 w; varying float dist; uniform float t, hot, power; uniform vec3 far; uniform sampler2D pic;
+  fragmentShader: `varying vec3 w; varying float dist; uniform float t, hot, power; uniform vec3 far, cA, cB, cC; uniform sampler2D pic;
     float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
     float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
     void main(){
@@ -166,7 +166,7 @@ const lavaMat = new T.ShaderMaterial({
         float a = n(p + t*.12), b = n(p*2.3 - t*.16 + a*2.), c = n(p*5. + b*3.);
       #endif
       float k = a*.5 + b*.34 + c*.16, crack = pow(1. - abs(k - .5)*2., 6.);
-      vec3 lava = mix(vec3(.05,.006,.008), vec3(.5,.05,.01), smoothstep(.38,.78,k)); lava = mix(lava, vec3(1.,.42,.06), smoothstep(.55, 1., crack)); lava *= .75 + power * .45;
+      vec3 lava = mix(cA, cB, smoothstep(.38,.78,k)); lava = mix(lava, cC, smoothstep(.55, 1., crack)); lava *= .75 + power * .45;
       float star = hot > .5 ? 0. : step(.975, h(floor(w.xz*2.))) * smoothstep(.22, .06, length(fract(w.xz*2.) - .5)) * (.6 + .4*sin(t*2. + h(floor(w.xz*2.))*40.));
       vec3 space = mix(vec3(.02,.01,.07), vec3(.23,.08,.45), a*b*1.6) + star;
       vec3 col = mix(space, lava, hot);
@@ -233,6 +233,16 @@ function makeVirus() {
 const X = cast({ Solid, mats, G, mesh, soft, C });
 const FILMS = films({ Solid, mats, G, mesh, soft, X, LIT, makeVirus, simplify, env: () => scene.environment, canvas, sound, SCRIPT });
 let movie = null, foe = null, strike = null, wallCode = null, town = null, radioAt = 0;
+// How each chapter looks: walls, floor, dark parts, air, light from below, sparks in the air, and three colours of the liquid (none: a starry void).
+const WORLDS = [
+  { wall: '#26304f', floor: '#39456b', dark: '#151b30', air: '#1a2752', under: '#ff5a1e', ember: '#ff9a4a', hot: [[.05, .006, .008], [.5, .05, .01], [1, .42, .06]], signs: '10' },
+  { wall: '#1c4048', floor: '#3a5a62', dark: '#0f252c', air: '#0f3a3c', under: '#4dff7a', ember: '#a6ff5a', hot: [[.0, .035, .02], [.02, .3, .08], [.5, 1, .12]], signs: '#"' },
+  { wall: '#3a2668', floor: '#54418a', dark: '#1f1338', air: '#2c1a5c', under: '#5a2bd0', ember: '#b79bff', signs: '?{' },
+  { wall: '#5c3826', floor: '#5b5560', dark: '#2b1a12', air: '#4a2a16', under: '#ffb52e', ember: '#ffd98a', hot: [[.07, .025, .0], [.6, .24, .01], [1, .88, .3]], signs: '+%' },
+  { wall: '#5d74ad', floor: '#62759f', dark: '#22335f', air: '#2a5a9c', under: '#4cb8ff', ember: '#c6f6ff', hot: [[.01, .03, .16], [.05, .2, .8], [.65, .97, 1]], signs: '01' },
+  { wall: '#451638', floor: '#573058', dark: '#1f0719', air: '#4a0f3a', under: '#ff2f7a', ember: '#ff7ab8', hot: [[.06, .0, .03], [.36, .0, .16], [1, .2, .55]], signs: 'x!' }
+];
+let look0 = WORLDS[0]; const dress = W => ['wall', 'floor', 'dark'].forEach(k => mats[k].color.set(W[k]));
 const lamps = [], M4 = new T.Matrix4(), Q0 = new T.Quaternion(), P3 = new T.Vector3(), S3 = new T.Vector3();
 const SIGN = { 'OPEN SESAME': 'افتح يا سمسم', EVEN: 'زوجي', '10 m': '10 أمتار', 'x 5': '5 مرات', 'power 3': 'القوة 3', '1st': 'الأول', '2nd': 'الثاني', '3rd': 'الثالث', '4th': 'الرابع', '5 rows x 3': '5 صفوف × 3', '{ BUG }': 'خلل', OUT: 'الخروج' };
 const signAr = t => arabic() ? SIGN[t] || (/^ROOM /.test(t) ? 'الغرفة ' + t.slice(5) : '') : '';
@@ -309,7 +319,9 @@ function open(n) {
   if (room) { scene.remove(room); free(room); } room = new T.Group(); scene.add(room); parts.clear();
   const half = level.half || 7, H = (level.ceil || 11) + 1, len = level.len, a = new T.Color(level.a);
   mats.rim.color.copy(a); glow.color.copy(a); ['floor', 'wall', 'door', 'belt'].forEach(k => mats[k].userData.glow.copy(a)); mats.code.userData.glow.set('#7dffcf'); mats.fall.userData.glow.set('#ff9a3a'); mats.move.userData.glow.set('#ffe14d');
-  lavaMat.uniforms.hot.value = level.liquid === 'void' || level.city ? 0 : 1; sky.groundColor.set(level.liquid === 'void' ? '#5a2bd0' : '#ff5a1e');
+  const chapter = n < 0 ? 0 : n === MYS ? riddle.seed % 6 : Math.floor(n / 5); look0 = WORLDS[chapter]; const W = look0;
+  dress(W); if (W.hot) ['cA', 'cB', 'cC'].forEach((k, i) => lavaMat.uniforms[k].value.set(...W.hot[i]));
+  lavaMat.uniforms.hot.value = !W.hot || level.city ? 0 : 1; sky.groundColor.set(W.under);
   lampMesh = null; lamps.length = 0;
   if (level.city) { town = X.city(len); room.add(town.g); } else {
   // Shell: walls with ribs and pipes, and rows of ceiling lamps that wake up with the power.
@@ -322,14 +334,14 @@ function open(n) {
     ribs.setMatrixAt(i * 3 + 2, M4.compose(P3.set(0, H - .1, z), Q0, S3.set(half * 2, .5, .9))); strips.setMatrixAt(i * 3 + 2, M4.compose(P3.set(0, H - .42, z), Q0, S3.set(half * .9, .14, .34)));
     for (let k = 0; k < 3; k++) { lamps.push({ z: -z, on: 0, r: Math.random() }); strips.setColorAt(i * 3 + k, new T.Color('#111')); }
   }
-  room.add(ribs, strips); wallCode = X.codeWall(half, n2, H); room.add(wallCode.g);
+  room.add(ribs, strips); wallCode = X.world(chapter, half, n2, H, level.a, level.b); room.add(wallCode.g);
   }
   const pool = mesh(room, new T.PlaneGeometry(level.city ? 90 : half * 2 + 1, len + (level.city ? 90 : 14)), lavaMat, 0, -1.7, -len / 2); pool.rotation.x = -Math.PI / 2; parts.set('lava', { pool });
   // Embers rising from the lava.
   const N = soft ? 60 : 220, p = new Float32Array(N * 3); for (let i = 0; i < N; i++) { p[i * 3] = (Math.random() - .5) * half * 2; p[i * 3 + 1] = Math.random() * 9 - 1.6; p[i * 3 + 2] = -Math.random() * (len + 4); }
-  embers = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(p, 3)), new T.PointsMaterial({ map: shaftTex, color: level.liquid === 'void' ? '#b79bff' : '#ff9a4a', size: .2, transparent: true, opacity: .8, depthWrite: false, blending: T.AdditiveBlending })); embers.frustumCulled = false; room.add(embers);
+  embers = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(p, 3)), new T.PointsMaterial({ map: shaftTex, color: W.ember, size: .2, transparent: true, opacity: .8, depthWrite: false, blending: T.AdditiveBlending })); embers.frustumCulled = false; room.add(embers);
   // Ones and zeros float up with them.
-  { const q = new Float32Array(36 * 3); for (let i = 0; i < 36; i++) { q[i * 3] = (i % 2 ? 1 : -1) * (half - .4 - Math.random() * 2.6); q[i * 3 + 1] = Math.random() * 8 - 1; q[i * 3 + 2] = -Math.random() * len; } [0, 1].forEach(k => { const g = new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(q.slice(k * 54, k * 54 + 54), 3)), m = new T.Points(g, new T.PointsMaterial({ map: X.glyph(String(k), '#ffffff'), color: k ? level.a : level.b, size: .75, transparent: true, opacity: .55, depthWrite: false })); m.frustumCulled = false; room.add(m); }); }
+  { const q = new Float32Array(36 * 3); for (let i = 0; i < 36; i++) { q[i * 3] = (i % 2 ? 1 : -1) * (half - .4 - Math.random() * 2.6); q[i * 3 + 1] = Math.random() * 8 - 1; q[i * 3 + 2] = -Math.random() * len; } [0, 1].forEach(k => { const g = new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(q.slice(k * 54, k * 54 + 54), 3)), m = new T.Points(g, new T.PointsMaterial({ map: X.glyph(W.signs[k], '#ffffff'), color: k ? level.a : level.b, size: .75, transparent: true, opacity: .55, depthWrite: false })); m.frustumCulled = false; room.add(m); }); }
   bits = new T.InstancedMesh(G.box, new T.MeshBasicMaterial({ color: '#fff' }), 90); bits.frustumCulled = false; for (let i = 0; i < 90; i++) { bits.setMatrixAt(i, M4.makeScale(0, 0, 0)); bits.setColorAt(i, a); } room.add(bits); sparks = []; virus = null; if (level.rise || level.city) { virus = makeVirus(); room.add(virus); }
   if (level.boss) { foe = X.guardian(level.boss.k, level.a, level.b); room.add(foe.g); if (level.boss.copies) { foe.twins = [0, 1].map(() => { const o = X.guardian(level.boss.k, level.a, level.b); room.add(o.g); return o; }); foe.tags = [0, 1, 2].map(() => { const q = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false })); q.scale.set(3.4, 1.7, 1); q.renderOrder = 9; q.visible = false; room.add(q); return q; }); } strike = X.attacks(room, level.b); }
   // Small things first and the big surfaces behind them last, so hidden pixels are never painted.
@@ -457,7 +469,7 @@ function frame(now) {
   }
   if (foe) { X.moveGuardian(foe, level, d, clock, dt); strike(C.haz(level, d), dt, clock); }
   if (town) town.move(d.z, dt, clock);
-  if (wallCode) { wallCode.scr.material.map.offset.y = -clock * .035; wallCode.scr.material.color.set('#ff6f86').lerp(white, power).multiplyScalar(.5 + power * .4); }
+  if (wallCode) { if (wallCode.move) wallCode.move(calm() ? 0 : clock, d); wallCode.scr.material.map.offset.y = wallCode.k === 1 ? Math.floor(clock * 1.6) / 8 : wallCode.k === 5 && Math.sin(clock * 7) > .93 ? clock * 3 : -clock * .035; wallCode.scr.material.color.set('#ff6f86').lerp(white, power).multiplyScalar(.5 + power * .4); }
   const falling = film && film.end ? film.t : 0;
   parts.forEach((o, id) => {
     if (o.skip) return;
@@ -581,7 +593,7 @@ function showStage(dt) {
   if (calm()) return; u.dash.rotation.z += dt * .5; u.ring2.rotation.z -= dt * .7; u.halo.material.opacity = .65 + Math.sin(clock * 1.8) * .12;
   if (clock > stageAt && who) { stageAt = clock + 5.5; who.act(['wave', 'cheer', 'dance', 'jump'][stageN++ % 4]); }
 }
-function mood() { tint.set(level.a).multiplyScalar(.2).add(tmpC.set('#1a2752')); }
+function mood() { tint.set(level.a).multiplyScalar(.2).add(tmpC.set(look0.air)); }
 
 /* ---------- On screen: heads up display, computers and menus ---------- */
 ui.innerHTML = `<div class="eh" id="eh" hidden><button type="button" class="eb" id="ePause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button><div class="er" id="eRoom"></div><div class="estat"><span id="eHearts" class="ehs" role="img" hidden></span><span id="eWait" hidden></span><span id="eCoins"></span><span id="eTime"></span></div></div><div class="egoal" id="eGoal" hidden></div><div class="esw" id="eSw" hidden></div>
@@ -710,12 +722,12 @@ function watch(name, then) {
   $('#eFade').innerHTML = name === 'intro' ? two(['Nexus City, tonight…', 'مدينة نيكسس، هذه الليلة…'], 'b') : ''; // read while the first picture is being built
   fade(() => {
     hush(); stopFilm(); show('#ePanel', false); show('#eIntro', false); show('#eToast', false); show('#eRadio', false); show('#eBoss', false); show('#eSay', false);
-    movie = { ...FILMS[name](touch), t: 0, said: 0, then }; ready(movie.lines); gl.shadowMap.enabled = !soft; gl.shadowMap.type = T.PCFSoftShadowMap; setMode('movie'); show('#eTitle', false); SONG.play({ intro: 'city', how: 'room1' }[name] || 'ending');
+    dress(WORLDS[0]); movie = { ...FILMS[name](touch), t: 0, said: 0, then }; ready(movie.lines); gl.shadowMap.enabled = !soft; gl.shadowMap.type = T.PCFSoftShadowMap; setMode('movie'); show('#eTitle', false); SONG.play({ intro: 'city', how: 'room1' }[name] || 'ending');
   });
 }
 // The whole opening: what happened, how to play, then the playable escape.
 const story = () => watch('intro', () => watch('how', () => play(-1)));
-function stopFilm() { if (!movie) return; free(movie.scene); movie = null; gl.shadowMap.enabled = false; show('#eTitle', false); }
+function stopFilm() { if (!movie) return; dress(look0); free(movie.scene); movie = null; gl.shadowMap.enabled = false; show('#eTitle', false); }
 function cinema(dt) {
   const m = movie, wait = talking > clock && m.said < m.lines.length && m.t + dt >= m.lines[m.said][0]; if (!wait) m.t += dt; // the picture waits for the voice, never the other way round
   if (mode === 'pause') m.t -= dt; const c = m.cam, tall = innerHeight > innerWidth; if (Math.abs(c.aspect - innerWidth / innerHeight) > .001) { c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix(); }
@@ -741,13 +753,14 @@ function finish() {
   panelUp('win', `<div class="ew" role="dialog" aria-modal="true"><div class="ewst" aria-label="${s.n} of 3 stars">${[0, 1, 2].map(i => `<i class="${i < s.n ? 'on' : ''}" style="--i:${i}">★</i>`).join('')}</div>
     ${two(end ? ['You found the Lost Protocol!', 'لقد وجدت البروتوكول المفقود!'] : level.boss ? ['Guardian defeated!', 'هُزم الحارس!'] : [`Room ${lv + 1} finished!`, `انتهت الغرفة ${lv + 1}!`], 'h2')}
     ${end ? two(['You fixed the code, freed the robots and escaped.', 'أصلحت الكود، وحررت الروبوتات، وهربت.'], 'p') : ''}
+    ${level.boss && !end ? `<p class="ewc" style="--pic:url(${new URL(`assets/art/chapters/${(lv + 1) / 5 + 1}.webp`, document.baseURI)})"><small>🔓 ${two(['New chapter', 'فصل جديد'])}</small>${two(ACTS[(lv + 1) / 5], 'b')}</p>` : ''}
     ${flame ? `<p class="ewt new" style="--c:#ff9a3a">🔥 ${two(['Beaten in Hard mode! +40 ⚡', 'تغلبت عليها في الوضع الصعب! ‎+40 ⚡'])}</p>` : ''}
     ${was ? `<p class="ewr ${record ? 'up' : ''}">⏱ ${two(record ? [`New best time! ${(was - time).toFixed(1)} s faster!`, `أفضل وقت جديد! أسرع بـ ${(was - time).toFixed(1)} ث!`] : [`Your best time: ${was.toFixed(1)} s`, `أفضل وقت لك: ${was.toFixed(1)} ث`])}</p>` : ''}
     ${fresh ? `<p class="ewt new" style="--c:${fresh[4]}">🎁 ${two([`New trail: ${fresh[2]}! It is on now.`, `أثر جديد: ${fresh[3]}! تم تفعيله.`])}</p>` : soon ? `<p class="ewt" style="--c:${soon[4]}">${two([`${soon[1] - stars} more ★ for the ${soon[2]} trail`, `${soon[1] - stars} ★ أخرى لأثر ${soon[3]}`])}<i><u style="width:${Math.round(stars / soon[1] * 100)}%"></u></i></p>` : ''}
     <div class="efix"><span>🔧 ${two(['Repaired', 'تم إصلاح'])}: ${two(PARTS[lv], 'b')}</span><i><u style="width:${now / L.length * 100}%"></u></i><small>${two([`${now} of ${L.length} parts of the facility work again`, `${now} من ${L.length} من أجزاء المنشأة تعمل من جديد`])}</small></div>
     <ul>${row(1, ['Escaped', 'خرجت من الغرفة'])}${row(s.coins === s.all, [`All sparks: ${s.coins} of ${s.all}`, `كل الشرارات: ${s.coins} من ${s.all}`])}${row(s.time <= s.par, [`Time: ${s.time.toFixed(1)} s, target ${s.par} s`, `الوقت: ${s.time.toFixed(1)} ث، الهدف ${s.par} ث`])}</ul>
     <div class="ewl"><small>${two(['What you just used', 'ما استخدمته الآن'])}</small>${two(level.learn.slice(0, 2), 'b')}${two(level.learn.slice(2), 'p')}</div><p class="ewp">${paid ? `+${paid} ⚡ ` : ''}</p>
-    <div class="ecb"><button type="button" class="eb2" data-go="again">${two(['Play again', 'العب مجدداً'])}</button><button type="button" class="eb2" data-go="map">${two(['Map', 'الخريطة'])}</button>${end ? '' : `<button type="button" class="go" data-first data-go="next">${two(['Next room', 'الغرفة التالية'])} ▶</button>`}</div></div>`);
+    <div class="ecb"><button type="button" class="eb2" data-go="again">${two(['Play again', 'العب مجدداً'])}</button><button type="button" class="eb2" data-go="map">${two(['Map', 'الخريطة'])}</button>${end ? '' : `<button type="button" class="go" data-first data-go="next">${two(level.boss ? ['Next chapter', 'الفصل التالي'] : ['Next room', 'الغرفة التالية'])} ▶</button>`}</div></div>`);
   }
 }
 // The mystery room is over: the first one of the day pays, and another one is ready at once.
@@ -772,7 +785,7 @@ function play(n) {
     ready(n < 0 ? SCRIPT.radio : [...SCRIPT.win.slice(n, n + 1), ...SCRIPT.down, ...SCRIPT.low, ...(SCRIPT.boss[lvl.id] || []).map(q => [0, lvl.id, ...q]), ...[SCRIPT.room[lvl.id], ...Object.keys(LINES).flatMap(k => k === 'open' ? [nth(LINES.open, n === MYS ? riddle.seed : Math.max(0, n))] : LINES[k])].filter(Boolean).map(q => [0, 'u', ...q])]); show('#eBoss', false); film = null; stopFilm();
     open(n); show('#eToast', false); chirped = {}; falls = {}; lastRun = ''; tipAt = 0; virusSaid = false; lastEvent = clock; buddy.position.set(2, 5, -6); camPos.set(0, 6, 3.6); look.set(0, 1, -6); hud(); if (calm()) setMode('play'); else { setMode('film'); show('#ePanel', false); film = { fly: true, t: 0, for: 2.7, then: () => setMode('play') }; } sound('open'); TLP_MUSIC.start(); SONG.play(lv < 0 ? 'city' : level.song || level.id); if (L[n + 1]) setTimeout(() => { if (lv === n) SONG.prepare(L[n + 1].id); }, 9000);
     const hi = level.boss ? SCRIPT.boss[level.id][0] : SCRIPT.room[level.id], say = hi || level.intro; if (hi && talks() && !heard[level.id]) { heard[level.id] = 1; radio([0, level.boss ? level.id : 'u', ...hi, 1]); }
-    const i = $('#eIntro'); i.innerHTML = `<small>${two(n < 0 ? ['The story', 'القصة'] : level.boss ? ['GUARDIAN', 'حارس'] : n === MYS ? ['New every time', 'جديدة كل مرة'] : [`Room ${n + 1} of ${L.length}`, `الغرفة ${n + 1} من ${L.length}`])}</small>${two(level.name, 'h2')}${two(say, 'p')}`; i.hidden = false; clearTimeout(introT); introT = setTimeout(() => { i.hidden = true; }, 7000);
+    const i = $('#eIntro'); i.innerHTML = `<small>${two(n < 0 ? ['The story', 'القصة'] : level.boss ? ['GUARDIAN', 'حارس'] : n === MYS ? ['New every time', 'جديدة كل مرة'] : n % 5 ? [`Room ${n + 1} of ${L.length}`, `الغرفة ${n + 1} من ${L.length}`] : [`CHAPTER ${n / 5 + 1}: ${ACTS[n / 5][0]}`, `الفصل ${n / 5 + 1}: ${ACTS[n / 5][1]}`])}</small>${two(level.name, 'h2')}${two(say, 'p')}`; i.hidden = false; clearTimeout(introT); introT = setTimeout(() => { i.hidden = true; }, 7000);
     clearTimeout(tipT); if (n === 0) tipT = setTimeout(() => { if (lv === n && mode === 'play') toast(touch ? ['Left: move. Big button: jump. Small button: dash.', 'اليسار: تحرّك. الزر الكبير: اقفز. الزر الصغير: اندفع.'] : ['Arrow keys to move, Space to jump, F to dash, Q to ask Unison. You have 3 hearts!', 'الأسهم للحركة، المسافة للقفز، F للاندفاع، Q لسؤال Unison. لديك 3 قلوب!'], 5600); }, 7200);
   });
 }
@@ -783,14 +796,15 @@ function title() {
   setMode('title'); show('#eIntro', false); show('#eToast', false); const p = load(), next = nextRoom(p), stars = total(p), now = String(today());
   const name = `<h1>Escape the <em>Facility</em><i class="ar" lang="ar" dir="rtl">اهرب من المنشأة</i></h1>`;
   if (!known(p)) return panelUp('title', `<div class="eT cover">${name}${two(['The city went dark. You are the last robot awake.', 'أظلمت المدينة. وأنت آخر روبوت مستيقظ.'], 'p')}<div class="ecb"><button type="button" class="go big" data-first data-go="-1">▶ ${two(['Start the story', 'ابدأ القصة'])}</button></div><p class="ewv">🔊 ${two(['Best with sound', 'الأفضل مع الصوت'])}</p></div>`);
-  const node = (q, i) => { const s = p.stars[i] || 0, on = i <= next || s, here = i === next && !s; return `<li class="${q.boss ? 'foe ' : ''}${s ? 'done ' : ''}${here ? 'here' : ''}" style="--c:${q.a}"><button type="button" data-go="${i}" ${on ? '' : 'disabled'}><b>${on ? q.boss ? '👾' : i + 1 : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V8a6 6 0 0 1 12 0v2h1.500v11h-15V10zm3 0h6V8a3 3 0 0 0-6 0z"/></svg>'}</b>${p.fire[q.id] ? '<span class="efl" title="Beaten in Hard mode">🔥</span>' : ''}${here ? `<span class="eyou">${two(['You are here', 'أنت هنا'])}</span>` : ''}<span class="enm">${two(q.name)}</span><small aria-label="${s} of 3 stars">${'★'.repeat(s)}<u>${'★'.repeat(3 - s)}</u></small></button></li>`; };
+  const node = (q, i) => { const s = p.stars[i] || 0, on = i <= next || s, here = i === next && !s; return `<li class="${q.boss ? 'foe ' : ''}${s ? 'done ' : ''}${here ? 'here' : ''}" style="--c:${q.a}"><button type="button" data-go="${i}" ${on ? '' : 'disabled'}><b>${on ? q.boss ? '👾' : i + 1 : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V8a6 6 0 0 1 12 0v2h1.500v11h-15V10zm3 0h6V8a3 3 0 0 0-6 0z"/></svg>'}</b>${p.fire[q.id] ? '<span class="efl" title="Beaten in Hard mode">🔥</span>' : ''}${here ? `<span class="eyou">${two(['You are here', 'أنت هنا'])}</span><span class="ebot" aria-hidden="true"></span>` : ''}<span class="enm">${two(q.name)}</span><small aria-label="${s} of 3 stars">${'★'.repeat(s)}<u>${'★'.repeat(3 - s)}</u></small></button></li>`; };
   const soon = TRAILS.find(q => q[1] > stars);
   panelUp('title', `<div class="eT"><a class="eback" href="index.html">← ${two(['The Lost Protocol', 'البروتوكول المفقود'])}</a>${name}
     <div class="ecb"><button type="button" class="go big" data-first data-go="${next}">▶ <span>${two(['Continue', 'تابع'])}<small>${two([`Room ${next + 1}: ${L[next].name[0]}`, `الغرفة ${next + 1}: ${L[next].name[1]}`])}</small></span></button><button type="button" class="eb2" data-go="-1">🎬 ${two(['Story', 'القصة'])}</button><button type="button" class="eb2" data-go="how">🎮 ${two(['How to play', 'كيف ألعب'])}</button>${p.stars[L.length - 1] ? `<button type="button" class="eb2" data-go="end">🌅 ${two(['Ending', 'النهاية'])}</button>` : ''}<button type="button" class="eb2" id="eAv">${two(['Change my avatar', 'غيّر شخصيتي'])}</button></div>
     <div class="emx"><button type="button" class="emy" data-go="${MYS}"><b aria-hidden="true">?</b><span>${two(['Mystery Room', 'الغرفة الغامضة'], 'strong')}${two(['A new room every time you enter', 'غرفة جديدة كل مرة تدخل'])}<em>${two(p.day === now ? [`Solved: ${p.solved}. Next bonus tomorrow`, `حللت: ${p.solved}. المكافأة التالية غداً`] : ['Today’s bonus: +100 ⚡', 'مكافأة اليوم: ‎+100 ⚡'])}</em></span></button>
     <div class="edf" role="group" aria-label="Difficulty">${[['Normal', 'عادي', '3 hearts', '3 قلوب'], ['🔥 Hard', '🔥 صعب', 'Faster traps, 2 hearts, +40 ⚡ a room', 'فخاخ أسرع، قلبان، ‎+40 ⚡ لكل غرفة']].map((q, i) => `<button type="button" data-hard="${i}" aria-pressed="${p.hard === !!i}">${two([q[0], q[1]], 'strong')}${two([q[2], q[3]])}</button>`).join('')}</div></div>
     ${soft ? two(['Your graphics card is switched off in this browser. For the sharpest, smoothest game: open the browser settings, search for “graphics acceleration”, turn it on, then restart the browser.', 'كرت الشاشة متوقف في هذا المتصفح. لأوضح وأسرع لعبة: افتح إعدادات المتصفح، ابحث عن “تسريع الرسومات”، فعّله، ثم أعد تشغيل المتصفح.'], 'p class="esoft"').replace('</p class="esoft">', '</p>') : ''}
-    <div class="em"><div class="emh">${two(['Facility map', 'خريطة المنشأة'], 'h2')}<span>★ ${stars} / ${L.length * 3}</span></div>${ACTS.map((t, k) => { const five = p.stars.slice(k * 5, k * 5 + 5), got = five.reduce((a, b) => a + (b || 0), 0); return `<section class="${next < k * 5 && !got ? 'shut' : ''}" style="--z:${L[k * 5].a}"><h3><i>${k + 1}</i>${two(t)}<span>★ ${got} / 15</span></h3><ol>${L.slice(k * 5, k * 5 + 5).map((q, m) => node(q, k * 5 + m)).join('')}</ol></section>`; }).join('')}</div>
+    <div class="em"><div class="emh">${two(['Facility map', 'خريطة المنشأة'], 'h2')}<span>★ ${stars} / ${L.length * 3}</span></div>${ACTS.map((t, k) => { const five = p.stars.slice(k * 5, k * 5 + 5), got = five.reduce((a, b) => a + (b || 0), 0); const shut = next < k * 5 && !got, on = five.findIndex(s => !s), bits = ['M50 42C100 42 100 94 150 94', 'M150 94C200 94 200 42 250 42', 'M250 42C300 42 300 94 350 94', 'M350 94C400 94 400 50 450 50'];
+      return `<section class="${shut ? 'shut' : ''}${got && on < 0 ? ' full' : ''}" style="--z:${L[k * 5].a};--pic:url(${new URL(`assets/art/chapters/${k + 1}.webp`, document.baseURI)})"><h3><i>${k + 1}</i>${two(t)}<span>${shut ? `🔒 ${two([`Beat ${L[k * 5 - 1].name[0]} to open`, `اهزم ${L[k * 5 - 1].name[1]} لفتحه`])}` : `★ ${got} / 15`}</span></h3><div class="epa"><svg viewBox="0 0 500 140" preserveAspectRatio="none" aria-hidden="true">${bits.map(q => `<path d="${q}"/>`).join('')}${bits.slice(0, on < 0 ? 4 : on).map(q => `<path class="on" d="${q}"/>`).join('')}</svg><ol>${L.slice(k * 5, k * 5 + 5).map((q, m) => node(q, k * 5 + m)).join('')}</ol></div></section>`; }).join('')}</div>
     <div class="etr"><div class="emh">${two(['Your trail', 'أثرك'], 'h2')}<span>${soon ? two([`${soon[1] - stars} more ★ for ${soon[2]}`, `${soon[1] - stars} ★ أخرى لأثر ${soon[3]}`]) : ''}</span></div><div class="etl" role="group" aria-label="Trail">${TRAILS.map(q => { const on = stars >= q[1]; return `<button type="button" data-trail="${q[0]}" aria-pressed="${p.trail === q[0]}" ${on ? '' : 'disabled'} style="--c:${q[4]}"><span class="etp"><i class="t-${q[0]}"></i><b></b></span>${two([q[2], q[3]])}${on ? '' : `<small>★ ${Math.min(stars, q[1])} / ${q[1]}</small>`}</button>`; }).join('')}</div></div><small class="ewv" id="eVer"></small></div>`);
   if (window.caches) caches.keys().then(k => { const v = (k.join().match(/ui-v(\d+)/g) || []).pop(), e = $('#eVer'); if (v && e) e.textContent = 'Version ' + v.slice(4); }).catch(() => {});
 }
