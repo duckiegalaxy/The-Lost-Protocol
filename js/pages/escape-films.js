@@ -162,5 +162,34 @@ export function films({ Solid, mats, G, mesh, soft, X, LIT, makeVirus, simplify,
         pet.position.set(p.x + 1.05, p.y + 1.75 + Math.sin(clock * 2.4) * .12, p.z + .1); pet.rotation.y = me.g.rotation.y; L.d.position.set(p.x - 14, 24, p.z + 16); L.d.target.position.set(p.x, 0, p.z - 2); if (soft) LIT.me.value.set(me.g.position.x, me.g.position.y + 1.2, me.g.position.z + 1.6); [me, ...pals].forEach(a => { if (a.g.visible && (a === me || !inside)) a.who.update(clock * .75, dt, canvas, a.walk, true); });
       } };
   }
-  return { intro, ending };
+  /* ---------- How to play ---------- */
+  // A side view of a small training room: the robot shows every move while the page shows the keys.
+  function how(touch) {
+    const s = stage('#16245c', 26, 80), L = light(s, '#cfe0ff', '#5a48a8', '#fff0d8', 2.6, true), cam = new T.PerspectiveCamera(44, 1, .1, 160);
+    const slab = (x0, x1) => { const q = mesh(s, G.box, mats.floor, (x0 + x1) / 2, -.5, 0, x1 - x0, 1, 6); q.receiveShadow = true; mesh(s, G.box, mats.rim, (x0 + x1) / 2, .02, 3, x1 - x0, .08, .08); }; slab(-16, 1.1); slab(3.6, 34);
+    mesh(s, G.box, mats.wall, 9, 5, -7, 60, 16, .4); mesh(s, G.box, flat('#ff6a2b'), 2.35, -1.3, 0, 2.6, .4, 6); glow(s, '#ff6a2b', 2.35, -.6, 0, 5, .7); const wall = X.codeWall(24, 9, 0); wall.g.scale.setScalar(.8); wall.g.position.set(4, 1, -2); s.add(wall.g);
+    const spark = [mesh(s, new T.OctahedronGeometry(.32, 0), flat('#ffd23f'), 2.35, 2.5, 0, 1, 1.5, 1), mesh(s, new T.OctahedronGeometry(.32, 0), flat('#ffd23f'), -4, .9, 0, 1, 1.5, 1)], pop = bits(s, soft ? 24 : 60, ['#c77dff', '#ffd23f', '#ffffff']), yes = bits(s, soft ? 24 : 60, ['#3dffa2', '#ffffff']);
+    const bug = new T.Group(), B = paint('#8b2bd6', { emissive: '#4a0f80' }); s.add(bug); mesh(bug, G.ball, B, 0, .42, 0, 1.1, .8, .9); mesh(bug, G.ball, mats.dark, -.5, .42, 0, .55, .5, .55); [-.13, .13].forEach(z => mesh(bug, G.low, mats.eye, -.72, .52, z, .16)); [-1, 1].forEach(q => [-.3, 0, .3].forEach(x => { mesh(bug, G.box, mats.dark, x, .14, q * .5, .08, .3, .08); }));
+    const pc = new T.Group(); pc.position.set(17.7, 0, -1.3); s.add(pc); mesh(pc, G.box, mats.dark, 0, .6, 0, 1, 1.2, .6); mesh(pc, G.box, mats.dark, 0, 1.95, 0, 2.5, 1.6, .2); const lamp = flat('#ff3f6e'); mesh(pc, G.box, lamp, 0, 1.95, .11, 2.25, 1.35, .02); const ink = flat('#0a1130'); [[-.5, .3, .9], [-.3, 0, 1.3], [-.6, -.3, .7]].forEach(([x, y, w]) => mesh(pc, G.box, ink, x, 1.95 + y, .13, w, .13, .02)); const mark = mesh(pc, G.cone, mats.bad, 0, 3.2, 0, .5, .6, .5); mark.rotation.x = Math.PI;
+    mesh(s, G.box, mats.wall, 22, 6.4, 0, 1, 5.4, 6); const doors = [-1, 1].map(q => mesh(s, G.box, mats.door, 22, 1.85, q * 1.5, .5, 3.7, 3)), beam = glow(s, '#7dffb8', 24, 2, 0, 11, 0);
+    const me = actor(s, undefined, .62), pet = friend(s), p = me.g.position, path = [[0, -8], [1.4, -8], [4.6, .3], [5.8, .3], [6.7, 4.6], [8, 4.6], [9.6, 7.4], [10.6, 7.4], [10.95, 11.6], [12.4, 11.6], [13.9, 16.4], [23.6, 16.4], [26.4, 27.4]]; let last = -8, turn = 0;
+    const X0 = t => { let i = 1; while (i < path.length - 1 && t > path[i][0]) i++; return mix(path[i - 1][1], path[i][1], at(t, path[i - 1][0], path[i][0])); };
+    const K = (a, b) => (touch ? b : a).map(k => `<kbd>${k}</kbd>`).join(''), code = (w, ok) => `<pre class="${ok ? 'ok' : ''}">power = <mark>${w}</mark></pre>`;
+    const card = (k, en, ar) => ({ html: k, text: [en, ar] });
+    const cues = [[.3, () => me.act('wave')], [5.8, () => sound('jump')], [6.2, () => sound('coin')], [10.65, () => sound('pad')], [10.85, () => sound('squash')], [14.4, () => sound('open')], [17.4, () => sound('type')], [18.4, () => { sound('power'); me.act('cheer'); }], [21, () => sound('open')], [26.5, () => me.act('cheer')]]; let c = 0;
+    return { scene: s, cam, length: 28,
+      cards: [[.2, card(K(['←', '↑', '↓', '→', 'W A S D'], ['Left stick']), 'Move', 'تحرّك')], [4.9, card(K(['Space'], ['▲']), 'Jump', 'اقفز')], [8.6, card(K(['Shift'], ['▶▶']), 'Dash', 'اندفع')], [13, card(K(['E'], ['Use the computer']) + code('off'), 'Fix the code', 'أصلح الكود')], [17.4, card(K(['E'], ['Use the computer']) + code('on', 1), 'Fix the code', 'أصلح الكود')], [20.4, card(K(['Q'], ['Ask me']), 'Ask Unison', 'اسأل Unison')], [24.2, card('', 'Escape!', 'اهرب!')]],
+      lines: [[.4, 'u', 'Hi, I am Unison! Here is how we escape. First: move.', 'مرحباً، أنا Unison! هكذا سنهرب. أولاً: تحرّك.'], [4.9, 'u', 'Jump over the lava. Hold the button to jump higher.', 'اقفز فوق الحمم. اضغط مطولاً لتقفز أعلى.'], [8.7, 'u', 'Dash into bugs to squash them.', 'اندفع نحو الحشرات لتسحقها.'], [13, 'u', 'A broken computer blocks the way. Open it, find the wrong part, change it.', 'حاسوب معطّل يسد الطريق. افتحه، جد الجزء الخطأ، وغيّره.'], [18.4, 'u', 'Good code opens the door!', 'الكود الصحيح يفتح الباب!'], [20.6, 'u', 'Lost? Ask me anything, any time. I am a real AI.', 'تائه؟ اسألني أي شيء في أي وقت. أنا ذكاء اصطناعي حقيقي.'], [24.3, 'u', 'Fix the code. Open the door. Escape. Let us go!', 'أصلح الكود. افتح الباب. اهرب. هيا بنا!']],
+      update(t, dt, clock, still, tall) {
+        while (c < cues.length && t >= cues[c][0]) cues[c++][1](); const x = X0(t), jump = at(t, 5.8, 6.7), ok = at(t, 18.4, 19.2); L.set(.75 + ok * .4, .7 + ok * .4); p.set(x, Math.sin(Math.PI * jump) * 1.9, 0); me.walk = dt > 0 && (x - last) / dt > .5; last = x;
+        turn = t < 1.3 ? .15 : t > 14 && t < 18.3 ? 2.35 : t > 18.3 && t < 23.6 ? .35 : Math.PI / 2; me.face(turn, dt);
+        const ask = at(t, 20.2, 21) * (1 - at(t, 23.8, 24.4)); pet.position.set(x - 1.1 + ask * 2.3, p.y * .6 + 1.75 + ask * .35 + Math.sin(clock * 2.4) * .12, .2 + ask * 1.7); pet.scale.setScalar(1 + ask * .5); pet.rotation.y = .5 - ask * .5;
+        spark[0].visible = t < 6.2; spark[1].visible = x < -4.3; spark.forEach(q => { q.rotation.y = clock * 3; }); bug.visible = t < 10.85; bug.position.set(10 + Math.sin(clock * 3) * .25, Math.abs(Math.sin(clock * 9)) * .05, 0); pop(10, .6, 0, t - 10.85, .8); yes(17.7, 2.2, -.8, t - 18.4, .8);
+        lamp.color.set(ok ? '#3dffa2' : clock % .8 < .6 ? '#ff3f6e' : '#8f1f3f'); mark.visible = !ok; mark.position.y = 3.2 + Math.sin(clock * 3.4) * .16; doors.forEach((q, i) => { q.position.z = (i ? 1 : -1) * (1.5 + ease(at(t, 18.8, 20)) * 2.8); }); beam.material.opacity = at(t, 18.8, 20) * .8;
+        // The camera runs beside the robot and moves closer for the computer.
+        const near = ease(at(t, 13, 14.6)), lead = Math.min(x, 21.5) + 1.3; if (Math.abs(cam.fov - (tall ? 62 : 44)) > .01) { cam.fov = tall ? 62 : 44; cam.updateProjectionMatrix(); }
+        if (t > 24.4) { const e = ease(at(t, 24.4, 27.4)); cam.position.set(33 - e * 1.2, 2.6 - e * .5, 4.6 - e * 1.4); cam.lookAt(24 + e * 3, 2, 0); } else { cam.position.set(lead, 3.1 - near * .6, 10.5 - near * 2.8); cam.lookAt(lead - near * .3, 2.1, 0); } L.d.position.set(x - 6, 16, 12); L.d.target.position.set(x, 0, 0); if (soft) LIT.me.value.set(x, 1.4, 1.6); me.who.update(clock * .75, dt, canvas, me.walk, true);
+      } };
+  }
+  return { intro, ending, how };
 }

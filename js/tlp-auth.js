@@ -803,6 +803,16 @@
       }
     }
 
+    // The signed-in person's own name: on the account, and on their own player profile (the leaderboards follow it).
+    async renameMe(name) {
+      const u = this.currentUser, l = this.activeLearner;
+      if (!u || !this.isCloudConfigured()) throw new Error('Please sign in first.');
+      const { error } = await this.supabase.from('profiles').update({ display_name: name }).eq('id', u.id);
+      if (error) throw error;
+      if (l && !l.isGuest && (l.user_id || l.userId) === u.id) await this.updateLearnerProfile(l.id, { name });
+      u.displayName = name;
+    }
+
     // Update mutable learner details such as display name.
     async updateLearnerProfile(learnerId, updates) {
       if (this.isProcessingAction) throw new Error('An action is currently processing.');
@@ -1280,6 +1290,7 @@
       };
       try { return await once(); }
       catch (e) {
+        try { e.message = e.message.replace(/, or ask about a Premium plan[^.]*/, ''); } catch (x) {}
         // One more try after a dropped connection (0) or a server hiccup (5xx).
         if (!(e.status === 0 || e.status >= 500) || /empty answer/i.test(e.message)) throw e;
         await new Promise(r => setTimeout(r, 800));

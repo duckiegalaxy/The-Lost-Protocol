@@ -12,10 +12,16 @@ assert(A.leaks('Set it to 10!', bridge, { bridge: 2 })); assert(A.leaks('Is it t
 assert(!A.leaks('Your bridge is 2 long. What does the sign say? Is 100 silly?', bridge, { bridge: 2 }));
 assert(A.leaks('Change door to "open"', door, { door: '"closed"' })); assert(!A.leaks('A closed door will never open by itself. What should it say?', door, { door: '"closed"' }));
 assert(A.leaks('First lift.wait_for, then lift.go_up, then lift.open_door', lift, { order: ['up', 'exit', 'wait'] }));
-assert.deepStrictEqual(A.read('EN: Hop!\nAR: اقفز!', door, { door: '"closed"' }), ['Hop!', 'اقفز!']); assert.strictEqual(A.read('', door, {}), null); assert.strictEqual(A.read('EN: Set it to 10\nAR: ١٠', bridge, { bridge: 2 }), null);
+assert.deepStrictEqual(A.read('EN: Hop!\nAR: اقفز!', door, { door: '"closed"' }), ['Hop!', 'اقفز!']); assert.strictEqual(A.read('', door, {}), null); assert.deepStrictEqual(A.read('EN: Set it to 10, not 2 or 100\nAR: اجعلها ١٠', bridge, { bridge: 2 }), ['Set it to ____, not 2 or 100', 'اجعلها ____']);
+assert.deepStrictEqual(A.read('EN: Not “closed” but “open”. An opener!\nAR: اختر “open”', door, { door: '"closed"' }), ['Not “closed” but “____”. An opener!', 'اختر “____”']); assert.strictEqual(A.read('EN: lift.wait_for, lift.go_up, lift.open_door\nAR: لا', lift, { order: ['up', 'exit', 'wait'] }), null);
+// Whatever slips out, in any room, the reply never keeps the answer.
+L.forEach(l => Object.values(l.terms).forEach(t => Object.keys(t.fix).forEach(k => { if (k === 'order' || l.v[k] === t.fix[k]) return; const x = A.read('EN: Change it to ' + t.fix[k] + ' or "' + String(t.fix[k]).replace(/"/g, '') + '"!\nAR: نعم', t, l.v); assert(!x || !A.leaks(x.join(' '), t, l.v) && x[0].includes('____'), l.name[0] + ': ' + x); })));
+['I am lost, what do I do?', 'What do I do now?', 'where do i go', "I don't understand", 'ماذا أفعل الآن؟', 'أنا تائه', 'اعمل ايه'].forEach(q => assert.strictEqual(A.way(q), 'lost', q));
+['How do I play?', 'how to jump', 'what are the controls', 'كيف ألعب؟', 'كيف أقفز', 'ازاي العب'].forEach(q => assert.strictEqual(A.way(q), 'play', q));
+['Give me a hint', 'just tell me the answer', 'what is a variable?', 'why is the door closed', 'أعطني تلميحاً', 'ما هو المتغير؟', 'what does repeat do', ''].forEach(q => assert.strictEqual(A.way(q), '', q));
 (async () => {
   const o = q => ({ room: 'r', goal: 'g', term: bridge, v: { bridge: 2 }, question: q }); let n = 0;
-  assert.deepStrictEqual((await A.ask(o('a'), async () => (n++ ? { reply: 'EN: Look up!\nAR: انظر للأعلى!' } : { reply: 'EN: use 10' }))).say[0], 'Look up!'); assert.strictEqual(n, 2, 'a spoiler is asked again');
+  assert.deepStrictEqual((await A.ask(o('a'), async () => (n++ ? { reply: 'EN: Look up!\nAR: انظر للأعلى!' } : { reply: '' }))).say[0], 'Look up!'); assert.strictEqual(n, 2, 'an unreadable reply is asked again');
   await A.ask(o('a'), async () => { n++; }); assert.strictEqual(n, 2, 'the same question is not paid twice');
   assert.strictEqual((await A.ask(o('b'), async () => { throw Object.assign(new Error('x'), { status: 429 }); })).fail, 'limit');
   assert.strictEqual((await A.ask(o('c'), async () => { throw new Error('network'); })).fail, 'offline');

@@ -512,7 +512,15 @@ async function refresh() {
   showView('session');
   const l = A().getActiveLearner();
   const isAdult = u.role === 'learner' && l && !l.isGuest && (l.assigned_path || l.assignedPath) === 'adult';
-  $('#sName').textContent = u.displayName;
+  const mine = l && !l.isGuest && (l.user_id || l.userId) === u.id;
+  $('#sName').textContent = u.displayName; $('#nameNew').value = mine && l.name || u.displayName;
+  $('#nameForm').onsubmit = async (e) => {
+    e.preventDefault(); const name = $('#nameNew').value.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim(); if (name.length < 2) return;
+    $('#nameGo').disabled = true;
+    try { await A().renameMe(name); $('#sName').textContent = $('#nameNew').value = name; say('Your new name is saved.', 'ok'); }
+    catch (x) { say('Your name could not be saved. Check your connection and try again.', 'err'); }
+    $('#nameGo').disabled = false;
+  };
   $('#sRole').textContent = u.isAdmin ? 'Administrator' : u.role === 'parent' ? 'Parent or Educator account' : isAdult ? 'Adult learner account' : 'Learner account';
   $('#goAdmin').hidden = !u.isAdmin;
   $('#goMain').textContent = u.role === 'parent' ? 'Open the Parent and Educator area' : 'Open the game';

@@ -448,7 +448,7 @@ const LINES = {
   trapfloor: [['Tips showing? The spikes come out next. Wait, then go.', 'ظهرت الأطراف؟ ستخرج الأشواك. انتظر ثم انطلق.']], trapwall: [['The spears reach only half way. Use the other side.', 'الرماح تصل للنصف فقط. استخدم الجهة الأخرى.']], trappress: [['Go right after it lifts.', 'انطلق فور ارتفاعه.']],
   term: [['A broken computer! Let us look at its code.', 'حاسوب معطّل! لنرَ الكود.']], open: [['The door is open! Go, go, go!', 'الباب مفتوح! انطلق!']], ghost: [['You are ahead of your best run!', 'أنت أسرع من أفضل محاولة لك!']]
 };
-let chirpT = 0, chirped = {}, falls = {}, virusSaid = false;
+let idles = 0, chirpT = 0, chirped = {}, falls = {}, virusSaid = false;
 function chirp(t, ms) { const e = $('#eSay'); e.innerHTML = two(t); e.hidden = false; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); chirpT = clock + (ms || 2600) / 1000; }
 const once = (k, t) => { if (!chirped[k]) { chirped[k] = 1; chirp(t); } };
 // The second time the same thing stops the player, Unison says how to beat it.
@@ -460,7 +460,7 @@ function friends(dt, t) { buddy.visible = true;
   P3.y += Math.sin(clock * 2.6) * .12; buddy.scale.setScalar(mode === 'title' || mode === 'done' ? .62 : .85); if (buddy.position.distanceTo(P3) > 25) buddy.position.copy(P3); buddy.position.lerp(P3, Math.min(1, dt * 5)); buddy.rotation.y = lerp(buddy.rotation.y, mode === 'title' ? -.2 : mode === 'done' ? Math.PI : near ? .3 : Math.sin(clock * .7) * .5, Math.min(1, dt * 4)); buddy.rotation.z = Math.sin(clock * 1.7) * .1;
   const u = buddy.userData; u.ring.rotation.z = clock * 2; const wink = clock % 3.4 < .12 ? .15 : 1; u.eyes.forEach(e => { e.scale.y = .15 * wink; });
   if (mode === 'play') {
-    if (near && !level.boss) once('t' + near.id, LINES.term[0]); if (level.boss && d.boss.mode === 'guard' && d.t > 1) once('g' + d.boss.hp, LINES.guard[3 - d.boss.hp]); if (out && !level.rise && !level.city && (!level.boss || d.boss.mode === 'dead')) once('open', LINES.open[0]); if (clock - lastEvent > 14 && Math.hypot(d.vx, d.vz) < .3) { lastEvent = clock; chirp(pick(LINES.idle)); }
+    if (near && !level.boss) once('t' + near.id, LINES.term[0]); if (level.boss && d.boss.mode === 'guard' && d.t > 1) once('g' + d.boss.hp, LINES.guard[3 - d.boss.hp]); if (out && !level.rise && !level.city && (!level.boss || d.boss.mode === 'dead')) once('open', LINES.open[0]); if (clock - lastEvent > 14 && Math.hypot(d.vx, d.vz) < .3) { lastEvent = clock; const g = goal(); if (idles++ % 2) chirp(pick(LINES.idle)); else chirp(touch ? [g[0] + '. Need help? Tap me.', g[1] + '. تحتاج مساعدة؟ اضغط عليّ.'] : [g[0] + '. Need help? Press Q.', g[1] + '. تحتاج مساعدة؟ اضغط Q.'], 4200); }
   }
   // Speech bubble, held above Unison.
   const b = $('#eSay'); if (!b.hidden) { if (clock > chirpT || mode !== 'play') b.hidden = true; else { seenAt.copy(buddy.position); seenAt.y += .55; seenAt.project(cam); const w = b.offsetWidth / 2 + 8; b.style.transform = `translate(${clamp((seenAt.x + 1) / 2 * innerWidth, w, innerWidth - w).toFixed(1)}px, ${clamp((1 - seenAt.y) / 2 * innerHeight, 150, innerHeight - 40).toFixed(1)}px) translate(-50%, -100%)`; } }
@@ -476,7 +476,7 @@ let woke = 0; const tint = new T.Color(), tmpC = new T.Color(), white = new T.Co
 function mood() { tint.set(level.a).multiplyScalar(.2).add(tmpC.set('#1a2752')); }
 
 /* ---------- On screen: heads up display, computers and menus ---------- */
-ui.innerHTML = `<div class="eh" id="eh" hidden><button type="button" class="eb" id="ePause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button><div class="er" id="eRoom"></div><div class="estat"><span id="eWait" hidden></span><span id="eCoins"></span><span id="eTime"></span></div></div>
+ui.innerHTML = `<div class="eh" id="eh" hidden><button type="button" class="eb" id="ePause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button><div class="er" id="eRoom"></div><div class="estat"><span id="eWait" hidden></span><span id="eCoins"></span><span id="eTime"></span></div></div><div class="egoal" id="eGoal" hidden></div>
 <button type="button" class="eask" id="eAsk" hidden></button><div class="esay" id="eSay" role="status" hidden></div><div class="ebar" id="eBoss" hidden></div><div class="efilm" id="eTitle" hidden></div><div class="erad" id="eRadio" role="status" aria-live="polite" hidden></div><button type="button" class="eb2 eskip" id="eSkip" hidden></button><div class="et" id="eToast" role="status" aria-live="polite" hidden></div><div class="ei" id="eIntro" hidden></div>
 <div class="etouch" id="eTouch" hidden><div class="estick" id="eStick"><i></i></div><button type="button" class="edash" id="eDash" aria-label="Dash"><svg viewBox="0 0 24 24"><path d="M3 5l8 7-8 7zM12 5l9 7-9 7z"/></svg></button><button type="button" class="ejump" id="eJump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 4 4 13h5v7h6v-7h5z"/></svg></button></div>
 <button type="button" class="euse" id="eUse" hidden></button><div class="ep" id="ePanel" hidden></div><div class="efade" id="eFade"></div>`;
@@ -487,9 +487,21 @@ function hud() {
   $('#eRoom').innerHTML = `${lv < 0 ? '' : `<b>${lv + 1}</b>`}${two(level.name)}`; show('#eBoss', !!level.boss); if (level.boss) $('#eBoss').innerHTML = `${two(level.name, 'b')}<span aria-label="${d.boss.hp} of 3">${[0, 1, 2].map(i => `<i class="${i < d.boss.hp ? 'on' : ''}"></i>`).join('')}</span>`; const s = C.stars(level, d); $('#eCoins').textContent = `⚡ ${s.coins}/${s.all}`;
   const w = $('#eWait'); w.hidden = !level.wait || !!level.boss; if (!w.hidden) w.textContent = level.wait[0] === 'keys' ? `🔑 ${Object.keys(d.keys).length}/2` : `🐞 ${d.bugsLeft}`;
 }
-let secs = -1;
+// What to do right now, always on screen. Unison and the AI use the same line.
+function goal() {
+  const ids = Object.keys(level.terms), done = ids.filter(k => level.terms[k].ok(v)).length, b = d.boss;
+  if (level.city) return ['Run to the tower', 'اركض إلى البرج'];
+  if (b && b.mode === 'open') return ['Now! Jump on it or dash into it', 'الآن! اقفز عليه أو اندفع نحوه'];
+  if (b && b.mode !== 'dead') return ['Dodge, and fix the computer with the red arrow', 'تفادَ، وأصلح الحاسوب ذا السهم الأحمر'];
+  if (!b && done < ids.length) return ids.length > 1 ? [`Find and fix computer ${done + 1} of ${ids.length}`, `جد وأصلح الحاسوب ${done + 1} من ${ids.length}`] : ['Find and fix the computer', 'جد الحاسوب وأصلحه'];
+  if (!b && level.wait && !C.isOpen(els[els.length - 1], level, v, d)) return level.wait[0] === 'keys' ? ['Collect both keys', 'اجمع المفتاحين'] : [`Jump on the bugs: ${d.bugsLeft} left`, `اقفز على الحشرات: بقي ${d.bugsLeft}`];
+  return ['Run to the exit door', 'اركض إلى باب الخروج'];
+}
+let secs = -1, goalWas = '';
 function tick() {
   const s = Math.floor(d.t); if (s !== secs) { secs = s; $('#eTime').textContent = `${s} s`; }
+  { const g = goal(); if (g[0] !== goalWas) { goalWas = g[0]; const e = $('#eGoal'); e.innerHTML = '<i>➤</i>' + two(g); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } }
+  if (level.tips) while (tipAt < level.tips.length && d.z > level.tips[tipAt][0]) { const q = level.tips[tipAt++]; toast(touch ? [q[3], q[4]] : [q[1], q[2]], 4200); }
   const n = C.nearTerm(els, d), can = !!n && !level.terms[n.id].ok(v) && !d.dead; show('#eUse', can);
   // The exit explains itself when the code is right but something is still missing.
   if (level.radio) while (radioAt < level.radio.length && d.z > level.radio[radioAt][0]) radio(level.radio[radioAt++]);
@@ -504,12 +516,12 @@ function radio(r) {
   try { TLP_VOICE.speak(window.TLP_ARABIC && TLP_ARABIC.isActive() ? r[3] : r[2]); } catch (x) {}
 }
 function useTerm() { const n = C.nearTerm(els, d); if (n && mode === 'play' && !d.dead && !level.terms[n.id].ok(v)) terminal(n.id); }
-function setMode(m) { mode = m; body.dataset.esc = m; stick.x = stick.y = 0; touchJump = touchDash = false; show('#eAsk', m === 'play' && lv >= 0); show('#eSkip', m === 'movie' || lv < 0 && (m === 'play' || m === 'film')); for (const k in keys) keys[k] = false; d.vx = d.vz = 0; show('#eh', m === 'play' || m === 'film'); show('#eTouch', touch && m === 'play'); if (m !== 'play') show('#eUse', false); if (m === 'play') { show('#ePanel', false); canvas.focus({ preventScroll: true }); } }
+function setMode(m) { mode = m; body.dataset.esc = m; stick.x = stick.y = 0; touchJump = touchDash = false; show('#eAsk', m === 'play' && lv >= 0); show('#eSkip', m === 'movie' || lv < 0 && (m === 'play' || m === 'film')); for (const k in keys) keys[k] = false; d.vx = d.vz = 0; show('#eh', m === 'play' || m === 'film'); show('#eGoal', m === 'play'); show('#eTouch', touch && m === 'play'); if (m !== 'play') show('#eUse', false); if (m === 'play') { show('#ePanel', false); canvas.focus({ preventScroll: true }); } }
 function panelUp(cls, html) { const p = $('#ePanel'); p.className = 'ep ' + cls; p.innerHTML = html; p.hidden = false; p.scrollTop = 0; const f = $('[data-first]', p); if (f) f.focus({ preventScroll: true }); return p; }
 
 let lastRun = '';
 const askForm = () => `<form class="eai" id="eAi"><span class="eface" aria-hidden="true"><i></i><i></i></span><input id="eAiQ" maxlength="160" autocomplete="off" aria-label="Ask Unison" placeholder="Ask Unison anything about this"><button type="submit" class="eb2">${two(['Ask AI', 'اسأل الـ AI'])}</button></form><div class="eans" id="eAns" aria-live="polite" hidden></div>`;
-const FAIL = { limit: ['My AI brain has used all its questions for today. Here is my own hint:', 'انتهت أسئلة الذكاء الاصطناعي لليوم. هذا تلميحي أنا:'], topic: ['I only know about code and this facility. Try this:', 'أعرف فقط عن الكود وهذه المنشأة. جرّب هذا:'], busy: ['One question at a time, please!', 'سؤال واحد في كل مرة من فضلك!'] };
+const FAIL = { unclear: ['My answer would spoil it! Here is a hint instead:', 'إجابتي ستكشف الحل! إليك تلميحاً بدلاً منها:'], limit: ['My AI brain has used all its questions for today. Here is my own hint:', 'انتهت أسئلة الذكاء الاصطناعي لليوم. هذا تلميحي أنا:'], topic: ['I only know about code and this facility. Try this:', 'أعرف فقط عن الكود وهذه المنشأة. جرّب هذا:'] };
 function wireAsk(id, values) {
   const f = $('#eAi'), a = $('#eAns');
   f.onsubmit = async e => {
@@ -518,16 +530,20 @@ function wireAsk(id, values) {
     const spot = !id && els.filter(x => /laser|drone|bug|plat/.test(x.t) && x.z > d.z && x.z < d.z + 14).map(x => ({ laser: x.per ? 'a laser that switches on and off' : 'a low laser to jump over', drone: 'a moving drone', bug: 'a bug to jump on', plat: x.fall ? 'tiles that fall after a step' : x.move ? 'a moving platform' : '' })[x.t]).filter((x, i, l) => x && l.indexOf(x) === i).join(', ');
     let path = ''; try { path = ({ g16: 'Grades 1 to 6', g710: 'Grades 7 to 10', g1112: 'Grades 11 to 12', adult: 'College or adult' })[TLP_AUTH.getActiveLearner().assigned_path || localStorage.getItem('tlp-path')]; } catch (x) {}
     const near = Object.keys(level.terms).find(k => !level.terms[k].ok(v)), t2 = term || (near && level.terms[near]);
-    const r = await AI.ask({ room: level.name[0], goal: level.intro[0], term: t2, v: id ? values() : v, result: lastRun, question: q, place: level.boss ? 'fighting a guardian robot: dodge its attacks, repair the computer to drop its shield, then jump on it or dash into it' : spot ? 'running in the room; ahead: ' + spot : '', path }, b => Promise.race([TLP_AUTH.askRoboUnison(b), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 20000))]));
+    const way = AI.way(q), g = goal(), one = t2 && !level.boss;
+    const r = way ? { say: way === 'play' ? (touch ? ['Left stick: run. Big button: jump, hold it to jump higher. Small button: dash. Stand at a computer and tap “Use the computer”.', 'العصا اليسرى: اركض. الزر الكبير: اقفز، واضغط مطولاً لتقفز أعلى. الزر الصغير: اندفع. قف عند الحاسوب واضغط “استخدم الحاسوب”.'] : ['Arrow keys or W A S D: run. Space: jump, hold it to jump higher. Shift: dash. Stand at a computer and press E to fix it.', 'الأسهم أو WASD: اركض. المسافة: اقفز، واضغط مطولاً لتقفز أعلى. Shift: اندفع. قف عند الحاسوب واضغط E لإصلاحه.']).map((x, i) => x + (i ? ' الآن: ' : ' Now: ') + g[i] + '.')
+      : id ? ['Tap a glowing part and change it, then press Run. ' + term.hint[0][0], 'اضغط على جزء مضيء وغيّره، ثم شغّل الكود. ' + term.hint[0][1]] : [g[0] + '.' + (one ? ' Keep running forward. It has a red arrow above it.' : '') + (level.boss ? '' : ' Watch out for the lava!'), g[1] + '.' + (one ? ' استمر بالركض للأمام. فوقه سهم أحمر.' : '') + (level.boss ? '' : ' انتبه للحمم!')] } : await AI.ask({ room: level.name[0], goal: level.intro[0], term: t2, v: id ? values() : v, result: lastRun, question: q, place: level.boss ? 'fighting a guardian robot: dodge its attacks, repair the computer to drop its shield, then jump on it or dash into it' : spot ? 'running in the room; ahead: ' + spot : '', path }, b => Promise.race([TLP_AUTH.askRoboUnison(b), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 20000))]));
     if (!f.isConnected) return; f.classList.remove('wait');
-    if (r.say) { a.innerHTML = two(r.say); try { TLP_VOICE.speak(window.TLP_ARABIC && TLP_ARABIC.isActive() && r.say[1] || r.say[0]); } catch (x) {} }
-    else { const own = t2 ? t2.hint[0] : LINES.lava[1]; a.innerHTML = two(FAIL[r.fail] || ['I cannot reach my AI brain right now. Here is my own hint:', 'لا أستطيع الوصول إلى الذكاء الاصطناعي الآن. هذا تلميحي أنا:']) + (r.fail === 'busy' ? '' : ' ' + two(own, 'b')); }
+    const ask2 = /[\u0600-\u06ff]/.test(q); // an Arabic question gets the Arabic answer, on the English page too
+    if (r.say) { if (ask2 && r.say[1]) a.innerHTML = `<span lang="ar" dir="rtl">${esc(r.say[1])}</span>`; else a.innerHTML = two(r.say); try { TLP_VOICE.speak((ask2 || window.TLP_ARABIC && TLP_ARABIC.isActive()) && r.say[1] || r.say[0]); } catch (x) {} }
+    else { const own = t2 ? t2.hint[0] : LINES.lava[1]; a.innerHTML = two(FAIL[r.fail] || ['I cannot reach my AI brain right now. Here is my own hint:', 'لا أستطيع الوصول إلى الذكاء الاصطناعي الآن. هذا تلميحي أنا:']) + ' ' + two(own, 'b'); }
   };
 }
+const QUICK = [['What do I do now?', 'ماذا أفعل الآن؟'], ['How do I play?', 'كيف ألعب؟'], ['Give me a hint', 'أعطني تلميحاً']];
 function question() {
   if (mode !== 'play' || d.dead) return; setMode('ask'); sound('open');
-  panelUp('ask', `<div class="ec" role="dialog" aria-modal="true" aria-label="Unison"><div class="ech"><b>Unison</b><button type="button" class="ex" data-go="resume" aria-label="Close">×</button></div>${two(['Stuck? Curious? Ask me about this room or its code.', 'عالق؟ فضولي؟ اسألني عن هذه الغرفة أو الكود.'], 'p').replace('<p>', '<p class="ecs">')}${askForm()}<div class="ecb"><button type="button" class="go" data-go="resume">${two(['Back to the game', 'العودة إلى اللعبة'])}</button></div></div>`);
-  wireAsk(null); if (!touch) $('#eAiQ').focus();
+  panelUp('ask', `<div class="ec" role="dialog" aria-modal="true" aria-label="Unison"><div class="ech"><b>Unison</b><button type="button" class="ex" data-go="resume" aria-label="Close">×</button></div>${two(['Stuck? Curious? Ask me about this room or its code.', 'عالق؟ فضولي؟ اسألني عن هذه الغرفة أو الكود.'], 'p').replace('<p>', '<p class="ecs">')}<p class="enow">➤ ${two(goal())}</p><div class="equick">${QUICK.map((q, i) => `<button type="button" class="eb2" data-quick="${i}">${two(q)}</button>`).join('')}</div>${askForm()}<div class="ecb"><button type="button" class="go" data-go="resume">${two(['Back to the game', 'العودة إلى اللعبة'])}</button></div></div>`);
+  wireAsk(null); $('#ePanel').querySelectorAll('[data-quick]').forEach(b => { b.onclick = () => { $('#eAiQ').value = QUICK[b.dataset.quick][window.TLP_ARABIC && TLP_ARABIC.isActive() ? 1 : 0]; $('#eAi').requestSubmit(); }; }); if (!touch) $('#eAiQ').focus();
 }
 function terminal(id) {
   const term = level.terms[id], val = JSON.parse(JSON.stringify(v)); let sel = term.order ? null : Object.keys(term.slots)[0], hints = 0;
@@ -568,13 +584,15 @@ function run(id, val) {
 function watch(name, then) {
   fade(() => {
     try { TLP_VOICE.stop(); } catch (e) {} stopFilm(); show('#ePanel', false); show('#eIntro', false); show('#eToast', false); show('#eRadio', false); show('#eBoss', false); show('#eSay', false);
-    movie = { ...FILMS[name](), t: 0, said: 0, then }; gl.shadowMap.enabled = !soft; gl.shadowMap.type = T.PCFSoftShadowMap; setMode('movie'); show('#eTitle', false); try { TLP_MUSIC.setTheme(name === 'intro' ? 'boss' : 'g710'); } catch (e) {}
+    movie = { ...FILMS[name](touch), t: 0, said: 0, then }; gl.shadowMap.enabled = !soft; gl.shadowMap.type = T.PCFSoftShadowMap; setMode('movie'); show('#eTitle', false); try { TLP_MUSIC.setTheme(name === 'intro' ? 'boss' : 'g710'); } catch (e) {}
   });
 }
+// The whole opening: what happened, how to play, then the playable escape.
+const story = () => watch('intro', () => watch('how', () => play(-1)));
 function stopFilm() { if (!movie) return; free(movie.scene); movie = null; gl.shadowMap.enabled = false; show('#eTitle', false); }
 function cinema(dt) {
   const m = movie; m.t += dt; if (mode === 'pause') m.t -= dt; const c = m.cam, tall = innerHeight > innerWidth; if (Math.abs(c.aspect - innerWidth / innerHeight) > .001) { c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix(); }
-  if (mode === 'movie') { while (m.said < m.lines.length && m.t >= m.lines[m.said][0]) radio(m.lines[m.said++]); if (m.title && m.t >= m.title[0]) { const e = $('#eTitle'); e.innerHTML = two(m.title[1], 'b'); e.hidden = false; m.title = null; } if (m.t >= m.length) endFilm(); }
+  if (mode === 'movie') { while (m.said < m.lines.length && m.t >= m.lines[m.said][0]) radio(m.lines[m.said++]); if (m.title && m.t >= m.title[0]) { const e = $('#eTitle'); e.innerHTML = two(m.title[1], 'b'); e.hidden = false; m.title = null; } if (m.cards && m.cards.length && m.t >= m.cards[0][0]) { const q = m.cards.shift()[1], e = $('#eTitle'); e.innerHTML = `<div class="ehow">${q.html ? `<div dir="ltr">${q.html}</div>` : ''}${two(q.text, 'b')}</div>`; e.hidden = false; } if (m.t >= m.length) endFilm(); }
   if (movie !== m) return; m.update(Math.min(m.t, m.length), dt, clock, calm(), tall); gl.render(m.scene, c);
 }
 function endFilm() { if (!movie || !movie.then) return; const f = movie.then; movie.then = null; show('#eRadio', false); try { TLP_VOICE.stop(); } catch (e) {} f(); }
@@ -602,14 +620,14 @@ function finish() {
   }
 }
 const fade = fn => { const f = $('#eFade'); f.classList.add('on'); setTimeout(() => { fn(); setTimeout(() => f.classList.remove('on'), 60); }, calm() ? 0 : 260); };
-let introT = 0, tipT = 0;
+let introT = 0, tipT = 0, tipAt = 0;
 const ACTS = [['Wake up', 'الاستيقاظ'], ['Data and danger', 'بيانات وخطر'], ['Secrets', 'أسرار'], ['The machine', 'الآلة'], ['The core', 'النواة']];
 function play(n) {
   fade(() => {
     try { TLP_VOICE.stop(); } catch (e) {} show('#eRadio', false); show('#eBoss', false); film = null; stopFilm();
-    open(n); show('#eToast', false); chirped = {}; falls = {}; lastRun = ''; virusSaid = false; lastEvent = clock; buddy.position.set(2, 5, -6); camPos.set(0, 6, 3.6); look.set(0, 1, -6); hud(); if (calm()) setMode('play'); else { setMode('film'); show('#ePanel', false); film = { fly: true, t: 0, for: 2.7, then: () => setMode('play') }; } sound('open'); try { TLP_MUSIC.setTheme(level.boss || level.city || level.rise ? 'boss' : ['adult', 'g710', 'g1112'][Math.floor(Math.max(0, n) / 5) % 3]); } catch (e) {}
+    open(n); show('#eToast', false); chirped = {}; falls = {}; lastRun = ''; tipAt = 0; virusSaid = false; lastEvent = clock; buddy.position.set(2, 5, -6); camPos.set(0, 6, 3.6); look.set(0, 1, -6); hud(); if (calm()) setMode('play'); else { setMode('film'); show('#ePanel', false); film = { fly: true, t: 0, for: 2.7, then: () => setMode('play') }; } sound('open'); try { TLP_MUSIC.setTheme(level.boss || level.city || level.rise ? 'boss' : ['adult', 'g710', 'g1112'][Math.floor(Math.max(0, n) / 5) % 3]); } catch (e) {}
     const i = $('#eIntro'); i.innerHTML = `<small>${two(n < 0 ? ['The story', 'القصة'] : level.boss ? ['GUARDIAN', 'حارس'] : [`Room ${n + 1} of ${L.length}`, `الغرفة ${n + 1} من ${L.length}`])}</small>${two(level.name, 'h2')}${two(level.intro, 'p')}`; i.hidden = false; clearTimeout(introT); introT = setTimeout(() => { i.hidden = true; }, 7000);
-    clearTimeout(tipT); if (n < 1) tipT = setTimeout(() => { if (lv === n && mode === 'play') toast(touch ? ['Left: move. Big button: jump. Small button: dash.', 'اليسار: تحرّك. الزر الكبير: اقفز. الزر الصغير: اندفع.'] : ['Arrow keys to move, Space to jump, Shift to dash, Q to ask Unison', 'الأسهم للحركة، المسافة للقفز، Shift للاندفاع، Q لسؤال Unison'], 5600); }, 7200);
+    clearTimeout(tipT); if (n === 0) tipT = setTimeout(() => { if (lv === n && mode === 'play') toast(touch ? ['Left: move. Big button: jump. Small button: dash.', 'اليسار: تحرّك. الزر الكبير: اقفز. الزر الصغير: اندفع.'] : ['Arrow keys to move, Space to jump, Shift to dash, Q to ask Unison', 'الأسهم للحركة، المسافة للقفز، Shift للاندفاع، Q لسؤال Unison'], 5600); }, 7200);
   });
 }
 function title() {
@@ -617,7 +635,7 @@ function title() {
   setMode('title'); show('#eIntro', false); show('#eToast', false); const p = load(), next = nextRoom(p);
   panelUp('title', `<div class="eT"><a class="eback" href="index.html">← ${two(['The Lost Protocol', 'البروتوكول المفقود'])}</a><h1>Escape the <em>Facility</em><i class="ar" lang="ar" dir="rtl">اهرب من المنشأة</i></h1>
     ${two(['Your robot is lost in the dark. Run, jump, fix the code, and bring the lights back.', 'روبوتك تائه في الظلام. اركض، اقفز، أصلح الكود، وأعد الأضواء.'], 'p')}
-    <div class="ecb"><button type="button" class="go big" data-first data-go="${total(p) || p.story ? next : -1}">▶ ${two(total(p) ? ['Continue', 'تابع'] : ['Play', 'العب'])}</button><button type="button" class="eb2" data-go="-1">🎬 ${two(['Story', 'القصة'])}</button>${p.stars[L.length - 1] ? `<button type="button" class="eb2" data-go="end">🌅 ${two(['Ending', 'النهاية'])}</button>` : ''}<button type="button" class="eb2" id="eAv">${two(['Change my avatar', 'غيّر شخصيتي'])}</button></div>
+    <div class="ecb"><button type="button" class="go big" data-first data-go="${total(p) || p.story ? next : -1}">▶ ${two(total(p) ? ['Continue', 'تابع'] : ['Play', 'العب'])}</button><button type="button" class="eb2" data-go="-1">🎬 ${two(['Story', 'القصة'])}</button><button type="button" class="eb2" data-go="how">🎮 ${two(['How to play', 'كيف ألعب'])}</button>${p.stars[L.length - 1] ? `<button type="button" class="eb2" data-go="end">🌅 ${two(['Ending', 'النهاية'])}</button>` : ''}<button type="button" class="eb2" id="eAv">${two(['Change my avatar', 'غيّر شخصيتي'])}</button></div>
     ${soft ? two(['Your graphics card is switched off in this browser. For the sharpest, smoothest game: open the browser settings, search for “graphics acceleration”, turn it on, then restart the browser.', 'كرت الشاشة متوقف في هذا المتصفح. لأوضح وأسرع لعبة: افتح إعدادات المتصفح، ابحث عن “تسريع الرسومات”، فعّله، ثم أعد تشغيل المتصفح.'], 'p class="esoft"').replace('</p class="esoft">', '</p>') : ''}<div class="em"><div class="emh">${two(['Rooms', 'الغرف'])}<span>★ ${total(p)} / ${L.length * 3}</span></div>${ACTS.map((t, k) => `<h3>${k + 1}. ${two(t)}</h3><ol>${L.slice(k * 5, k * 5 + 5).map((q, m) => { const i = k * 5 + m, s = p.stars[i] || 0, on = i <= next || s; return `<li><button type="button" class="${q.boss ? 'foe' : ''}" data-go="${i}" ${on ? '' : 'disabled'} style="--c:${q.a}"><b>${on ? q.boss ? '👾' : i + 1 : '🔒'}</b>${two(q.name)}<small aria-label="${s} stars">${'★'.repeat(s)}<u>${'★'.repeat(3 - s)}</u></small></button></li>`; }).join('')}</ol>`).join('')}</div></div>`);
 }
 function pause() {
@@ -627,7 +645,7 @@ function pause() {
 $('#ePanel').addEventListener('click', e => {
   const b = e.target.closest('[data-go], #eAv'); if (!b || mode === 'code') return; const g = b.dataset.go;
   if (b.id === 'eAv') { try { TLP_AVATAR.open(); } catch (x) {} return; }
-  if (g === 'resume') { sound('close'); setMode('play'); } else if (g === 'again') play(lv); else if (g === 'next') play(lv + 1); else if (g === 'map') fade(() => { open(clamp(lv, 0, L.length - 1)); title(); }); else if (g === 'sound') { try { TLP_MUSIC.toggle(); } catch (x) {} mode = 'play'; pause(); } else if (g === '-1') watch('intro', () => play(-1)); else if (g === 'end') watch('ending', () => fade(() => { open(L.length - 1); title(); })); else play(+g);
+  if (g === 'resume') { sound('close'); setMode('play'); } else if (g === 'again') play(lv); else if (g === 'next') play(lv + 1); else if (g === 'map') fade(() => { open(clamp(lv, 0, L.length - 1)); title(); }); else if (g === 'sound') { try { TLP_MUSIC.toggle(); } catch (x) {} mode = 'play'; pause(); } else if (g === '-1') story(); else if (g === 'how') watch('how', () => fade(title)); else if (g === 'end') watch('ending', () => fade(() => { open(L.length - 1); title(); })); else play(+g);
 });
 
 /* ---------- Controls ---------- */
@@ -661,7 +679,7 @@ else {
   const dress = () => { TLP_3D.coarse = soft; try { if (!who) { who = TLP_3D.makeCharacter(); const g = new T.Group(); g.add(who.root); hero.add(g); } else who.build(); simplify(who.root); } catch (e) { console.warn('Avatar skipped:', e); } TLP_3D.coarse = false; };
   dress(); document.addEventListener('tlp-avatar-change', dress); addEventListener('tlp-auth-ready', () => { dress(); if (mode === 'title') title(); });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (mode === 'play') pause(); }); canvas.addEventListener('webglcontextrestored', () => { studio(); size(); });
-  const p = load(); open(nextRoom(p)); title(); requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); }); if (/[?&]story\b/.test(location.search)) watch('intro', () => play(-1));
+  const p = load(); open(nextRoom(p)); title(); requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); }); if (/[?&]story\b/.test(location.search)) story();
 }
 // For the browser tests; the public site does not have it.
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.TLP_ESCAPE_VIEW = { state: () => ({ mode, lv, d, v, els, level, quality, soft }), sharp(q) { quality = q; size(); }, gl, scene, play, watch, film: () => movie, put(o) { Object.assign(d, o); }, run, inp, question, info: () => ({ ...gl.info.memory }) };
