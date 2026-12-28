@@ -82,14 +82,14 @@
   };
   // Short tips and cheers while playing.
   S.chat = {
-  squash: [['Bug fixed! Best kind of debugging.', 'تم إصلاح الحشرة! أفضل طريقة للتصحيح.'], ['Splat! One less bug.', 'سبلات! نقصت حشرة.'], ['Ctrl + Squash!', 'Ctrl + سحق!']],
+  squash: [['Bug fixed! Best kind of debugging.', 'تم إصلاح الحشرة! أفضل طريقة للتصحيح.'], ['Splat! One less bug.', 'سبلات! نقصت حشرة.'], ['Ctrl + Squash!', 'أحسنت! سحقت الحشرة!']],
   lava: [['Hot, hot, hot! Hold jump a little longer.', 'ساخن! اضغط القفز مدة أطول.'], ['Jump later, right at the edge.', 'اقفز متأخراً، عند الحافة تماماً.'], ['A dash in the air gets you further.', 'الاندفاع في الهواء يوصلك أبعد.']],
   timed: [['Watch the lamps on the posts. Green means go.', 'راقب مصابيح الأعمدة. الأخضر يعني انطلق.']], rule: [['That laser obeys code. Find the computer first.', 'هذا الليزر يطيع الكود. ابحث عن الحاسوب أولاً.']],
   laser: [['That one is low. Jump over it.', 'هذا منخفض. اقفز فوقه.']], drone: [['It always moves the same way. Go right behind it.', 'يتحرك دائماً بنفس الطريقة. مرّ خلفه مباشرة.']], bug: [['Land on top of it, or dash into it.', 'اهبط فوقها، أو اندفع نحوها.']],
   guard: [['Its shield is up! Reach the computer with the red arrow.', 'درعه يعمل! اذهب إلى الحاسوب ذي السهم الأحمر.'], ['Next computer! It is faster now.', 'الحاسوب التالي! أصبح أسرع.'], ['Last one! You can do this.', 'الأخير! تستطيع فعلها.']],
   bosswave: [['A wave on the floor: jump over it.', 'موجة على الأرض: اقفز فوقها.']], bosslane: [['Red floor means spikes are coming. Step off it!', 'الأرض الحمراء تعني أشواكاً قادمة. ابتعد عنها!']], bossrain: [['Look for the circles on the floor and keep moving.', 'انتبه للدوائر على الأرض واستمر بالحركة.']], boss: [['Do not touch it! Land on its head, or dash.', 'لا تلمسه! اهبط على رأسه أو اندفع.']],
   trapfloor: [['Tips showing? The spikes come out next. Wait, then go.', 'ظهرت الأطراف؟ ستخرج الأشواك. انتظر ثم انطلق.']], trapwall: [['The spears reach only half way. Use the other side.', 'الرماح تصل للنصف فقط. استخدم الجهة الأخرى.']], trappress: [['Go right after it lifts.', 'انطلق فور ارتفاعه.']],
-  term: [['A broken computer! Let us look at its code.', 'حاسوب معطّل! لنرَ الكود.']], open: [['The door is open! Go, go, go!', 'الباب مفتوح! انطلق!']]
+  term: [['A broken computer! Let us look at its code.', 'هذا الحاسوب معطل! هيا نرى الكود.']], open: [['The door is open! Go, go, go!', 'الباب مفتوح! انطلق!']]
 };
   S.all = function () {
     var more = Object.keys(S.room).map(function (k) { return [0, 'u'].concat(S.room[k]); });
