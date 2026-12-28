@@ -328,16 +328,23 @@
     if (!quiet) speak(text);
   }
 
+  // The signed-in learner's token, so the server can apply their daily allowance. Guests send the public key.
+  function sessionToken() {
+    try {
+      if (!root.TLP_AUTH || !TLP_AUTH.supabase) return Promise.resolve(null);
+      return TLP_AUTH.supabase.auth.getSession().then(function (r) { return r.data && r.data.session ? r.data.session.access_token : null; }).catch(function () { return null; });
+    } catch (e) { return Promise.resolve(null); }
+  }
   // Sends one request to the server function. Pages without the account scripts load the public settings first.
   function ai(message) {
     var ready = root.TLP_CONFIG ? Promise.resolve() : new Promise(function (ok, no) {
       var s = document.createElement('script'); s.src = 'js/config.js?v=15'; s.onload = ok; s.onerror = no; document.head.appendChild(s);
     });
-    return ready.then(function () {
+    return ready.then(sessionToken).then(function (tok) {
       var c = root.TLP_CONFIG, stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, 12000);
       return fetch(c.SUPABASE_URL.trim() + '/functions/v1/robo-unison', {
         method: 'POST', signal: stop.signal,
-        headers: { 'Content-Type': 'application/json', apikey: c.SUPABASE_ANON_KEY.trim(), Authorization: 'Bearer ' + c.SUPABASE_ANON_KEY.trim() },
+        headers: { 'Content-Type': 'application/json', apikey: c.SUPABASE_ANON_KEY.trim(), Authorization: 'Bearer ' + (tok || c.SUPABASE_ANON_KEY.trim()) },
         body: JSON.stringify({ name: 'Player', pathLabel: 'All ages', diffLabel: 'Beginner', language: 'Blocks and JavaScript', history: [], message: message })
       }).then(function (r) { return r.ok ? r.json() : null; }).finally(function () { clearTimeout(timer); });
     });

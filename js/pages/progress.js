@@ -67,6 +67,50 @@
     };
   }
 
+  // Stars per chapter, from the same saved progress as the overview. Read only: nothing is changed.
+  function chapterDetail() {
+    var out = {};
+    for (var i = 0; i < localStorage.length; i++) {
+      var key = localStorage.key(i);
+      if (!key || !key.includes('@prog')) continue;
+      try {
+        var progress = JSON.parse(localStorage.getItem(key) || '{}');
+        Object.keys(progress).forEach(function (levelKey) {
+          var value = Number(progress[levelKey]) || 0;
+          if (value <= 0) return;
+          var ch = levelKey.split(/[:-]/)[0];
+          out[ch] = out[ch] || { levels: 0, stars: 0 };
+          out[ch].levels++; out[ch].stars += Math.min(3, value);
+        });
+      } catch (e) {}
+    }
+    return out;
+  }
+  // Advanced analytics (Premium). Free players see a locked card; administrators and Premium players see the table.
+  function advancedHTML() {
+    if (!window.TLP_PLAN) return '';
+    if (!TLP_PLAN.can('analytics.advanced')) return TLP_PLAN.lock('Advanced analytics are Premium', 'See the stars in each chapter and the chapters to replay next. Your saved progress is not changed.');
+    var d = chapterDetail(), ids = Object.keys(d);
+    if (!ids.length) return '<h3 style="margin-top:28px">Advanced analytics</h3><p>Play a few levels and your chapter stars appear here.</p>';
+    ids.sort(function (a, b) { return Number(a) - Number(b); });
+    var rows = ids.map(function (id) {
+      var c = d[id], max = c.levels * 3, pct = Math.round(c.stars / max * 100);
+      return '<tr><td>Chapter ' + esc(id) + '</td><td>' + c.levels + '</td><td>' + c.stars + ' / ' + max + '</td><td>' + pct + '%</td></tr>';
+    }).join('');
+    var next = ids.map(function (id) { var c = d[id]; return { id: id, pct: Math.round(c.stars / (c.levels * 3) * 100) }; })
+      .filter(function (x) { return x.pct < 100; }).sort(function (a, b) { return a.pct - b.pct; }).slice(0, 3);
+    var tip = next.length ? '<p>Replay these to earn more stars: ' + next.map(function (x) { return 'Chapter ' + esc(x.id) + ' (' + x.pct + '%)'; }).join(', ') + '.</p>' : '<p>Every solved level in these chapters has three stars.</p>';
+    return '<h3 style="margin-top:28px">Advanced analytics</h3>' + tip +
+      '<table class="plan-table"><thead><tr><th>Chapter</th><th>Levels solved</th><th>Stars</th><th>Score</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  }
+
+  // Sign-in is restored after this page first draws, so the Premium check runs again once it is ready.
+  function refreshAdvanced() {
+    var fill = function () { var el = document.getElementById('advBox'); if (el) el.innerHTML = advancedHTML(); };
+    fill();
+    try { if (window.TLP_AUTH && TLP_AUTH.init) Promise.resolve(TLP_AUTH.init()).then(fill, fill); } catch (e) {}
+  }
+
   // Renders the current block script into the workspace drop zone.
   function render() {
     var state = loadState();
@@ -84,6 +128,7 @@
       '<div class="pg-card" data-txt="streak"><h3>Streak</h3><p>' + state.streak + '-day streak</p></div>',
       '<div class="pg-card" data-txt="title"><h3>Title</h3><p>' + state.title + '</p></div>',
       '</div>',
+      '<div id="advBox"></div>',
       '<h3 style="margin-top:28px">Avatar Collection</h3>',
       '<p>Use the Avatar & style button in the game header to browse all unlocked items, preview them, and equip your favourites.</p>',
       '<button class="btn ghost sm" id="avBtn" type="button" style="margin:10px 0 20px">Customize Your Avatar</button>',
@@ -97,6 +142,7 @@
     $('#menu').hidden = true;
     $('#mainContent').hidden = false;
     $('#mainContent').innerHTML = html;
+    refreshAdvanced();
 
     // Handle wire logic.
     function wire() {

@@ -11,3 +11,7 @@
 .plan-lock h3, .plan-promo p { margin: 0; }
 .plan-promo { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 14px 0; }
 .plan-promo-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.plan-table { width: 100%; max-width: 680px; border-collapse: collapse; margin: 10px 0 24px; font: 500 15px var(--sans); }
+.plan-table th, .plan-table td { text-align: start; padding: 8px 10px; border-bottom: 1px solid var(--surface-line); }
+.plan-table th { font-weight: 700; color: var(--mut); }

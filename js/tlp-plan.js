@@ -4,7 +4,7 @@
 // changes scores, stars, rankings or whether a player can finish the story.
 (function (root) {
   'use strict';
-  var PREMIUM = { 'bonus.workshops': true };
+  var PREMIUM = { 'bonus.workshops': true, 'analytics.advanced': true };
   var PLANS = ['premium', 'classroom', 'institute'];
   function user() { try { return root.TLP_AUTH && TLP_AUTH.currentUser ? TLP_AUTH.currentUser : null; } catch (e) { return null; } }
   function isAdmin() { var u = user(); return !!(u && (u.isAdmin || u.role === 'admin')); }

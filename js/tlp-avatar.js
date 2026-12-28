@@ -28,6 +28,8 @@
 
   var REWARD = function () { return false; };
   var BODIES = [
+    { id: 'gold', name: 'Gold circuit', col: '#fbbf24', pal: ['#fbbf24', '#fde68a', '#fff7ed'], req: NONE, prem: true, hint: 'Premium look. Included with Premium.' },
+    { id: 'ember', name: 'Ember core', col: '#f97316', pal: ['#f97316', '#fdba74', '#fef3c7'], req: NONE, prem: true, hint: 'Premium look. Included with Premium.' },
     { id: 'blue',   name: 'Protocol blue', col: '#35c9e8', pal: ['#35c9e8', '#67e8f9', '#fde047'], req: NONE, hint: 'Starter colour set.' },
     { id: 'mint',   name: 'Mint',          col: '#5eead4', pal: ['#5eead4', '#99f6e4', '#fef08a'], req: uCh(2), hint: 'Clear 2 chapters.' },
     { id: 'amber',  name: 'Amber',         col: '#fbbf24', pal: ['#fbbf24', '#fcd34d', '#fff1a8'], req: uStars(10), hint: 'Earn 10 stars.' },
@@ -52,6 +54,8 @@
     { id: 'chrome', name: 'Chrome signal', col: '#94a3b8', pal: ['#94a3b8', '#e2e8f0', '#67e8f9'], req: REWARD, hint: 'Win from the Lucky Wheel or buy in the Shop.' }
   ];
   var HATS = [
+    { id: 'starhalo', name: 'Starlight halo', req: NONE, prem: true, hint: 'Premium look. Included with Premium.' },
+    { id: 'neonvisor', name: 'Neon visor', req: NONE, prem: true, hint: 'Premium look. Included with Premium.' },
     { id: 'none',     name: 'Bare antenna', req: NONE, hint: 'Classic R-067 look.' },
     { id: 'cap',      name: 'Cadet cap',    req: uCh(1), hint: 'Clear your first chapter.' },
     { id: 'phones',   name: 'Headphones',   req: uCh(8), hint: 'Clear 8 chapters.' },
@@ -241,6 +245,8 @@
   // Checks whether an avatar cosmetic item is unlocked for the learner.
   function unlocked(item, stats, group) {
     if (adminMode && !viewAsPlayer) return true;
+    // Premium looks are cosmetic only: they never change scores or rankings.
+    if (item.prem) return !!(window.TLP_PLAN && TLP_PLAN.hasPremium());
 
     try {
       if (group && window.TLP_ECONOMY && TLP_ECONOMY.owns && TLP_ECONOMY.owns('av:' + group + ':' + item.id)) return true;

@@ -109,6 +109,56 @@ const MODELS = [
   { model: "qwen/qwen3.8-27b", reasoning_effort: "none" },
 ];
 
+// Daily allowance per learner: 20 questions on Free, 50 on paid plans, teachers and administrators.
+// Guests share the Free allowance per network address. Counts live in public.ai_usage (see migration).
+const FREE_DAILY = 20;
+const PAID_DAILY = 50;
+const PAID_PLANS = ["premium", "classroom", "institute"];
+const GLOBAL_DAILY = 800;
+const SB_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SB_SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const SB_ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+
+// Counts one question for a key. true = allowed, false = used up, null = counter unreachable.
+async function take(key: string, limit: number): Promise<boolean | null> {
+  const r = await fetch(SB_URL + "/rest/v1/rpc/ai_take", {
+    method: "POST",
+    headers: { apikey: SB_SERVICE, Authorization: "Bearer " + SB_SERVICE, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_key: key, p_limit: limit }),
+  }).catch(() => null);
+  if (!r || !r.ok) return null;
+  return (await r.json().catch(() => null)) === true;
+}
+
+async function dailyQuota(req: Request, caller: string) {
+  const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  let key = "ip:" + caller, limit = FREE_DAILY, plan = "free";
+  if (token && token !== SB_ANON) {
+    const who = await fetch(SB_URL + "/auth/v1/user", { headers: { apikey: SB_ANON, Authorization: "Bearer " + token } }).catch(() => null);
+    const user = who && who.ok ? await who.json().catch(() => null) : null;
+    if (user && user.id) {
+      key = "u:" + user.id;
+      const pr = await fetch(SB_URL + "/rest/v1/profiles?id=eq." + user.id + "&select=role,plan,is_admin",
+        { headers: { apikey: SB_SERVICE, Authorization: "Bearer " + SB_SERVICE } }).catch(() => null);
+      const rows: any = pr && pr.ok ? await pr.json().catch(() => []) : [];
+      const p: any = rows[0] || {};
+      plan = p.is_admin || p.role === "admin" ? "admin" : p.role === "parent" ? "teacher" : PAID_PLANS.includes(p.plan) ? p.plan : "free";
+      if (plan !== "free") limit = PAID_DAILY;
+    }
+  }
+  // Shared daily ceiling for all users together (protects the Groq budget), then this caller's own allowance.
+  const globalOk = await take("global", GLOBAL_DAILY);
+  if (globalOk === false) return { ok: false, limit: GLOBAL_DAILY, plan, message: "RoboUnison has reached today's shared limit. Please try again tomorrow." };
+  const mine = await take(key, limit);
+  const message = plan === "free" && key.startsWith("u:")
+    ? "You have used today's " + limit + " RoboUnison questions. Come back tomorrow, or ask about a Premium plan for " + PAID_DAILY + " a day."
+    : key.startsWith("ip:")
+      ? "You have used today's " + limit + " RoboUnison questions. Sign in to use your own daily allowance, or come back tomorrow."
+      : "You have used today's " + limit + " RoboUnison questions. Come back tomorrow.";
+  // If the counter is unreachable (null), answer anyway: the per-minute limit still applies.
+  return { ok: mine !== false, limit, plan, message };
+}
+
 // Request pipeline: answer CORS preflight, reject wrong methods, require the
 // server-side Groq key, rate limit the caller, validate and clean the body,
 // build the scoped system prompt, then call Groq with a hard timeout.
@@ -202,6 +252,9 @@ RESPONSE STYLE:
 - Use plain text and light markdown only: headings, bullets, numbered lists, and fenced code blocks.
 - Keep the first answer concise (roughly 150-260 words), then invite the learner to ask for simpler, easier, more detail, or a quiz.
 - Do not produce dangerous, malicious, or weaponized code.`;
+
+  const quota = await dailyQuota(req, caller);
+  if (!quota.ok) return json({ error: quota.message, mode: "limit", limit: quota.limit, plan: quota.plan }, 429);
 
   // Abort the upstream call after 20 seconds so a slow provider cannot hold the
   // edge function open until its own platform timeout.
