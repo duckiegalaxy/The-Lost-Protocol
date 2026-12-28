@@ -180,7 +180,7 @@ function studio() {
 }
 
 /* ---------- One room ---------- */
-let lv = 0, level = L[0], v = {}, els = [], d = null, room = null, parts = new Map(), who = null, hero = new T.Group(), shadow, sparks = [], bits, embers, lampMesh, screens = {}, power = .12, face = 0, lean = 0;
+let lv = 0, level = L[0], v = {}, els = [], d = null, room = null, parts = new Map(), who = null, hero = new T.Group(), shadow, sparks = [], bits, embers, lampMesh, screens = {}, power = .12, face = 0, aim = 0, lean = 0;
 const buddy = new T.Group(), ghost = new T.Group(); let virus = null, track = [], rival = null, squash = 1, squashV = 0, dustT = 0, lastEvent = 0;
 { // Unison, the flying friend.
   const pale = new Solid(plain({ color: '#eef4ff', roughness: .25, metalness: .2 })), eye = new T.MeshBasicMaterial({ color: '#6ff3ff' });
@@ -295,7 +295,7 @@ function open(n) {
   if (level.boss) { foe = X.guardian(level.boss.k, level.a, level.b); room.add(foe.g); strike = X.attacks(room, level.b); }
   // Small things first and the big surfaces behind them last, so hidden pixels are never painted.
   room.children.forEach(o => { if (o.isMesh && !o.material.transparent) o.renderOrder = o === pool ? 3 : o.isInstancedMesh ? 1 : 2; }); if (wallCode) wallCode.g.children.forEach(o => { o.renderOrder = 1; });
-  power = C.fixed(level, v) ? 1 : .12; face = Math.PI; sync(true); mood();
+  power = C.fixed(level, v) ? 1 : .12; face = aim = Math.PI; sync(true); mood();
 }
 // Matches the pictures with the pieces the code describes now.
 function sync(first) {
@@ -398,7 +398,9 @@ function frame(now) {
 
   /* The player's avatar */
   const run = Math.hypot(d.vx, d.vz), moving = busy && !d.dead && run > .5;
-  if (moving && Math.hypot(inp.x, inp.z) > .1) { const a = Math.atan2(d.vx, -d.vz); let q = (a - face + Math.PI * 3) % (Math.PI * 2) - Math.PI; face += q * Math.min(1, dt * 14); }
+  if (moving && Math.hypot(inp.x, inp.z) > .1) aim = Math.atan2(inp.x, -inp.z);
+  // Always the short way round, never faster than half a turn in a quarter second, and finished even if the key is let go.
+  if (busy && !d.dead) { const q = Math.atan2(Math.sin(aim - face), Math.cos(aim - face)), most = dt * 13; face += Math.max(-most, Math.min(most, q * Math.min(1, dt * 11))); }
   hero.position.set(d.x, d.y - 8 * falling * falling, -d.z); if (falling && who) hero.rotation.z = falling * 1.4; else hero.rotation.z = 0; hero.rotation.y = mode === 'title' ? -.25 : face; lean = lerp(lean, moving && d.on ? .13 : d.on ? 0 : -.08, Math.min(1, dt * 10)); hero.children[0] && (hero.children[0].rotation.x = lean);
   const gone = d.dead ? Math.max(0, deadFor / .75) : 1; squashV += (-(squash - 1) * 190 - squashV * 13) * dt; squash = clamp(squash + squashV * dt, .6, 1.4); { const s = .47 * (d.dead ? gone * gone : 1), q = calm() ? 1 : squash; hero.scale.set(s * (2 - q), s * q, s * (2 - q)); }
   if (moving && d.on && (dustT -= dt) < 0) { dustT = .16; burst(d.x, d.y + .05, -d.z, 1, '#9fb2e0'); }
