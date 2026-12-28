@@ -164,6 +164,7 @@
   function hear(text) {
     text = String(text).trim().slice(0, 300);
     if (!text) return;
+    quiet = 0;
     if (rec) rec.abort();
     if (root.TLP_VOICE) TLP_VOICE.stop();
     var mine = ++turn, arabic = /[\u0600-\u06FF]/.test(text), k = kind(text, lines.some(function (l) { return l.me; }));
@@ -189,20 +190,35 @@
     });
   }
 
+  var quiet = 0; // silent turns in a row during a call
   function listen() {
     if (rec) return;
     var b = $('[data-a=mic]');
     TLP_VOICE.stop();
     b.classList.add('on'); status('Listening… speak now', 'أستمع إليك… تحدث');
+    // A live bubble shows what the learner is saying while they speak, like a voice message.
+    var live = null;
+    var liveText = function (t) { if (!live) live = add(true, ''); live.querySelector('p').textContent = t; };
     rec = TLP_MIC.listen({
       ar: isAr(), interim: true,
-      onText: function (t) { input.value = t; },
+      onStart: function () { liveText('…'); },
+      onRecording: function () { liveText('🎙 …'); },
+      onProcessing: function () { liveText('…'); },
+      onText: function (t) { input.value = t; liveText(t || '…'); },
       onEnd: function (text, err) {
         rec = null; b.classList.remove('on');
+        if (live) { live.remove(); live = null; }
         if (!dlg.open) return;
         input.value = '';
-        if (text) hear(text);
-        else if (err) status(TLP_MIC.message(err, false), TLP_MIC.message(err, true));
+        if (text) return hear(text);
+        // During a call, a silent turn gets a prompt and another listen; three in a row end the call.
+        if (calling && err === 'no-speech' && ++quiet >= 3) {
+          hangUp(); labels();
+          say(['I did not hear anything, so I ended the call. Tap Call to try again.', 'لم أسمع شيئاً، لذلك أنهيت المكالمة. اضغط اتصل لتجربة مرة أخرى.']);
+          return;
+        }
+        if (err) status(TLP_MIC.message(err, false), TLP_MIC.message(err, true));
+        if (calling && err === 'no-speech') say(['I did not hear you. Try again, I am listening.', 'لم أسمعك. حاول مرة أخرى، أنا أستمع.']);
       }
     });
   }
