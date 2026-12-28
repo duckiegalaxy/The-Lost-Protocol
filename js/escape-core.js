@@ -112,7 +112,7 @@
       intro: ['You feel so heavy. Someone turned the gravity up.', 'تشعر بثقل شديد. أحدهم رفع الجاذبية.'],
       learn: ['Testing', 'التجربة', 'Programmers try a value, watch what happens, then adjust it.', 'المبرمج يجرّب قيمة، يراقب النتيجة، ثم يعدّلها.'],
       v: { g: 25 }, grav: function (v) { return v.g / 10; },
-      make: function () { return [F(-3, 5), P(0, .5, 7, 4, 3), F(9.6, 16), check(0, 10.6), term('a', 2, 0, 13.5), P(0, 1.5, 26, 5, 4), P(-2.6, 4, 36, 4, 4), P(2.6, 5, 46, 4, 4), F(54, 66, 3), check(3, 55),
+      make: function () { return [F(-3, 4.2), P(0, 0, 6.9, 3.4, 2.4), F(9.6, 16), check(0, 10.6), term('a', 2, 0, 13.5), P(0, 1.5, 26, 5, 4), P(-2.6, 4, 36, 4, 4), P(2.6, 5, 46, 4, 4), F(54, 66, 3), check(3, 55),
         coin(0, 5.4, 21), coin(0, 2.3, 26), coin(-2.6, 4.8, 36), coin(2.6, 5.8, 46), coin(1, 8, 50)]; },
       terms: { a: { look: [0, 3, 30], code: [['world.gravity = ', { s: 'g' }]], slots: { g: { pick: [1, 4, 10, 25] } },
         ok: function (v) { return v.g === 4; },

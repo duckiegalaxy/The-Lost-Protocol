@@ -169,3 +169,4 @@ body[data-esc="movie"] #escUi::before, body[data-esc="movie"] #escUi::after { co
 @media (prefers-reduced-motion: reduce) { .ebot { animation: none; } }
 /* The red wall is close */
 #escUi.near::before { opacity: .75; animation: eNear .5s infinite alternate; } @keyframes eNear { from { opacity: .35; } } @media (prefers-reduced-motion: reduce) { #escUi.near::before { animation: none; } }
+.eadm { grid-template-columns: 1fr 1fr; margin-top: 22px; } .eadm strong { display: block; font-size: 18px; }
