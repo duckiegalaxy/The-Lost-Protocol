@@ -28,7 +28,7 @@
   // Handle music level logic.
   // Mix loudness: the tracks were written too quietly for a room or projector. The compressor after this still
   // catches the peaks, so raising this trades a little dynamic range for clear audible music.
-  var MUSIC_BOOST = 5;
+  var MUSIC_BOOST = 7;
   function musicLevel() { return Math.max(.0001, MUSIC_BOOST * .9 * volF('music')); }
 
 
@@ -85,7 +85,11 @@
       comp.threshold.value = -20; comp.knee.value = 24;
       comp.ratio.value = 4; comp.attack.value = .006; comp.release.value = .22;
       master = ctx.createGain(); master.gain.value = .0001;
-      master.connect(comp); comp.connect(ctx.destination);
+      // A fast limiter keeps music peaks just under full scale, so the mix can be louder without clipping.
+      var limit = ctx.createDynamicsCompressor();
+      limit.threshold.value = -6; limit.knee.value = 0; limit.ratio.value = 20;
+      limit.attack.value = .003; limit.release.value = .12;
+      master.connect(limit); limit.connect(comp); comp.connect(ctx.destination);
 
 
       fxBus = ctx.createGain(); fxBus.gain.value = 1; fxBus.connect(comp);
