@@ -28,7 +28,7 @@
   // Handle music level logic.
   // Mix loudness: the tracks were written too quietly for a room or projector. The compressor after this still
   // catches the peaks, so raising this trades a little dynamic range for clear audible music.
-  var MUSIC_BOOST = 6;
+  var MUSIC_BOOST = 5;
   function musicLevel() { return Math.max(.0001, MUSIC_BOOST * .9 * volF('music')); }
 
 

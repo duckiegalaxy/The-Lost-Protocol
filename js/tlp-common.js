@@ -67,7 +67,10 @@
  * instead of reading the stored numbers themselves.
  */
   var VOL_KEY = 'tlp-volumes';
-  var VOL_DEF = { master: 85, music: 60, narr: 100, fx: 80 };
+  // Defaults are loud enough for a room or projector. Browsers that already saved volumes keep them.
+  var VOL_DEF = { master: 100, music: 60, narr: 100, fx: 100 };
+  // Game sounds are short tones written quietly; this gain lifts them to match the music.
+  var FX_BOOST = 1.5;
   var VOL_LABEL = { master: 'Master volume', music: 'Music', narr: 'Narration voice', fx: 'Game sounds' };
   var VOL_DESC = {
     master: 'Moves everything up or down at once.',
@@ -108,6 +111,7 @@
     // otherwise master multiplied by that channel's own level.
     factor: function (channel) {
       var all = Vol.get(), m = all.master / 100;
+      if (channel === 'fx') return m * (all.fx / 100) * FX_BOOST;
       return channel ? m * (all[channel] / 100) : m;
     },
 
