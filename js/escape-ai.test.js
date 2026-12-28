@@ -17,6 +17,7 @@ assert.deepStrictEqual(A.read('EN: Not “closed” but “open”. An opener!\n
 // Whatever slips out, in any room, the reply never keeps the answer.
 L.forEach(l => Object.values(l.terms).forEach(t => Object.keys(t.fix).forEach(k => { if (k === 'order' || l.v[k] === t.fix[k]) return; const x = A.read('EN: Change it to ' + t.fix[k] + ' or "' + String(t.fix[k]).replace(/"/g, '') + '"!\nAR: نعم', t, l.v); assert(!x || !A.leaks(x.join(' '), t, l.v) && x[0].includes('____'), l.name[0] + ': ' + x); })));
 ['I am lost, what do I do?', 'What do I do now?', 'where do i go', "I don't understand", 'ماذا أفعل الآن؟', 'أنا تائه', 'اعمل ايه'].forEach(q => assert.strictEqual(A.way(q), 'lost', q));
+["what is the ghost thing? I don't get it", 'why is there a red wall, I am confused', 'I am stuck, what does the drone do', 'what is this red bar', 'ما هذا الشيء الأحمر لا أفهم'].forEach(q => assert.strictEqual(A.way(q), '', q));
 ['How do I play?', 'how to jump', 'what are the controls', 'كيف ألعب؟', 'كيف أقفز', 'ازاي العب'].forEach(q => assert.strictEqual(A.way(q), 'play', q));
 ['Give me a hint', 'just tell me the answer', 'what is a variable?', 'why is the door closed', 'أعطني تلميحاً', 'ما هو المتغير؟', 'what does repeat do', ''].forEach(q => assert.strictEqual(A.way(q), '', q));
 (async () => {

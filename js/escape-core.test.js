@@ -1,4 +1,5 @@
 // Run with: node js/escape-core.test.js [level]. A search plays every level with the real movement rules:
+// hard: the same in hard mode. mystery from to: plays those mystery rooms.
 // it must reach each spark, key, bug and computer, and the exit, and the exit must stay shut until the code is right.
 const assert = require('assert'), C = require('./escape-core.js'); require('./escape-rooms.js');
 const DIRS = [[0, 1], [.7, .7], [-.7, .7], [1, 0], [-1, 0], [0, 0], [0, -1], [.7, -.7], [-.7, -.7]], ACT = [];
@@ -25,10 +26,11 @@ function seek(level, els, v, from, goal, aim) {
   }
   return null;
 }
-const only = process.argv[2] && +process.argv[2] - 1;
-C.LEVELS.concat(C.PROLOGUE).forEach((level, n) => {
-  if (only !== undefined && only !== n && process.argv[2]) return;
-  const v = JSON.parse(JSON.stringify(level.v)), tag = n + 1 + ' ' + level.name[0]; let els = C.build(level, v), d = C.start(level);
+const [mode, m1, m2] = process.argv.slice(2), hard = mode === 'hard', list = mode === 'mystery' ? Array.from({ length: m2 - m1 }, (_, i) => require('./escape-daily.js')(+m1 + i)) : C.LEVELS.concat(C.PROLOGUE);
+const only = mode === 'mystery' || hard && !m1 ? undefined : hard ? +m1 - 1 : mode && +mode - 1;
+list.forEach((level, n) => {
+  if (only !== undefined && only !== n) return;
+  const v = JSON.parse(JSON.stringify(level.v)), tag = n + 1 + ' ' + level.name[0]; let els = C.build(level, v), d = C.start(level, { hard, seed: hard ? n + 7 : 0 }); if (level.seed) assert(!level.make(v).some(e => e.id === 'bridge') || !level.terms.a.ok(v));
   for (const [k, t] of Object.entries(level.terms)) { assert(!t.ok(v), tag + ': starts broken'); assert(t.say(v)[1] && t.hint.length === 2, tag + ' texts'); }
   // Order: walk forward, fixing each computer on the way.
   if (level.boss) { // A guardian: reach the computer, repair it, then hit it. Three times.

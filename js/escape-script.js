@@ -72,6 +72,8 @@
     sort: ['What a mess! Let\'s sort these blocks into stairs.', 'يا لها من فوضى! هيا نرتب المكعبات كالسلالم.'],
     room12: ['This is the core! Fix three computers, then climb! Don\'t look down!', 'هذه هي النواة! أصلح ثلاثة حواسيب، ثم تسلّق! لا تنظر إلى الأسفل!']
   };
+  S.room.mystery = ['A brand new room! Nobody has ever seen it before. Not even me!', 'غرفة جديدة تماماً! لم يرها أحد من قبل. ولا حتى أنا!'];
+  S.mystery = ['Mystery solved! Want another one?', 'حللنا اللغز! هل تريد غرفة أخرى؟'];
   // The guardians: hello, first hit, second hit, when they win, when they lose.
   S.boss = {
     boss1: [['I am The Glitch! I ate your doors. And you are dessert!', 'أنا الخلل! أكلت أبوابكم. وأنت الحلوى!'], ['Ouch! That was only a lucky hit!', 'آخ! ضربة حظ!'], ['My code! It is breaking!', 'الكود الخاص بي! إنه يتحطم!'], ['Ha ha ha! Game over, little robot!', 'ها ها ها! انتهت اللعبة أيها الروبوت الصغير!'], ['Oh no! Error! I am crashing!', 'يا إلهي! أنا أتحطم! أنا أتحطم!']],
@@ -95,7 +97,7 @@
     var more = Object.keys(S.room).map(function (k) { return [0, 'u'].concat(S.room[k]); });
     Object.keys(S.boss).forEach(function (k) { S.boss[k].forEach(function (q) { more.push([0, k].concat(q)); }); });
     Object.keys(S.chat).forEach(function (k) { S.chat[k].forEach(function (q) { more.push([0, 'u'].concat(q)); }); });
-    return [].concat(S.intro, S.how, S.ending, S.radio, S.win, S.down, S.low, more);
+    return [].concat(S.intro, S.how, S.ending, S.radio, S.win, S.down, S.low, [[0, 'u'].concat(S.mystery)], more);
   };
   if (typeof module !== 'undefined') module.exports = S; else root.TLP_ESCAPE_SCRIPT = S;
 })(this);

@@ -16,7 +16,9 @@
 
 
   // Handle allowed logic.
-  function allowed() { try { return localStorage.getItem(STORE) !== '0'; } catch (e) { return true; } }
+  // A page with its own music switch (Escape the Facility) decides for itself, and no other theme replaces its songs.
+  var rule = null;
+  function allowed() { if (rule) return rule(); try { return localStorage.getItem(STORE) !== '0'; } catch (e) { return true; } }
   // Handle muted logic.
   function muted() { try { return localStorage.getItem('tlp-mute') === '1'; } catch (e) { return false; } }
 
@@ -212,7 +214,7 @@
   var song = null, src = null, ends = [0, 0];
   function speaking() { return !!(window.TLP_VOICE && TLP_VOICE.speaking); }
   // How loud right now: silent when muted, and a step back while somebody is talking.
-  function loud() { return muted() ? .0001 : (song ? Math.max(.0001, volF('music') * .95) : musicLevel()) * (speaking() ? .28 : 1); }
+  function loud() { return muted() ? .0001 : (song ? Math.max(.0001, volF('music') * 1.2) : musicLevel()) * (speaking() ? song ? .5 : .28 : 1); }
   function endSong(fade) { if (!src) return; var s = src; src = null; try { s.g.gain.setTargetAtTime(.0001, ctx.currentTime, fade || .15); s.n.stop(ctx.currentTime + 1); } catch (e) {} }
   function startSong() {
     endSong(); var n = ctx.createBufferSource(), g = ctx.createGain(); n.buffer = song; n.loop = true; n.loopStart = ends[0]; n.loopEnd = ends[1]; g.gain.setValueAtTime(.0001, ctx.currentTime); g.gain.linearRampToValueAtTime(1, ctx.currentTime + .35);
@@ -266,6 +268,7 @@
 
   // Handle set theme logic.
   function setTheme(name) {
+    if (rule) return;
     if (!THEMES[name]) name = 'home';
     if (name === cur && !song) return;
     song = null; endSong();
@@ -364,7 +367,7 @@
   window.TLP_MUSIC = {
     start: start, stop: stop,
     setTheme: setTheme, scene: setTheme,
-    setEnabled: setEnabled,
+    setEnabled: setEnabled, rule: function (f) { rule = f; },
     toggle: function () { setEnabled(!allowed()); return allowed(); },
     isEnabled: allowed,
     setVolume: setVolume, song: playSong, speed: setSpeed,

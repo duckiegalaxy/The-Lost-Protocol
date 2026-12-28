@@ -4,11 +4,11 @@
  * through them and opens the computers. No rule of the game lives here.
  */
 import * as T from '../vendor/three.module.min.js';
-import { cast } from './escape-cast.js?v=2';
+import { cast } from './escape-cast.js?v=3';
 import { films } from './escape-films.js?v=2';
 
 window.TLP_BUSY = true; // no "are you still here?" window in this game: stopping to think is part of it
-const SONG = window.TLP_ESCAPE_MUSIC, WORDS = window.TLP_ESCAPE_WORDS, SCRIPT = window.TLP_ESCAPE_SCRIPT, AI = window.TLP_ESCAPE_AI, C = window.TLP_ESCAPE, L = C.LEVELS, $ = (s, r) => (r || document).querySelector(s);
+const SONG = window.TLP_ESCAPE_MUSIC, WORDS = window.TLP_ESCAPE_WORDS, SCRIPT = window.TLP_ESCAPE_SCRIPT, AI = window.TLP_ESCAPE_AI, C = window.TLP_ESCAPE, L = C.LEVELS, MYS = 99, $ = (s, r) => (r || document).querySelector(s);
 const ui = $('#escUi'), canvas = $('#escView'), body = document.body;
 const lerp = (a, b, k) => a + (b - a) * k, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || !!(window.TLP && TLP.FX && TLP.FX.get());
@@ -26,14 +26,17 @@ function load() {
   // The first version kept a plain list in the old order of rooms.
   if (p && Array.isArray(p.stars)) { const o = { stars: {}, best: {} }; C.OLD.forEach((id, i) => { o.stars[id] = p.stars[i]; o.best[id] = (p.best || [])[i]; }); p = o; }
   const s = p && p.stars || {}, b = p && p.best || {};
-  return { stars: L.map(l => clamp(Math.floor(+s[l.id]) || 0, 0, 3)), best: L.map(l => Math.max(0, +b[l.id]) || 0), story: !!(p && p.story), trail: p && typeof p.trail === 'string' ? p.trail : 'none' };
+  return { stars: L.map(l => clamp(Math.floor(+s[l.id]) || 0, 0, 3)), best: L.map(l => Math.max(0, +b[l.id]) || 0), story: !!(p && p.story), trail: p && typeof p.trail === 'string' ? p.trail : 'none', hard: !!(p && p.hard), fire: Object.assign({}, p && p.fire), day: String(p && p.day || ''), solved: Math.max(0, Math.floor(+(p && p.solved)) || 0) };
 }
 // The best run of each room, as x, y, z ten times a second, so the player can race it.
 
-function keep(p) { const o = { stars: {}, best: {}, story: p.story, trail: p.trail }; L.forEach((l, i) => { if (p.stars[i]) o.stars[l.id] = p.stars[i]; if (p.best[i]) o.best[l.id] = p.best[i]; }); try { localStorage.setItem(store(), JSON.stringify(o)); } catch (e) {} }
+function keep(p) { const o = { stars: {}, best: {}, story: p.story, trail: p.trail, hard: p.hard, fire: p.fire, day: p.day, solved: p.solved }; L.forEach((l, i) => { if (p.stars[i]) o.stars[l.id] = p.stars[i]; if (p.best[i]) o.best[l.id] = p.best[i]; }); try { localStorage.setItem(store(), JSON.stringify(o)); } catch (e) {} }
 const nextRoom = p => { const i = p.stars.findIndex(x => !x); return i < 0 ? L.length - 1 : i; };
 // Trails behind the robot: stars open them, and a new one is put on at once.
 const TRAILS = [['none', 0, 'Off', 'بدون', '#5b6aa8'], ['spark', 1, 'Spark', 'شرارة', '#ffd23f'], ['fire', 9, 'Fire', 'نار', '#ff7a2b'], ['code', 21, 'Code', 'كود', '#3dffa2'], ['rainbow', 36, 'Rainbow', 'قوس قزح', '#ff5cc8'], ['star', 60, 'Galaxy', 'مجرة', '#b48bff']];
+// The mystery room: the first one of a day is the same for everybody and pays a bonus, every one after it is random.
+const today = () => { const t = new Date(); return t.getFullYear() * 10000 + t.getMonth() * 100 + 100 + t.getDate(); };
+let riddle = null;
 const total = p => p.stars.reduce((a, b) => a + (b || 0), 0);
 
 /* ---------- Renderer ---------- */
@@ -129,9 +132,9 @@ function panel(color, o) {
   return m;
 }
 const mats = {
-  floor: panel('#39456b'), code: panel('#2f6d78'), fall: panel('#7a5638'), belt: panel('#44506e'), wall: panel('#26304f', { roughness: .7 }), door: panel('#4a5170', { metalness: .7, roughness: .35 }),
+  floor: panel('#39456b'), code: panel('#2f6d78'), fall: panel('#7a5638'), move: panel('#6d6230'), belt: panel('#44506e'), wall: panel('#26304f', { roughness: .7 }), door: panel('#4a5170', { metalness: .7, roughness: .35 }),
   dark: new Solid(plain({ color: '#151b30', roughness: .5, metalness: .6 })), metal: new Solid(plain({ color: '#8a97bd', roughness: .3, metalness: .8 })),
-  rim: new T.MeshBasicMaterial({ color: '#35d6ff' }), codeRim: new T.MeshBasicMaterial({ color: '#7dffcf' }), fallRim: new T.MeshBasicMaterial({ color: '#ff9a3a' }), bad: new T.MeshBasicMaterial({ color: '#ff2f5e' }), good: new T.MeshBasicMaterial({ color: '#3dffa2' }),
+  rim: new T.MeshBasicMaterial({ color: '#35d6ff' }), codeRim: new T.MeshBasicMaterial({ color: '#7dffcf' }), fallRim: new T.MeshBasicMaterial({ color: '#ff9a3a' }), moveRim: new T.MeshBasicMaterial({ color: '#ffe14d' }), bad: new T.MeshBasicMaterial({ color: '#ff2f5e' }), good: new T.MeshBasicMaterial({ color: '#3dffa2' }),
   lamp: new T.MeshBasicMaterial({ color: '#222a40' }), gold: new Solid(plain({ color: '#ffd23f', emissive: '#ffb300', emissiveIntensity: .9, roughness: .3, metalness: .5 })),
   spike: new Solid({ color: '#ff5f78', emissive: '#6b0a22', roughness: .3, metalness: .4 }), hammer: new Solid({ color: '#5b6794', roughness: .35, metalness: .6 }),
   bug: new Solid(plain({ color: '#8b2bd6', emissive: '#4a0f80', roughness: .35, metalness: .2 })), eye: new T.MeshBasicMaterial({ color: '#f6ff5a' }),
@@ -247,7 +250,7 @@ const shaftTex = (() => { const c = document.createElement('canvas'); c.width = 
 function draw(e) {
   const g = new T.Group(); let o = { g, e };
   if (e.t === 'plat') {
-    const m = e.code ? mats.code : e.fall ? mats.fall : e.belt ? mats.belt : mats.floor, r = e.code ? mats.codeRim : e.fall ? mats.fallRim : mats.rim;
+    const m = e.code ? mats.code : e.fall ? mats.fall : e.belt ? mats.belt : e.move ? mats.move : mats.floor, r = e.code ? mats.codeRim : e.fall ? mats.fallRim : e.move ? mats.moveRim : mats.rim;
     mesh(g, G.box, m, 0, -.5, 0, 1); o.rim = mesh(g, G.box, r, 0, 0, 0, 1); o.scaled = true; if (e.w < 4.2 && e.d < 4.2 && e.id !== 'lift') { o.cap = X.decal(g, e.label); o.cap.position.y = .02 / e.h; }
     if (e.belt) { o.arrows = []; for (let i = 0; i < e.d / 1.6; i++) { const a = mesh(room, G.cone, mats.fallRim, 0, 0, 0, .9, .5, .06); a.rotation.x = Math.PI / 2; o.arrows.push(a); } }
   } else if (e.t === 'gate') {
@@ -260,7 +263,7 @@ function draw(e) {
       o.leaves = [-1, 1].map(s => { const q = new T.Group(); g.add(q); mesh(q, G.box, mats.door, s * inner / 2, -2.5, 0, inner, 5, .34); [-3.8, -2.6, -1.4].forEach(y => mesh(q, G.box, mats.dark, s * inner / 2, y, .2, inner * .7, .2, .1)); return q; });
       o.light = [mesh(g, G.box, mats.bad, 0, .55, .4, 2.6, .14, .1), mesh(g, G.box, mats.bad, -inner - .14, -2.4, .58, .1, 4.8, .08), mesh(g, G.box, mats.bad, inner + .14, -2.4, .58, .1, 4.8, .08)];
       X.bake(g, o.light); o.leaves.forEach(q => X.bake(q));
-      o.no = label(g, String(lv + 2 > L.length ? 'OUT' : 'ROOM ' + (lv + 2)), '#ffffff', 0, 1.6, .5, 4.4);
+      o.no = label(g, String(lv === MYS ? 'EXIT' : lv + 2 > L.length ? 'OUT' : 'ROOM ' + (lv + 2)), '#ffffff', 0, 1.6, .5, 4.4);
     } else {
       const f = new T.MeshBasicMaterial({ color: '#ff2f5e', transparent: true, opacity: .3, side: T.DoubleSide, depthWrite: false });
       o.field = mesh(g, G.box, f, 0, -2.5, 0, half * 2, 5, .1); o.bars = [-4.6, -3.4, -2.2, -1, 0].map(y => mesh(g, G.box, mats.bad, 0, y, 0, half * 2, .08, .14));
@@ -302,10 +305,10 @@ function paintScreen(o, k) {
 function free(g) { g.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !Object.values(G).includes(o.geometry)) o.geometry.dispose(); const m = o.material; if (m && !Object.values(mats).includes(m) && m !== lavaMat) { if (m.map && m.map !== shaftTex && !m.map.userData.keep) m.map.dispose(); m.dispose(); } }); }
 
 function open(n) {
-  lv = n; level = n < 0 ? C.PROLOGUE : L[n]; foe = strike = wallCode = town = null; radioAt = 0; v = JSON.parse(JSON.stringify(level.v)); els = C.build(level, v); d = C.start(level);
+  lv = n; level = n < 0 ? C.PROLOGUE : n === MYS ? riddle : L[n]; foe = strike = wallCode = town = null; radioAt = 0; v = JSON.parse(JSON.stringify(level.v)); els = C.build(level, v); d = C.start(level, { hard: n >= 0 && load().hard, seed: 1 + Math.floor(Math.random() * 900) });
   if (room) { scene.remove(room); free(room); } room = new T.Group(); scene.add(room); parts.clear();
   const half = level.half || 7, H = (level.ceil || 11) + 1, len = level.len, a = new T.Color(level.a);
-  mats.rim.color.copy(a); glow.color.copy(a); ['floor', 'wall', 'door', 'belt'].forEach(k => mats[k].userData.glow.copy(a)); mats.code.userData.glow.set('#7dffcf'); mats.fall.userData.glow.set('#ff9a3a');
+  mats.rim.color.copy(a); glow.color.copy(a); ['floor', 'wall', 'door', 'belt'].forEach(k => mats[k].userData.glow.copy(a)); mats.code.userData.glow.set('#7dffcf'); mats.fall.userData.glow.set('#ff9a3a'); mats.move.userData.glow.set('#ffe14d');
   lavaMat.uniforms.hot.value = level.liquid === 'void' || level.city ? 0 : 1; sky.groundColor.set(level.liquid === 'void' ? '#5a2bd0' : '#ff5a1e');
   lampMesh = null; lamps.length = 0;
   if (level.city) { town = X.city(len); room.add(town.g); } else {
@@ -353,12 +356,14 @@ let touchJump = false, touchDash = false, floorAt = 0, overAt = 0, farAt = 0, lo
 /* ---------- Voices, music and effects: three switches, always in reach ---------- */
 const SW = { talk: ['Voices', 'الأصوات', '<path d="M4 4h16v11H10l-5 5v-5H4z"/>'], music: ['Music', 'الموسيقى', '<path d="M9 4l11-2v13a3 3 0 1 1-2-2.8V7L11 8.300v9.200a3 3 0 1 1-2-2.800z"/>'], fx: ['Effects', 'المؤثرات', '<path d="M3 9v6h4l6 5V4L7 9zM16 8a5 5 0 0 1 0 8M18 5a9 9 0 0 1 0 14" stroke="currentColor" stroke-width="2"/>'] };
 const muted = () => { try { return localStorage.getItem('tlp-mute') === '1'; } catch (e) { return false; } };
-const isOn = k => !muted() && (k === 'music' ? TLP_MUSIC.isEnabled() : flag('tlp-escape-' + k));
+const quietMusic = () => !!window.TLP_VOL && TLP_VOL.get().music < 10;
+const isOn = k => !muted() && flag('tlp-escape-' + k) && !(k === 'music' && quietMusic());
+TLP_MUSIC.rule(() => flag('tlp-escape-music')); // this game has its own music switch, so a site-wide "music off" does not silence it
 const switches = words => Object.keys(SW).map(k => `<button type="button" class="esb" data-sw="${k}" title="${SW[k][arabic() ? 1 : 0]}" aria-label="${SW[k][arabic() ? 1 : 0]}" aria-pressed="${isOn(k)}"><svg viewBox="0 0 24 24" aria-hidden="true">${SW[k][2]}</svg>${words ? two(SW[k]) : ''}</button>`).join('');
 ui.addEventListener('click', e => {
   const b = e.target.closest('[data-sw]'); if (!b) return; const k = b.dataset.sw, on = !isOn(k);
   if (on && muted()) { try { localStorage.setItem('tlp-mute', '0'); } catch (x) {} }
-  if (k === 'music') { TLP_MUSIC.setEnabled(on); TLP_MUSIC.setVolume(); } else flag('tlp-escape-' + k, on);
+  flag('tlp-escape-' + k, on); if (k === 'music') { if (on && quietMusic()) TLP_VOL.set('music', 60); if (on) TLP_MUSIC.start(); else TLP_MUSIC.stop(); TLP_MUSIC.setVolume(); }
   if (k === 'talk' && !on) hush(); ui.querySelectorAll('[data-sw]').forEach(x => x.setAttribute('aria-pressed', isOn(x.dataset.sw))); b.blur(); sound('tap');
   if (mode === 'play') toast([`${SW[k][0]} ${on ? 'on' : 'off'}`, `${SW[k][1]}: ${on ? 'تعمل' : 'متوقفة'}`], 1200);
 });
@@ -572,7 +577,7 @@ const show = (id, on) => { const e = $(id); if (e.hidden === on) e.hidden = !on;
 let toastT = 0, coinsAll = 0;
 function toast(t, ms) { const e = $('#eToast'); e.innerHTML = two(t); e.hidden = false; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); clearTimeout(toastT); toastT = setTimeout(() => { e.hidden = true; }, ms || 2200); }
 function hud() {
-  $('#eRoom').innerHTML = `${lv < 0 ? '' : `<b>${lv + 1}</b>`}${two(level.name)}`; show('#eBoss', !!level.boss); const he = $('#eHearts'); show('#eHearts', !level.boss && !level.city); he.setAttribute('aria-label', d.hearts + ' / 3'); he.innerHTML = [0, 1, 2].map(i => `<i class="${i < d.hearts ? 'on' : ''}">♥</i>`).join('');
+  $('#eRoom').innerHTML = `${lv < 0 ? '' : `<b>${lv === MYS ? '?' : lv + 1}</b>`}${two(level.name)}${d.k > 1 ? '<span class="ehard" title="Hard mode">🔥</span>' : ''}`; show('#eBoss', !!level.boss); const he = $('#eHearts'); show('#eHearts', !level.boss && !level.city); he.setAttribute('aria-label', d.hearts + ' / ' + (d.k > 1 ? 2 : 3)); he.innerHTML = (d.k > 1 ? [0, 1] : [0, 1, 2]).map(i => `<i class="${i < d.hearts ? 'on' : ''}">♥</i>`).join('');
   if (level.boss) { const e = $('#eBoss'); if (e.dataset.of !== level.id) { e.dataset.of = level.id; e.innerHTML = `<div class="ehp hp1">${two(['You', 'أنت'], 'b')}<div class="ebr" role="img"><u></u></div></div><div class="ehp hp2">${two(level.name, 'b')}<div class="ebr" role="img"><u></u></div></div>`; } [['.hp1', d.hp], ['.hp2', Math.round(d.boss.hp / 3 * 100)]].forEach(([q, n]) => { const w = $(q + ' .ebr', e); w.setAttribute('aria-label', n + '%'); $('u', w).style.width = n + '%'; }); e.classList.toggle('low', d.hp <= 25); }
    const s = C.stars(level, d); $('#eCoins').textContent = `⚡ ${s.coins}/${s.all}`;
   const w = $('#eWait'); w.hidden = !level.wait || !!level.boss; if (!w.hidden) w.textContent = level.wait[0] === 'keys' ? `🔑 ${Object.keys(d.keys).length}/2` : `🐞 ${d.bugsLeft}`;
@@ -623,13 +628,13 @@ function panelUp(cls, html) { const p = $('#ePanel'); p.className = 'ep ' + cls;
 
 let lastRun = '';
 const askForm = () => `<form class="eai" id="eAi"><span class="eface" aria-hidden="true"><i></i><i></i></span><input id="eAiQ" dir="${arabic() ? 'rtl' : 'auto'}" maxlength="160" autocomplete="off" aria-label="Ask Unison" placeholder="${arabic() ? 'اسأل Unison أي سؤال بالعربية' : 'Ask Unison anything about this'}"><button type="submit" class="eb2">${two(['Ask AI', 'اسأل الـ AI'])}</button></form><div class="eans" id="eAns" aria-live="polite" hidden></div>`;
-const FAIL = { unclear: ['My answer would spoil it! Here is a hint instead:', 'إجابتي ستكشف الحل! إليك تلميحاً بدلاً منها:'], limit: ['My AI brain has used all its questions for today. Here is my own hint:', 'انتهت أسئلة الذكاء الاصطناعي لليوم. هذا تلميحي أنا:'], topic: ['I only know about code and this facility. Try this:', 'أعرف فقط عن الكود وهذه المنشأة. جرّب هذا:'] };
+const FAIL = { unclear: ['My answer would spoil it! Here is a hint instead:', 'إجابتي ستكشف الحل! إليك تلميحاً بدلاً منها:'], limit: ['My AI brain has used all its questions for today. Here is my own hint:', 'انتهت أسئلة الذكاء الاصطناعي لليوم. هذا تلميحي أنا:'], topic: ['Sorry, I can’t answer that kind of question. I only help you with this game. Ask me about the room, the dangers or the code!', 'عذراً، لا أستطيع الإجابة عن هذا النوع من الأسئلة. أساعدك فقط في هذه اللعبة. اسألني عن الغرفة أو المخاطر أو الكود!'] };
 function wireAsk(id, values) {
   const f = $('#eAi'), a = $('#eAns');
   f.onsubmit = async e => {
     e.preventDefault(); if (f.classList.contains('wait')) return; const term = id && level.terms[id], q = $('#eAiQ').value; sound('tap');
     f.classList.add('wait'); a.hidden = false; a.innerHTML = two(['Unison is thinking…', 'Unison يفكّر…']);
-    const spot = !id && els.filter(x => /laser|drone|bug|plat/.test(x.t) && x.z > d.z && x.z < d.z + 14).map(x => ({ laser: x.per ? 'a laser that switches on and off' : 'a low laser to jump over', drone: 'a moving drone', bug: 'a bug to jump on', plat: x.fall ? 'tiles that fall after a step' : x.move ? 'a moving platform' : '' })[x.t]).filter((x, i, l) => x && l.indexOf(x) === i).join(', ');
+    const spot = !id && els.filter(x => /laser|drone|bug|plat|trap|gate|coin|pad|key/.test(x.t) && x.z > d.z && x.z < d.z + 14).map(x => ({ laser: x.per ? 'a laser that switches on and off' : 'a low laser to jump over', drone: 'a moving drone', bug: 'a bug to jump on', trap: { floor: 'spikes', wall: 'spears from the wall', press: 'giant hammers' }[x.k], gate: x.stop && !x.open ? 'a red BUG wall' : '', coin: 'sparks', pad: 'jump pads', key: 'a key', plat: x.fall ? 'tiles that fall after a step' : x.move ? 'a moving platform' : '' })[x.t]).filter((x, i, l) => x && l.indexOf(x) === i).join(', ');
     let path = ''; try { path = ({ g16: 'Grades 1 to 6', g710: 'Grades 7 to 10', g1112: 'Grades 11 to 12', adult: 'College or adult' })[TLP_AUTH.getActiveLearner().assigned_path || localStorage.getItem('tlp-path')]; } catch (x) {}
     const near = Object.keys(level.terms).find(k => !level.terms[k].ok(v)), t2 = term || (near && level.terms[near]);
     const way = AI.way(q), g = goal(), one = t2 && !level.boss;
@@ -638,7 +643,7 @@ function wireAsk(id, values) {
     if (!f.isConnected) return; f.classList.remove('wait');
     const ask2 = /[\u0600-\u06ff]/.test(q); // an Arabic question gets the Arabic answer, on the English page too
     if (r.say) { hush(); if (ask2 && r.say[1]) a.innerHTML = `<span lang="ar" dir="rtl">${esc(r.say[1])}</span>`; else a.innerHTML = two(r.say); try { TLP_VOICE.speak((ask2 || window.TLP_ARABIC && TLP_ARABIC.isActive()) && r.say[1] || r.say[0]); } catch (x) {} }
-    else { const own = t2 ? t2.hint[0] : LINES.lava[1]; a.innerHTML = two(FAIL[r.fail] || ['I cannot reach my AI brain right now. Here is my own hint:', 'لا أستطيع الوصول إلى الذكاء الاصطناعي الآن. هذا تلميحي أنا:']) + ' ' + two(own, 'b'); }
+    else { const own = t2 ? t2.hint[0] : LINES.lava[1]; a.innerHTML = two(FAIL[r.fail] || ['I cannot reach my AI brain right now. Here is my own hint:', 'لا أستطيع الوصول إلى الذكاء الاصطناعي الآن. هذا تلميحي أنا:']) + (r.fail === 'topic' ? '' : ' ' + two(own, 'b')); }
   };
 }
 const QUICK = [['What do I do now?', 'ماذا أفعل الآن؟'], ['How do I play?', 'كيف ألعب؟'], ['Give me a hint', 'أعطني تلميحاً']];
@@ -653,7 +658,7 @@ function terminal(id) {
   const p = panelUp('code', `<div class="ec" role="dialog" aria-modal="true" aria-label="Computer"><div class="ech"><i></i><i></i><i></i><b>facility.code</b><button type="button" class="ex" id="ecX" aria-label="Close">×</button></div>
     <p class="ecs">${two(term.order ? ['Tap two lines to swap them.', 'اضغط على سطرين لتبديلهما.'] : ['One of these is wrong. Tap a glowing part and change it.', 'هناك خطأ. اضغط على جزء مضيء وغيّره.'])}</p><div class="ecl" id="ecL" dir="ltr"></div><div class="ect" id="ecT" dir="ltr"></div><div class="echint" id="ecH" aria-live="polite" hidden></div>${askForm()}
     <div class="ecb"><button type="button" class="eb2" id="ecHint">💡 ${two(['Hint', 'تلميح'])}</button><button type="button" class="go" id="ecRun">▶ ${two(['Run the code', 'شغّل الكود'])}</button></div></div>`);
-  const says = (WORDS.LINES[level.id] || {})[id] || [], gloss = t => t ? `<i class="ar egl" lang="ar" dir="rtl">${esc(t)}</i>` : '';
+  const says = (level.gloss || WORDS.LINES[level.id] || {})[id] || [], gloss = t => t ? `<i class="ar egl" lang="ar" dir="rtl">${esc(t)}</i>` : '';
   const paint = () => {
     const lines = term.order ? val.order.map((k, i) => `<button type="button" class="ecr${sel === i ? ' on' : ''}" data-i="${i}"><small>${i + 1}</small>${esc(term.order[k])}${gloss(says[k])}</button>`)
       : term.code.map((l, i) => `<div class="ecr"><small>${i + 1}</small>${l.map(x => x.s ? `<button type="button" class="slot${sel === x.s ? ' on' : ''}" data-s="${x.s}" aria-label="Change ${esc(val[x.s])}">${esc(val[x.s])}</button>` : `<span>${esc(x).replace(/\b(if|else|repeat|times|function|when|for|in|rows)\b/g, '<em>$1</em>')}</span>`).join('')}</div>${gloss(says[i])}`);
@@ -668,7 +673,7 @@ function terminal(id) {
     else if (b.dataset.d) { const n = term.slots[sel].num, k = b.dataset.d; val[sel] = clamp(val[sel] + n[2] * k, n[0], n[1]); sound('type'); paint(); $(`[data-d="${k}"]`, p).focus(); }
     else if (b.dataset.o) { const k = b.dataset.o; val[sel] = term.slots[sel].pick[k]; sound('type'); paint(); $(`[data-o="${k}"]`, p).focus(); }
     else if (b.id === 'ecX') { sound('close'); setMode('play'); }
-    else if (b.id === 'ecHint') { const h = $('#ecH'); h.hidden = false; h.innerHTML = two(term.hint[Math.min(hints++, 1)]); sound('tap'); }
+    else if (b.id === 'ecHint') { const h = $('#ecH'); h.hidden = false; h.innerHTML = two(hints++ % 2 ? level.learn.slice(2) : term.hint[0]); sound('tap'); }
     else if (b.id === 'ecRun') run(id, val);
   };
   $('#ecRun').focus({ preventScroll: true });
@@ -708,10 +713,11 @@ function finish() {
   if (level.city) { // The floor breaks, and the game begins.
     const p = load(); p.story = true; keep(p); shake = 2; sound('die'); setMode('film'); show('#eRadio', false); toast(['The floor is breaking!', 'الأرضية تنكسر!'], 1500); film = { end: true, t: 0, for: 1.9, then: () => play(0) }; return;
   }
+  if (lv === MYS) return solved();
   const s = C.stars(level, d), p = load(), old = p.stars[lv] || 0, gain = Math.max(0, s.n - old);
-  p.stars[lv] = Math.max(old, s.n); const time = Math.round(s.time * 10) / 10, record = !p.best[lv] || time < p.best[lv]; const was = p.best[lv], before = total({ stars: p.stars.map((x, i) => i === lv ? old : x) }), stars = total(p), fresh = TRAILS.filter(q => q[1] > before && q[1] <= stars).pop(), soon = TRAILS.find(q => q[1] > stars); if (fresh) { p.trail = fresh[0]; wear(fresh[0]); } if (record) { p.best[lv] = time; } keep(p);
+  p.stars[lv] = Math.max(old, s.n); const time = Math.round(s.time * 10) / 10, record = !p.best[lv] || time < p.best[lv]; const was = p.best[lv], before = total({ stars: p.stars.map((x, i) => i === lv ? old : x) }), stars = total(p), fresh = TRAILS.filter(q => q[1] > before && q[1] <= stars).pop(), soon = TRAILS.find(q => q[1] > stars); if (fresh) { p.trail = fresh[0]; wear(fresh[0]); } if (record) { p.best[lv] = time; } const flame = d.k > 1 && !p.fire[level.id]; if (flame) p.fire[level.id] = 1; keep(p);
   // Sparks are paid once for each new star, so replaying a room cannot be used to collect them again.
-  let paid = 0; if (gain) try { paid = TLP_ECONOMY.earnAmount(gain * 20); TLP_ECONOMY.earn(gain * 20, 'facility room ' + (lv + 1), true); } catch (e) { paid = 0; }
+  const pay = gain * 20 + (flame ? 40 : 0); let paid = 0; if (pay) try { paid = TLP_ECONOMY.earnAmount(pay); TLP_ECONOMY.earn(pay, 'facility room ' + (lv + 1), true); } catch (e) { paid = 0; }
   const end = lv + 1 >= L.length, now = load().stars.filter(Boolean).length; if (end) watch('ending', win); else win();
   function win() {
   sound('ok'); if (who) who.act('dance'); setMode('done'); show('#eTitle', false); show('#eToast', false); talkQ = []; if (SCRIPT.win[lv]) { chirp(SCRIPT.win[lv].slice(2), 9000); if (talks()) radio([...SCRIPT.win[lv], 1]); }
@@ -719,6 +725,7 @@ function finish() {
   panelUp('win', `<div class="ew" role="dialog" aria-modal="true"><div class="ewst" aria-label="${s.n} of 3 stars">${[0, 1, 2].map(i => `<i class="${i < s.n ? 'on' : ''}" style="--i:${i}">★</i>`).join('')}</div>
     ${two(end ? ['You found the Lost Protocol!', 'لقد وجدت البروتوكول المفقود!'] : level.boss ? ['Guardian defeated!', 'هُزم الحارس!'] : [`Room ${lv + 1} finished!`, `انتهت الغرفة ${lv + 1}!`], 'h2')}
     ${end ? two(['You fixed the code, freed the robots and escaped.', 'أصلحت الكود، وحررت الروبوتات، وهربت.'], 'p') : ''}
+    ${flame ? `<p class="ewt new" style="--c:#ff9a3a">🔥 ${two(['Beaten in Hard mode! +40 ⚡', 'تغلبت عليها في الوضع الصعب! ‎+40 ⚡'])}</p>` : ''}
     ${was ? `<p class="ewr ${record ? 'up' : ''}">⏱ ${two(record ? [`New best time! ${(was - time).toFixed(1)} s faster!`, `أفضل وقت جديد! أسرع بـ ${(was - time).toFixed(1)} ث!`] : [`Your best time: ${was.toFixed(1)} s`, `أفضل وقت لك: ${was.toFixed(1)} ث`])}</p>` : ''}
     ${fresh ? `<p class="ewt new" style="--c:${fresh[4]}">🎁 ${two([`New trail: ${fresh[2]}! It is on now.`, `أثر جديد: ${fresh[3]}! تم تفعيله.`])}</p>` : soon ? `<p class="ewt" style="--c:${soon[4]}">${two([`${soon[1] - stars} more ★ for the ${soon[2]} trail`, `${soon[1] - stars} ★ أخرى لأثر ${soon[3]}`])}<i><u style="width:${Math.round(stars / soon[1] * 100)}%"></u></i></p>` : ''}
     <div class="efix"><span>🔧 ${two(['Repaired', 'تم إصلاح'])}: ${two(PARTS[lv], 'b')}</span><i><u style="width:${now * 4}%"></u></i><small>${two([`${now} of ${L.length} parts of the facility work again`, `${now} من ${L.length} من أجزاء المنشأة تعمل من جديد`])}</small></div>
@@ -727,30 +734,49 @@ function finish() {
     <div class="ecb"><button type="button" class="eb2" data-go="again">${two(['Play again', 'العب مجدداً'])}</button><button type="button" class="eb2" data-go="map">${two(['Map', 'الخريطة'])}</button>${end ? '' : `<button type="button" class="go" data-first data-go="next">${two(['Next room', 'الغرفة التالية'])} ▶</button>`}</div></div>`);
   }
 }
+// The mystery room is over: the first one of the day pays, and another one is ready at once.
+function solved() {
+  const s = C.stars(level, d), p = load(), first = p.day !== String(today()); let paid = 0; p.solved++; if (first) p.day = String(today()); keep(p);
+  if (first) try { paid = TLP_ECONOMY.earnAmount(100); TLP_ECONOMY.earn(100, 'daily mystery room', true); } catch (e) { paid = 0; }
+  sound('ok'); if (who) who.act('dance'); setMode('done'); show('#eToast', false); talkQ = []; tell(SCRIPT.mystery);
+  panelUp('win', `<div class="ew" role="dialog" aria-modal="true"><div class="ewst" aria-label="${s.n} of 3 stars">${[0, 1, 2].map(i => `<i class="${i < s.n ? 'on' : ''}" style="--i:${i}">★</i>`).join('')}</div>${two(['Mystery solved!', 'حُل اللغز!'], 'h2')}
+    ${paid ? `<p class="ewt new" style="--c:#ffd23f">🎁 ${two([`Today’s bonus: +${paid} ⚡`, `مكافأة اليوم: ‎+${paid} ⚡`])}</p>` : ''}<p class="ewr">${two([`Mystery rooms solved: ${p.solved}`, `الغرف الغامضة التي حللتها: ${p.solved}`])}</p>
+    <div class="ewl"><small>${two(['What you just used', 'ما استخدمته الآن'])}</small>${two(level.learn.slice(0, 2), 'b')}${two(level.learn.slice(2), 'p')}</div>
+    <div class="ecb"><button type="button" class="eb2" data-go="map">${two(['Map', 'الخريطة'])}</button><button type="button" class="go" data-first data-go="${MYS}">${two(['Another new room', 'غرفة جديدة أخرى'])} ▶</button></div></div>`);
+}
 const fade = fn => { const f = $('#eFade'); f.classList.add('on'); setTimeout(() => { fn(); setTimeout(() => { f.classList.remove('on'); setTimeout(() => { f.innerHTML = ''; }, 400); }, 60); }, calm() ? 0 : 260); };
 let left0 = false; // true once the player has left the first screen
 let introT = 0, tipT = 0, tipAt = 0;
 const ACTS = [['Wake up', 'الاستيقاظ'], ['Data and danger', 'بيانات وخطر'], ['Secrets', 'أسرار'], ['The machine', 'الآلة'], ['The core', 'النواة']];
 function play(n) {
-  left0 = true;
+  left0 = true; if (n === MYS) riddle = C.mystery(load().day === String(today()) ? 1 + Math.floor(Math.random() * 1e6) : today());
+  const lvl = n < 0 ? C.PROLOGUE : n === MYS ? riddle : L[n];
   fade(() => {
     talkQ = []; if (!talking) hush(); // a line that has started may finish while the next room opens
-    ready(n < 0 ? SCRIPT.radio : [...SCRIPT.win.slice(n, n + 1), ...SCRIPT.down, ...SCRIPT.low, ...(SCRIPT.boss[L[n].id] || []).map(q => [0, L[n].id, ...q]), ...[SCRIPT.room[L[n].id], ...Object.values(LINES).flat()].filter(Boolean).map(q => [0, 'u', ...q])]); show('#eBoss', false); film = null; stopFilm();
-    open(n); show('#eToast', false); chirped = {}; falls = {}; lastRun = ''; tipAt = 0; virusSaid = false; lastEvent = clock; buddy.position.set(2, 5, -6); camPos.set(0, 6, 3.6); look.set(0, 1, -6); hud(); if (calm()) setMode('play'); else { setMode('film'); show('#ePanel', false); film = { fly: true, t: 0, for: 2.7, then: () => setMode('play') }; } sound('open'); SONG.play(lv < 0 ? 'city' : level.id); if (L[n + 1]) setTimeout(() => { if (lv === n) SONG.prepare(L[n + 1].id); }, 9000);
+    ready(n < 0 ? SCRIPT.radio : [...SCRIPT.win.slice(n, n + 1), ...SCRIPT.down, ...SCRIPT.low, ...(SCRIPT.boss[lvl.id] || []).map(q => [0, lvl.id, ...q]), ...[SCRIPT.room[lvl.id], ...Object.values(LINES).flat()].filter(Boolean).map(q => [0, 'u', ...q])]); show('#eBoss', false); film = null; stopFilm();
+    open(n); show('#eToast', false); chirped = {}; falls = {}; lastRun = ''; tipAt = 0; virusSaid = false; lastEvent = clock; buddy.position.set(2, 5, -6); camPos.set(0, 6, 3.6); look.set(0, 1, -6); hud(); if (calm()) setMode('play'); else { setMode('film'); show('#ePanel', false); film = { fly: true, t: 0, for: 2.7, then: () => setMode('play') }; } sound('open'); TLP_MUSIC.start(); SONG.play(lv < 0 ? 'city' : level.song || level.id); if (L[n + 1]) setTimeout(() => { if (lv === n) SONG.prepare(L[n + 1].id); }, 9000);
     const hi = level.boss ? SCRIPT.boss[level.id][0] : SCRIPT.room[level.id], say = hi || level.intro; if (hi && talks() && !heard[level.id]) { heard[level.id] = 1; radio([0, level.boss ? level.id : 'u', ...hi, 1]); }
-    const i = $('#eIntro'); i.innerHTML = `<small>${two(n < 0 ? ['The story', 'القصة'] : level.boss ? ['GUARDIAN', 'حارس'] : [`Room ${n + 1} of ${L.length}`, `الغرفة ${n + 1} من ${L.length}`])}</small>${two(level.name, 'h2')}${two(say, 'p')}`; i.hidden = false; clearTimeout(introT); introT = setTimeout(() => { i.hidden = true; }, 7000);
+    const i = $('#eIntro'); i.innerHTML = `<small>${two(n < 0 ? ['The story', 'القصة'] : level.boss ? ['GUARDIAN', 'حارس'] : n === MYS ? ['New every time', 'جديدة كل مرة'] : [`Room ${n + 1} of ${L.length}`, `الغرفة ${n + 1} من ${L.length}`])}</small>${two(level.name, 'h2')}${two(say, 'p')}`; i.hidden = false; clearTimeout(introT); introT = setTimeout(() => { i.hidden = true; }, 7000);
     clearTimeout(tipT); if (n === 0) tipT = setTimeout(() => { if (lv === n && mode === 'play') toast(touch ? ['Left: move. Big button: jump. Small button: dash.', 'اليسار: تحرّك. الزر الكبير: اقفز. الزر الصغير: اندفع.'] : ['Arrow keys to move, Space to jump, F to dash, Q to ask Unison. You have 3 hearts!', 'الأسهم للحركة، المسافة للقفز، F للاندفاع، Q لسؤال Unison. لديك 3 قلوب!'], 5600); }, 7200);
   });
 }
-// Coming in: the story film, how to play and the blackout for a new player; the film and then the next level for everybody else.
-const enter = again => { const p = load(); if (again || !(total(p) || p.story)) story(); else watch('intro', () => play(nextRoom(load()))); };
-function title(first) {
+// A new player goes into the story at once. Everybody else gets the map, where Continue opens the room they have reached.
+const known = p => !!(total(p) || p.story);
+function title() {
   stopFilm(); SONG.play('title');
-  setMode('title'); show('#eIntro', false); show('#eToast', false); const p = load(), next = nextRoom(p);
-  panelUp('title', `<div class="eT"><a class="eback" href="index.html">← ${two(['The Lost Protocol', 'البروتوكول المفقود'])}</a><h1>Escape the <em>Facility</em><i class="ar" lang="ar" dir="rtl">اهرب من المنشأة</i></h1>
-    ${two(['Your robot is lost in the dark. Run, jump, fix the code, and bring the lights back.', 'روبوتك تائه في الظلام. اركض، اقفز، أصلح الكود، وأعد الأضواء.'], 'p')}
-    <div class="ecb"><button type="button" class="go big" data-first data-go="${first ? 'enter' : total(p) || p.story ? next : -1}">▶ ${two(total(p) ? ['Continue', 'تابع'] : ['Play', 'العب'])}</button><button type="button" class="eb2" data-go="-1">🎬 ${two(['Story', 'القصة'])}</button><button type="button" class="eb2" data-go="how">🎮 ${two(['How to play', 'كيف ألعب'])}</button>${p.stars[L.length - 1] ? `<button type="button" class="eb2" data-go="end">🌅 ${two(['Ending', 'النهاية'])}</button>` : ''}<button type="button" class="eb2" id="eAv">${two(['Change my avatar', 'غيّر شخصيتي'])}</button></div>
-    ${soft ? two(['Your graphics card is switched off in this browser. For the sharpest, smoothest game: open the browser settings, search for “graphics acceleration”, turn it on, then restart the browser.', 'كرت الشاشة متوقف في هذا المتصفح. لأوضح وأسرع لعبة: افتح إعدادات المتصفح، ابحث عن “تسريع الرسومات”، فعّله، ثم أعد تشغيل المتصفح.'], 'p class="esoft"').replace('</p class="esoft">', '</p>') : ''}<div class="etr"><div class="emh">${two(['Trail', 'الأثر'])}</div><div class="etl" role="group" aria-label="Trail">${TRAILS.map(q => { const on = total(p) >= q[1]; return `<button type="button" data-trail="${q[0]}" aria-pressed="${p.trail === q[0]}" ${on ? '' : 'disabled'} style="--c:${q[4]}"><i class="t-${q[0]}"></i>${on ? two([q[2], q[3]]) : `<span>★ ${q[1]}</span>`}</button>`; }).join('')}</div></div><div class="em"><div class="emh">${two(['Rooms', 'الغرف'])}<span>★ ${total(p)} / ${L.length * 3}</span></div>${ACTS.map((t, k) => `<h3>${k + 1}. ${two(t)}</h3><ol>${L.slice(k * 5, k * 5 + 5).map((q, m) => { const i = k * 5 + m, s = p.stars[i] || 0, on = i <= next || s; return `<li><button type="button" class="${q.boss ? 'foe' : ''}" data-go="${i}" ${on ? '' : 'disabled'} style="--c:${q.a}"><b>${on ? q.boss ? '👾' : i + 1 : '🔒'}</b>${two(q.name)}<small aria-label="${s} stars">${'★'.repeat(s)}<u>${'★'.repeat(3 - s)}</u></small></button></li>`; }).join('')}</ol>`).join('')}</div></div>`);
+  setMode('title'); show('#eIntro', false); show('#eToast', false); const p = load(), next = nextRoom(p), stars = total(p), now = String(today());
+  const name = `<h1>Escape the <em>Facility</em><i class="ar" lang="ar" dir="rtl">اهرب من المنشأة</i></h1>`;
+  if (!known(p)) return panelUp('title', `<div class="eT cover">${name}${two(['The city went dark. You are the last robot awake.', 'أظلمت المدينة. وأنت آخر روبوت مستيقظ.'], 'p')}<div class="ecb"><button type="button" class="go big" data-first data-go="-1">▶ ${two(['Start the story', 'ابدأ القصة'])}</button></div><p class="ewv">🔊 ${two(['Best with sound', 'الأفضل مع الصوت'])}</p></div>`);
+  const node = (q, i) => { const s = p.stars[i] || 0, on = i <= next || s, here = i === next && !s; return `<li class="${q.boss ? 'foe ' : ''}${s ? 'done ' : ''}${here ? 'here' : ''}" style="--c:${q.a}"><button type="button" data-go="${i}" ${on ? '' : 'disabled'}><b>${on ? q.boss ? '👾' : i + 1 : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V8a6 6 0 0 1 12 0v2h1.500v11h-15V10zm3 0h6V8a3 3 0 0 0-6 0z"/></svg>'}</b>${p.fire[q.id] ? '<span class="efl" title="Beaten in Hard mode">🔥</span>' : ''}${here ? `<span class="eyou">${two(['You are here', 'أنت هنا'])}</span>` : ''}<span class="enm">${two(q.name)}</span><small aria-label="${s} of 3 stars">${'★'.repeat(s)}<u>${'★'.repeat(3 - s)}</u></small></button></li>`; };
+  const soon = TRAILS.find(q => q[1] > stars);
+  panelUp('title', `<div class="eT"><a class="eback" href="index.html">← ${two(['The Lost Protocol', 'البروتوكول المفقود'])}</a>${name}
+    <div class="ecb"><button type="button" class="go big" data-first data-go="${next}">▶ <span>${two(['Continue', 'تابع'])}<small>${two([`Room ${next + 1}: ${L[next].name[0]}`, `الغرفة ${next + 1}: ${L[next].name[1]}`])}</small></span></button><button type="button" class="eb2" data-go="-1">🎬 ${two(['Story', 'القصة'])}</button><button type="button" class="eb2" data-go="how">🎮 ${two(['How to play', 'كيف ألعب'])}</button>${p.stars[L.length - 1] ? `<button type="button" class="eb2" data-go="end">🌅 ${two(['Ending', 'النهاية'])}</button>` : ''}<button type="button" class="eb2" id="eAv">${two(['Change my avatar', 'غيّر شخصيتي'])}</button></div>
+    <div class="emx"><button type="button" class="emy" data-go="${MYS}"><b aria-hidden="true">?</b><span>${two(['Mystery Room', 'الغرفة الغامضة'], 'strong')}${two(['A new room every time you enter', 'غرفة جديدة كل مرة تدخل'])}<em>${two(p.day === now ? [`Solved: ${p.solved}. Next bonus tomorrow`, `حللت: ${p.solved}. المكافأة التالية غداً`] : ['Today’s bonus: +100 ⚡', 'مكافأة اليوم: ‎+100 ⚡'])}</em></span></button>
+    <div class="edf" role="group" aria-label="Difficulty">${[['Normal', 'عادي', '3 hearts', '3 قلوب'], ['🔥 Hard', '🔥 صعب', 'Faster traps, 2 hearts, +40 ⚡ a room', 'فخاخ أسرع، قلبان، ‎+40 ⚡ لكل غرفة']].map((q, i) => `<button type="button" data-hard="${i}" aria-pressed="${p.hard === !!i}">${two([q[0], q[1]], 'strong')}${two([q[2], q[3]])}</button>`).join('')}</div></div>
+    ${soft ? two(['Your graphics card is switched off in this browser. For the sharpest, smoothest game: open the browser settings, search for “graphics acceleration”, turn it on, then restart the browser.', 'كرت الشاشة متوقف في هذا المتصفح. لأوضح وأسرع لعبة: افتح إعدادات المتصفح، ابحث عن “تسريع الرسومات”، فعّله، ثم أعد تشغيل المتصفح.'], 'p class="esoft"').replace('</p class="esoft">', '</p>') : ''}
+    <div class="em"><div class="emh">${two(['Facility map', 'خريطة المنشأة'], 'h2')}<span>★ ${stars} / ${L.length * 3}</span></div>${ACTS.map((t, k) => { const five = p.stars.slice(k * 5, k * 5 + 5), got = five.reduce((a, b) => a + (b || 0), 0); return `<section class="${next < k * 5 && !got ? 'shut' : ''}" style="--z:${L[k * 5].a}"><h3><i>${k + 1}</i>${two(t)}<span>★ ${got} / 15</span></h3><ol>${L.slice(k * 5, k * 5 + 5).map((q, m) => node(q, k * 5 + m)).join('')}</ol></section>`; }).join('')}</div>
+    <div class="etr"><div class="emh">${two(['Your trail', 'أثرك'], 'h2')}<span>${soon ? two([`${soon[1] - stars} more ★ for ${soon[2]}`, `${soon[1] - stars} ★ أخرى لأثر ${soon[3]}`]) : ''}</span></div><div class="etl" role="group" aria-label="Trail">${TRAILS.map(q => { const on = stars >= q[1]; return `<button type="button" data-trail="${q[0]}" aria-pressed="${p.trail === q[0]}" ${on ? '' : 'disabled'} style="--c:${q[4]}"><span class="etp"><i class="t-${q[0]}"></i><b></b></span>${two([q[2], q[3]])}${on ? '' : `<small>★ ${Math.min(stars, q[1])} / ${q[1]}</small>`}</button>`; }).join('')}</div></div><small class="ewv" id="eVer"></small></div>`);
+  if (window.caches) caches.keys().then(k => { const v = (k.join().match(/ui-v(\d+)/g) || []).pop(), e = $('#eVer'); if (v && e) e.textContent = 'Version ' + v.slice(4); }).catch(() => {});
 }
 function pause() {
   if (mode !== 'play') return; setMode('pause'); sound('open');
@@ -758,9 +784,10 @@ function pause() {
 }
 $('#ePanel').addEventListener('click', e => {
   const tr = e.target.closest('[data-trail]'); if (tr) { const p = load(); p.trail = tr.dataset.trail; keep(p); wear(p.trail); sound('coin'); $('#ePanel').querySelectorAll('[data-trail]').forEach(x => x.setAttribute('aria-pressed', x === tr)); return; }
+  const hd = e.target.closest('[data-hard]'); if (hd) { const p = load(); p.hard = hd.dataset.hard === '1'; keep(p); sound('coin'); $('#ePanel').querySelectorAll('[data-hard]').forEach(x => x.setAttribute('aria-pressed', x === hd)); return; }
   const b = e.target.closest('[data-go], #eAv'); if (!b || mode === 'code') return; const g = b.dataset.go;
   if (b.id === 'eAv') { try { TLP_AVATAR.open(); } catch (x) {} return; }
-  if (g === 'resume') { sound('close'); setMode('play'); } else if (g === 'again') play(lv); else if (g === 'next') play(lv + 1); else if (g === 'map') fade(() => { open(clamp(lv, 0, L.length - 1)); title(); }); else if (g === 'enter') enter(); else if (g === '-1') story(); else if (g === 'how') watch('how', () => fade(title)); else if (g === 'end') watch('ending', () => fade(() => { open(L.length - 1); title(); })); else play(+g);
+  if (g === 'resume') { sound('close'); setMode('play'); } else if (g === 'again') play(lv); else if (g === 'next') play(lv + 1); else if (g === 'map') fade(() => { open(lv === MYS ? nextRoom(load()) : clamp(lv, 0, L.length - 1)); title(); }); else if (g === '-1') story(); else if (g === 'how') watch('how', () => fade(title)); else if (g === 'end') watch('ending', () => fade(() => { open(L.length - 1); title(); })); else play(+g);
 });
 
 /* ---------- Controls ---------- */
@@ -792,11 +819,11 @@ else {
   gl.outputColorSpace = T.SRGBColorSpace; gl.debug.checkShaderErrors = false; size(); studio();
   shadow = new T.Mesh(new T.PlaneGeometry(1.1, 1.1), new T.MeshBasicMaterial({ map: shaftTex, color: '#000', transparent: true, opacity: .62, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; scene.add(shadow, hero);
   const dress = () => { TLP_3D.coarse = soft; try { if (!who) { who = TLP_3D.makeCharacter(); const g = new T.Group(); g.add(who.root); hero.add(g); } else who.build(); simplify(who.root); } catch (e) { console.warn('Avatar skipped:', e); } TLP_3D.coarse = false; };
-  dress(); document.addEventListener('tlp-avatar-change', dress); addEventListener('tlp-auth-ready', () => { dress(); if (mode === 'title') title(!left0); });
+  dress(); document.addEventListener('tlp-avatar-change', dress); addEventListener('tlp-auth-ready', () => { dress(); if (mode === 'title') title(); });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (mode === 'play') pause(); }); canvas.addEventListener('webglcontextrestored', () => { studio(); size(); });
-  const p = load(); wear(p.trail); open(nextRoom(p)); title(true); requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
-  // A browser that already allows sound goes straight into the film; otherwise it waits for one press on Play.
-  if (!/[?&]levels\b/.test(location.search)) try { const a = new AudioContext(); Promise.race([a.resume().then(() => true), new Promise(f => setTimeout(f, 900))]).then(ok => { a.close(); if (ok && mode === 'title' && !left0) { left0 = true; TLP_MUSIC.start(); enter(/[?&]story\b/.test(location.search)); } }); } catch (e) {}
+  const p = load(); wear(p.trail); open(nextRoom(p)); title(); requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
+  // The first visit goes straight into the story if the browser already allows sound; otherwise it waits for one press.
+  if (/[?&]story\b/.test(location.search) || !known(p) && !/[?&]levels\b/.test(location.search)) try { const a = new AudioContext(); Promise.race([a.resume().then(() => true), new Promise(f => setTimeout(f, 900))]).then(ok => { a.close(); if (ok && mode === 'title' && !left0) { left0 = true; TLP_MUSIC.start(); story(); } }); } catch (e) {}
 }
 // For the browser tests; the public site does not have it.
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.TLP_ESCAPE_VIEW = { state: () => ({ mode, lv, d, v, els, level, quality, soft }), sharp(q) { quality = q; size(); }, gl, scene, play, watch, wear, film: () => movie, put(o) { Object.assign(d, o); }, run, inp, question, info: () => ({ ...gl.info.memory }) };

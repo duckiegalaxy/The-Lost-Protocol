@@ -100,8 +100,8 @@
       intro: ['Real bugs got into the system. Jump on them! The door is counting.', 'دخلت حشرات حقيقية إلى النظام. اقفز فوقها! الباب يعدّها.'],
       learn: ['Comparing', 'المقارنة', '== asks: are these two the same? The door checks it again and again.', '== تسأل: هل الاثنان متساويان؟ والباب يتحقق منها باستمرار.'],
       v: { op: '<', n: 0 },
-      make: function () { return [F(-3, 26, 0, { w: 9 }), P(-3, 1, 9, 2, 2, { h: 1 }), P(3, 1, 15, 2, 2, { h: 1 }), bug(0, 0, 6, M('x', 3, 4)), bug(0, 0, 12, M('x', 3.2, 3.4, .3)), bug(0, 0, 18.5, M('x', 3, 3)), check(0, 21), term('a', 3, 0, 23.5), F(28.5, 38), bug(0, 0, 34.5, M('x', 2.2, 2.6)), P(0, .8, 41, 2.8, 2.6, { move: M('x', 1.8, 3.6) }), F(44, 58), check(0, 45.5), bug(0, 0, 50, M('z', 2.5, 3)),
-        coin(-3, 1.8, 9), coin(3, 1.8, 15), coin(0, 1.9, 27.2), coin(0, 1.8, 41), coin(2, .8, 54)]; },
+      make: function () { return [F(-3, 26, 0, { w: 9 }), P(-3, 1, 9, 2, 2, { h: 1 }), P(3, 1, 15, 2, 2, { h: 1 }), bug(0, 0, 6, M('x', 3, 4)), bug(0, 0, 12, M('x', 3.2, 3.4, .3)), bug(0, 0, 18.5, M('x', 3, 3)), check(0, 21), term('a', 3, 0, 23.5), F(28.5, 38), bug(0, 0, 34.5, M('x', 2.2, 2.6)), P(0, 0, 41, 2.6, 2.2, { move: M('x', 2.6, 3.6) }), F(44, 58), check(0, 45.5), bug(0, 0, 50, M('z', 2.5, 3)),
+        coin(-3, 1.8, 9), coin(3, 1.8, 15), coin(0, 1.9, 27.2), coin(0, 1, 41), coin(2, .8, 54)]; },
       terms: { a: { look: [0, 2, 58], code: [['if bugs ', { s: 'op' }, ' ', { s: 'n' }, ':'], ['    door.open()']], slots: { op: { pick: ['<', '=='] }, n: { pick: [0, 5, 100] } },
         ok: function (v) { return v.op === '==' && v.n === 0; },
         say: function (v) { return v.op === '<' && v.n > 0 ? ['Then the door would open with bugs still inside. Security says no.', 'عندها يُفتح الباب والحشرات بالداخل. الأمن يرفض.'] : v.op === '<' ? ['Fewer than 0 bugs? That can never happen.', 'أقل من 0 حشرات؟ هذا مستحيل.'] : ['Now the door wants ' + v.n + ' bugs. Yuck!', 'الآن الباب يريد ' + v.n + ' حشرات. مقرف!']; },
@@ -206,19 +206,21 @@
   function fixed(level, v) { return Object.keys(level.terms).every(function (k) { return level.terms[k].ok(v); }); }
 
   // d holds everything that changes while playing, so a copy of it is a saved moment.
-  function start(level) {
-    return { t: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, on: true, air: 0, want: 9, held: false, ground: null, fall: {}, got: {}, keys: {}, dead: false, deaths: 0, hearts: 3, hp: 100, safe: 0, over: false, kept: null, save: [0, 0, 0], savedId: '', rise: null, done: false, dash: 0, ready: 0, tapped: false, pace: 0, fx: 0, fz: 1, cause: '', boss: level.boss ? { hp: 3, mode: 'guard', t: 0, n: -1, px: 0, pz: 0, fx: 0, fz: BZ } : null, bugsLeft: level.make(level.v).filter(function (e) { return e.t === 'bug'; }).length, ev: [] };
+  // o.hard: everything moves faster, two hearts, stronger guardians. o.seed: another order of attacks each time.
+  function start(level, o) {
+    o = o || {};
+    return { k: o.hard ? 1.2 : 1, seed: o.seed || 0, t: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, on: true, air: 0, want: 9, held: false, ground: null, fall: {}, got: {}, keys: {}, dead: false, deaths: 0, hearts: o.hard ? 2 : 3, hp: 100, safe: 0, over: false, kept: null, save: [0, 0, 0], savedId: '', rise: null, done: false, dash: 0, ready: 0, tapped: false, pace: 0, fx: 0, fz: 1, cause: '', boss: level.boss ? { hp: 3, mode: 'guard', t: 0, n: -1, px: 0, pz: 0, fx: 0, fz: BZ } : null, bugsLeft: level.make(level.v).filter(function (e) { return e.t === 'bug'; }).length, ev: [] };
   }
   function at(e, t, d) {
     var x = e.x, y = e.y, z = e.z, m = e.move;
-    if (m) { var o = m.amp * Math.sin(Math.PI * 2 * (t / m.per + m.ph)); if (m.ax === 'x') x += o; else if (m.ax === 'y') y += o; else z += o; }
+    if (m) { var o = m.amp * Math.sin(Math.PI * 2 * (t * d.k / m.per + m.ph)); if (m.ax === 'x') x += o; else if (m.ax === 'y') y += o; else z += o; }
     if (e.fall && d.fall[e.id] != null) { var k = t - d.fall[e.id] - .6; if (k > 0) y -= 14 * k * k; }
     return { x: x, y: y, z: z };
   }
   function lit(e, t, d) {
     if (e.on != null) return e.on;
     if (e.rule) return Math.abs(d.z - e.z) < 4.2 ? e.near : e.far;
-    return !e.per || ((t / e.per + (e.ph || 0)) % 1) < e.duty;
+    return !e.per || ((t * d.k / e.per + (e.ph || 0)) % 1) < e.duty;
   }
   function lavaY(level, d) { return LAVA + (d.rise == null ? 0 : (d.t - d.rise) * level.rise.speed); }
   function isOpen(e, level, v, d) { return e.exit ? fixed(level, v) && (!level.open || level.open(d)) : e.open; }
@@ -229,12 +231,12 @@
   // px pz: where the player was when that attack began, fx fz: where the guardian came from.
   var BZ = 26;
   function rnd(n, k) { var x = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }
-  function beat(level, d) { return d.boss.mode === 'open' ? 2.8 : 3.5 - (3 - d.boss.hp) * .35 - level.boss.k * .06; }
+  function beat(level, d) { return (d.boss.mode === 'open' ? 2.8 : 3.5 - (3 - d.boss.hp) * .35 - level.boss.k * .06) / (d.k > 1 ? 1.12 : 1); }
   function bossAt(level, d) {
     var b = d.boss, u = d.t - b.t, k = Math.min(1, u / 1.1), e = k * k * (3 - 2 * k), x, y, z;
     if (b.mode === 'open') { x = 4 * Math.sin(Math.max(0, u - 1.1) * 1.15); y = 0; z = 13; }
     else if (b.mode === 'dead') { x = 0; y = 0; z = BZ; }
-    else { x = level.boss.k === 0 ? Math.round(rnd(Math.floor(u / 1.6), 3) * 4 - 2) * 2 : 3.6 * Math.sin(u * .9); y = 1.5; z = BZ; }
+    else { x = level.boss.k === 0 ? Math.round(rnd(Math.floor(u / 1.6) + d.seed, 3) * 4 - 2) * 2 : 3.6 * Math.sin(u * .9); y = 1.5; z = BZ; }
     return { x: b.fx + (x - b.fx) * e, y: (b.mode === 'open' ? 1.5 : 0) * (1 - e) + y * e, z: b.fz + (z - b.fz) * e };
   }
   // Everything dangerous right now. on: it hurts; otherwise it is only the warning.
@@ -243,12 +245,12 @@
     B = beat(level, d); var now = Math.floor(u / B), ph = 3 - b.hp, row = level.boss.moves[Math.min(ph, 2)];
     var spot = function (x, z, a, w) { if (w > a && w < a + 1.45) out.push({ k: 'rain', x: x, z: z, w: 3, d: 3, h: 2.4, on: w > a + 1.1, f: (w - a) / 1.1 }); };
     for (var n = Math.max(0, now - 1); n <= now; n++) {
-      var w = u - n * B, m = b.mode === 'open' ? 'r' : row[n % row.length];
+      var w = u - n * B, m = b.mode === 'open' ? 'r' : row[d.seed ? Math.floor(rnd(n + d.seed, 31 + ph) * row.length) : n % row.length];
       if (m === 'W' || m === 'D') for (i = 0; i < (m === 'D' ? 2 : 1); i++) { var z = BZ - 2 - (w - .5 - i) * (8 + ph * .5); if (w > .5 + i && z > -3) out.push({ k: 'wave', x: 0, z: z, w: 15, d: .5, h: .55, on: true }); }
       if (n < now) continue;
-      if (m === 'L') { var safe = Math.floor(rnd(n, ph + level.boss.k) * 4), also = ph ? -1 : (safe + 2) % 4; for (i = 0; i < 4; i++) if (i !== safe && i !== also && w < 2.3) out.push({ k: 'lane', x: -5.1 + i * 3.4, z: 10, w: 3.2, d: 25, h: 1.6, on: w > 1.45, f: w / 1.45 }); }
+      if (m === 'L') { var safe = Math.floor(rnd(n + d.seed, ph + level.boss.k) * 4), also = ph ? -1 : (safe + 2) % 4; for (i = 0; i < 4; i++) if (i !== safe && i !== also && w < 2.3) out.push({ k: 'lane', x: -5.1 + i * 3.4, z: 10, w: 3.2, d: 25, h: 1.6, on: w > 1.45, f: w / 1.45 }); }
       if (m === 'O') for (i = 0; i < 6; i++) if ((i + n) % 2 && w < 2.1) out.push({ k: 'lane', x: 0, z: .4 + i * 4, w: 14, d: 3.6, h: 1.6, on: w > 1.3, f: w / 1.3 });
-      if (m === 'R') { spot(b.px, b.pz, .1, w); for (i = 0; i < 2 + ph * 2; i++) spot(rnd(n, i + 5) * 11 - 5.5, rnd(n, i + 11) * 19, .1 + i * .12, w); }
+      if (m === 'R') { spot(b.px, b.pz, .1, w); for (i = 0; i < 2 + ph * 2; i++) spot(rnd(n + d.seed, i + 5) * 11 - 5.5, rnd(n + d.seed, i + 11) * 19, .1 + i * .12, w); }
       if (m === 'r') spot(b.px, b.pz, .4, w);
     }
     return out;
@@ -338,7 +340,7 @@
     // A guardian's hit takes a part of the health bar and pushes the robot back; then it is safe for a moment.
     if (hurt && level.boss) {
       if (hurt !== 'lava' && t < d.safe) hurt = '';
-      else { d.hp = Math.max(0, d.hp - (hurt === 'boss' ? 25 : 20)); d.cause = hurt; d.safe = t + 1.5; d.ev.push('ouch'); if (hurt !== 'lava' && d.hp > 0) { hurt = ''; d.vz = -7; d.vy = 5.5; d.on = false; d.air = 1; d.ground = null; d.dash = 0; } }
+      else { d.hp = Math.max(0, d.hp - (hurt === 'boss' ? 25 : 20) * (d.k > 1 ? 1.4 : 1)); d.cause = hurt; d.safe = t + 1.5; d.ev.push('ouch'); if (hurt !== 'lava' && d.hp > 0) { hurt = ''; d.vz = -7; d.vy = 5.5; d.on = false; d.air = 1; d.ground = null; d.dash = 0; } }
     }
     if (hurt && !level.city) { if (!level.boss) d.hearts--; d.over = level.boss ? d.hp <= 0 : d.hearts <= 0; }
     if (hurt) { d.dead = true; d.cause = hurt; d.deaths++; d.ev.push('die'); }

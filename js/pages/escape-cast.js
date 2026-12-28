@@ -48,7 +48,7 @@ export function cast({ Solid, mats, G, mesh, soft, C }) {
     return o;
   }
   function moveTrap(o, e, d, dt) {
-    const t = d.t, on = C.lit(e, t, d), q = e.per ? (t / e.per + (e.ph || 0)) % 1 : 0, soon = !on && e.per && (1 - q) * e.per < .5, to = on ? 1 : soon ? .16 : 0;
+    const t = d.t, on = C.lit(e, t, d), q = e.per ? (t * d.k / e.per + (e.ph || 0)) % 1 : 0, soon = !on && e.per && (1 - q) * e.per < .5, to = on ? 1 : soon ? .16 : 0;
     o.out += (to - o.out) * Math.min(1, dt * (on ? 26 : 9)); const hide = 1 - o.out;
     if (e.k === 'floor') { o.move.position.y = -(e.h + .2) * hide; o.move.visible = o.out > .02; } else if (e.k === 'wall') o.move.position.x = e.s * e.w * hide; else o.move.position.y = 4.6 * hide;
     o.mark.material.opacity = on ? .5 : soon ? .4 : .16;
