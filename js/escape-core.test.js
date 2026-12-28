@@ -77,3 +77,13 @@ if (!process.argv[2]) {
   // A short tap is a small step.
   const s = C.start(level); for (let i = 0; i < 60; i++) C.step(level, els, v, s, { x: i < 10 ? 1 : 0, z: 0 }, 1 / 120); assert(s.x > .05 && s.x < .35, 'tap moves ' + s.x); console.log('still ok, tap moves', s.x.toFixed(2), 'm');
 }
+{ // Hearts, health and what a fall takes away.
+  const assert = require('assert'), L = C.LEVELS, room = L.find(l => !l.boss && l.make(l.v).some(e => e.t === 'coin')), idle = { x: 0, z: 0 };
+  const d = C.start(room), els = C.build(room, room.v), coin = els.find(e => e.t === 'coin'), sink = () => { d.x = 60; d.y = -30; d.on = false; for (let i = 0; i < 400 && !d.dead; i++) C.step(room, els, room.v, d, idle, 1 / 120); assert(d.dead); };
+  d.got[coin.id] = 1; sink(); assert.equal(d.hearts, 2); C.respawn(d); assert(!d.got[coin.id], 'a spark without a checkpoint is lost');
+  const c = els.find(e => e.t === 'check'); if (c) { d.got[coin.id] = 1; Object.assign(d, { x: c.x, y: c.y, z: c.z, on: true, vy: 0 }); d.savedId = ''; C.step(room, els, room.v, d, idle, 1 / 120); assert.equal(d.savedId, c.id); sink(); C.respawn(d); assert(d.got[coin.id], 'a checkpoint keeps the spark'); }
+  d.hearts = 1; sink(); assert(d.over);
+  const boss = L[4], b = C.start(boss), be = C.build(boss, boss.v); let hits = 0;
+  for (let i = 0; i < 120 * 120 && !b.over; i++) { const p = C.bossAt(boss, b); b.x = p.x; b.z = p.z; b.y = Math.max(0, b.y); C.step(boss, be, boss.v, b, idle, 1 / 120); hits += b.ev.splice(0).filter(k => k === 'ouch').length; if (b.dead && !b.over) C.respawn(b); }
+  assert(b.over && b.hp === 0 && hits >= 4, 'the guardian empties the health bar in parts: ' + hits); console.log('hearts ok, guardian needs', hits, 'hits');
+}

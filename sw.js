@@ -5,7 +5,7 @@
  * offline fallback, and serves cached scripts and styles with revalidation.
  */
 
-const CACHE = 'tlp-2026-12-28-ui-v77';
+const CACHE = 'tlp-2026-12-28-ui-v78';
 const CDN = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net)\//;
 const SHELL = [
   'index.html', 'webgame.html', 'bonus.html', 'auth.html', 'parent.html',
@@ -32,7 +32,7 @@ const SHELL = [
   'js/pages/friends.js', 'js/pages/leaderboard.js',
   'js/pages/parent.js', 'js/pages/progress.js', 'js/pages/webgame.js', 'js/pages/live-match.js',
   'js/pages/tutor.js', 'js/pages/archives.js', 'js/pages/history.js', 'js/tlp-seeded.js',
-  'js/goblet-core.js', 'js/pages/goblet.js', 'js/pages/goblet-3d.js', 'js/escape-core.js', 'js/escape-ai.js', 'js/escape-rooms.js', 'js/pages/escape-cast.js', 'js/pages/escape-films.js', 'js/pages/escape.js', 'css/pages/escape.css',
+  'js/goblet-core.js', 'js/pages/goblet.js', 'js/pages/goblet-3d.js', 'js/escape-core.js', 'js/escape-ai.js', 'js/escape-rooms.js', 'js/pages/escape-cast.js', 'js/pages/escape-films.js', 'js/escape-script.js', 'js/pages/escape.js', 'css/pages/escape.css',
   'assets/history/era-1950s.svg', 'assets/history/era-ai.svg', 'assets/history/era-classic.svg', 'assets/history/era-mobile.svg', 'assets/history/era-origin.svg', 'assets/history/era-web.svg',
   'assets/brand/icon.svg', 'assets/brand/icon-192.png',
   'assets/brand/icon-512.png', 'assets/brand/maskable-512.png',

@@ -239,6 +239,26 @@
     busy(true);
     ready(function () { line(localize(text), run, end); }, run);
   }
+  /* ---- Story lines: one recording for a whole line, each character with an own voice (assets/story) ---- */
+  var STORY = 'assets/story/', tales = {};
+  function tale(n) {
+    return tales[n] = tales[n] || fetch(STORY + n + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { return URL.createObjectURL(b); }).catch(function (e) { delete tales[n]; throw e; });
+  }
+  // Fetches the lines before they are needed, so none of them starts late. lines: [[who, text], ...]
+  function prepare(lines) { if (!quiet()) lines.forEach(function (q) { tale(clipName(q[0] + '|' + q[1])).catch(function () {}); }); }
+  // onend always comes: after the recording, or, when muted or blocked, after the time it takes to read the line.
+  function story(who, text, onend) {
+    stop();
+    var run = generation, over = false, end = function () { if (over || !active(run)) return; over = true; busy(false); if (onend) onend(); }, read = 900 + text.length * 60;
+    if (quiet()) { later(end, read, run); return; }
+    busy(true);
+    tale(clipName(who + '|' + text)).then(function (url) {
+      if (!active(run)) return;
+      player = player || new Audio(); player.onended = end; player.onerror = function () { later(end, read, run); };
+      player.src = url; player.volume = level(); player.playbackRate = 1; later(end, 15000, run);
+      return player.play();
+    }).catch(function () { later(end, read, run); });
+  }
   // Reads a list and reports which line is being read, so the page can light it
   // up. When muted the steps still advance, on a timer.
   function speakSteps(texts, onstep, onend) {
@@ -273,7 +293,7 @@
     });
   }
 
-  var api = { speak: speak, speakSteps: speakSteps, stop: stop, pick: pick, voices: voices, localize: localize, tidy: tidy, runs: runs, sentences: sentences, rank: rank, clipName: clipName, ui: ui, wire: wire, speaking: false };
+  var api = { story: story, prepare: prepare, speak: speak, speakSteps: speakSteps, stop: stop, pick: pick, voices: voices, localize: localize, tidy: tidy, runs: runs, sentences: sentences, rank: rank, clipName: clipName, ui: ui, wire: wire, speaking: false };
   root.TLP_VOICE = api;
   if (root.document && root.fetch) fetch(DIR + 'index.json').then(function (r) { return r.json(); }).then(function (l) { l.forEach(function (n) { clips[n] = 1; }); }).catch(function () {}).then(function () { listed = true; });
   if (root.speechSynthesis) { all(); try { speechSynthesis.addEventListener('voiceschanged', all); } catch (e) {} }

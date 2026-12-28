@@ -5,7 +5,7 @@
  */
 import * as T from '../vendor/three.module.min.js';
 
-export function films({ Solid, mats, G, mesh, soft, X, LIT, makeVirus, simplify, env, canvas, sound }) {
+export function films({ Solid, mats, G, mesh, soft, X, LIT, makeVirus, simplify, env, canvas, sound, SCRIPT }) {
   const V = (x, y, z) => new T.Vector3(x, y, z), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = k => k * k * (3 - 2 * k), at = (t, a, b) => clamp((t - a) / (b - a), 0, 1), mix = (a, b, k) => a + (b - a) * k;
   const flat = (c, o) => new T.MeshBasicMaterial({ color: c, ...o }), paint = (c, o) => new Solid({ color: c, roughness: .6, metalness: .05, ...o });
   const M4 = new T.Matrix4(), Q = new T.Quaternion(), rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
@@ -69,12 +69,11 @@ export function films({ Solid, mats, G, mesh, soft, X, LIT, makeVirus, simplify,
       [33, V(-1.9, 1.25, 3.3), V(-1.2, 1.2, 2.9), V(0, 1.1, 0), V(0, 1.1, 0), 40],
       [38, V(0, 2, 4.6), V(0, 5.4, 6.5), V(0, 2, -10), V(0, 17, -80), 50]];
     const cues = [[1.2, () => { me.act('wave'); pals[0].act('jump'); }], [3.6, () => { pals[1].act('dance'); pals[2].act('cheer'); }], [13.4, () => sound('type')], [15.2, () => sound('error')], [17.2, () => sound('hurt')], [21.6, () => sound('die')], [28.6, () => me.act('think')], [31.6, () => me.act('nod')], [33.2, () => sound('power')]]; let c = 0;
-    return { scene: s, cam, length: 38, title: [33.8, ['Escape the Facility', 'اهرب من المنشأة']], lines: [
-      [.6, 's', 'Nexus City. Every light here runs on code.', 'مدينة نيكسس. كل ضوء هنا يعمل بالكود.'], [6.7, 's', 'All of it comes from one place: the Facility.', 'وكله يأتي من مكان واحد: المنشأة.'], [12, 'l', 'Wait. What is that on the core?', 'لحظة. ما هذا الشيء على النواة؟'], [17.2, 'v', 'I WILL EAT EVERY LINE OF CODE!', 'سآكل كل سطر من الكود!'], [22.4, 'l', 'The city is going dark. The other robots fell asleep!', 'المدينة تظلم. والروبوتات الأخرى نامت!'], [27.8, 'l', 'R-067, you are the only one awake. Fix the code, room by room!', 'R-067، أنت الوحيد المستيقظ. أصلح الكود، غرفة بعد غرفة!'], [33.4, 'u', 'Repair every bug. Open every door. Escape!', 'أصلح كل خلل. افتح كل باب. واهرب!']],
+    return { scene: s, cam, length: 38, title: [33.8, ['Escape the Facility', 'اهرب من المنشأة']], lines: SCRIPT.intro,
       update(t, dt, clock, still, tall) {
         while (c < cues.length && t >= cues[c][0]) cues[c++][1](); const n = direct(shots, t, cam, tall, still), inside = n >= 1 && n <= 3; town.visible = !inside; core.g.visible = inside;
         const ill = inside ? at(t, 14.6, 17.6) : t > 20 ? 1 : 0, dark = t < 22 ? 0 : at(t, 22, 25.5);
-        s.background.set(inside ? '#0a1130' : '#22306e').lerp(new T.Color('#070a18'), inside ? ill * .7 : dark); s.fog.color.copy(s.background); const flick = inside && ill > 0 && ill < 1 && Math.sin(clock * 50) > .3 ? .5 : 1; L.set((inside ? 1.1 - ill * .55 : 1.15 - dark * .6) * flick, inside ? .5 : 1 - dark * .8);
+        s.background.set(inside ? '#0a1130' : '#22306e').lerp(new T.Color('#1a2356'), inside ? ill * .7 : dark); s.fog.color.copy(s.background); const flick = inside && ill > 0 && ill < 1 && Math.sin(clock * 50) > .3 ? .5 : 1; L.set((inside ? 1.15 - ill * .3 : 1.2 - dark * .3) * flick, inside ? .6 : 1 - dark * .5);
         if (inside) {
           core.spin(clock, ill, (1 - .3 * ill) * flick); const grow = ease(at(t, 15, 18)), crawl = at(t, 11.5, 14.6);
           bug.visible = t > 11.5 && grow < .5; bug.position.set(mix(2.4, .5, crawl), mix(1.4, 4, crawl), mix(1.6, 1.25, crawl)); bug.scale.setScalar(1 + grow * 4); bug.rotation.set(-.8, .3 + Math.sin(clock * 9) * .1, .4); legs.forEach((l, i) => { l.rotation.x = Math.sin(clock * 24 + i * 2) * .5; });
@@ -144,8 +143,7 @@ export function films({ Solid, mats, G, mesh, soft, X, LIT, makeVirus, simplify,
       [A + 25, V(-4.4, 1.5, 7), V(3.6, 1.9, 7.4), V(0, 1.2, 2.4), V(0, 1.2, 2.4), 46],
       [A + 34, V(0, 1.7, 7.6), V(0, 11, 20), V(0, 1.5, 0), V(0, 7.5, -14), 50]];
     const cues = [[.3, () => sound('hurt')], [4, () => sound('die')], [4.6, () => sound('power')], [6.6, () => me.act('cheer')], [8.8, () => sound('error')], [A, () => sound('power')], [A + 9.2, () => me.act('jump')], [A + 15.6, () => sound('land')], [A + 19.4, () => { pals.forEach((p, i) => p.act(['dance', 'cheer', 'jump'][i])); me.act('dance'); sound('ok'); }], [A + 22, () => { pals.forEach((p, i) => p.act(['cheer', 'jump', 'dance'][i])); me.act('cheer'); }], [A + 25.6, () => { me.act('wave'); pals.forEach(p => p.act('wave')); sound('power'); }], [A + 28.5, () => { pals.forEach(p => p.act('jump')); me.act('cheer'); }]]; let c = 0, was = -1;
-    return { scene: s, cam, length: A + 34, title: [A + 27, ['You escaped!', 'لقد هربت!']], lines: [
-      [.5, 'v', 'NO! MY BUGS! ALL FIXED!', 'لا! أخطائي! كلها أُصلحت!'], [4.9, 'l', 'The core is clean. You did it, R-067!', 'النواة نظيفة. لقد فعلتها يا R-067!'], [8.8, 'l', 'The old building is falling apart. Run!', 'المبنى القديم ينهار. اركض!'], [A + 2.4, 'u', 'Light! Real light!', 'ضوء! ضوء حقيقي!'], [A + 7, 'u', 'Is this a garden? It is so green!', 'هل هذه حديقة؟ إنها خضراء جداً!'], [A + 13, 'l', 'Twenty-five rooms. Every one fixed by you.', 'خمس وعشرون غرفة. كلها أصلحتها أنت.'], [A + 19.4, 'u', 'And everybody got out!', 'والجميع خرج بأمان!'], [A + 25.6, 's', 'The Lost Protocol was found. It was you.', 'وُجد البروتوكول المفقود. لقد كان أنت.']],
+    return { scene: s, cam, length: A + 34, title: [A + 27, ['You escaped!', 'لقد هربت!']], lines: SCRIPT.ending,
       update(t, dt, clock, still, tall) {
         while (c < cues.length && t >= cues[c][0]) cues[c++][1](); const n = direct(shots, t, cam, tall, still), inside = n < 2; core.g.visible = inside; out.visible = !inside; const p = me.g.position; me.walk = false;
         s.background.set(inside ? '#0a1130' : '#bfe3ff'); s.fog.color.set(inside ? '#0a1130' : '#cfe8f5'); s.fog.near = inside ? 40 : 45; s.fog.far = inside ? 90 : 170;
@@ -178,8 +176,8 @@ export function films({ Solid, mats, G, mesh, soft, X, LIT, makeVirus, simplify,
     const card = (k, en, ar) => ({ html: k, text: [en, ar] });
     const cues = [[.3, () => me.act('wave')], [5.8, () => sound('jump')], [6.2, () => sound('coin')], [10.65, () => sound('pad')], [10.85, () => sound('squash')], [14.4, () => sound('open')], [17.4, () => sound('type')], [18.4, () => { sound('power'); me.act('cheer'); }], [21, () => sound('open')], [26.5, () => me.act('cheer')]]; let c = 0;
     return { scene: s, cam, length: 28,
-      cards: [[.2, card(K(['←', '↑', '↓', '→', 'W A S D'], ['Left stick']), 'Move', 'تحرّك')], [4.9, card(K(['Space'], ['▲']), 'Jump', 'اقفز')], [8.6, card(K(['Shift'], ['▶▶']), 'Dash', 'اندفع')], [13, card(K(['E'], ['Use the computer']) + code('off'), 'Fix the code', 'أصلح الكود')], [17.4, card(K(['E'], ['Use the computer']) + code('on', 1), 'Fix the code', 'أصلح الكود')], [20.4, card(K(['Q'], ['Ask me']), 'Ask Unison', 'اسأل Unison')], [24.2, card('', 'Escape!', 'اهرب!')]],
-      lines: [[.4, 'u', 'Hi, I am Unison! Here is how we escape. First: move.', 'مرحباً، أنا Unison! هكذا سنهرب. أولاً: تحرّك.'], [4.9, 'u', 'Jump over the lava. Hold the button to jump higher.', 'اقفز فوق الحمم. اضغط مطولاً لتقفز أعلى.'], [8.7, 'u', 'Dash into bugs to squash them.', 'اندفع نحو الحشرات لتسحقها.'], [13, 'u', 'A broken computer blocks the way. Open it, find the wrong part, change it.', 'حاسوب معطّل يسد الطريق. افتحه، جد الجزء الخطأ، وغيّره.'], [18.4, 'u', 'Good code opens the door!', 'الكود الصحيح يفتح الباب!'], [20.6, 'u', 'Lost? Ask me anything, any time. I am a real AI.', 'تائه؟ اسألني أي شيء في أي وقت. أنا ذكاء اصطناعي حقيقي.'], [24.3, 'u', 'Fix the code. Open the door. Escape. Let us go!', 'أصلح الكود. افتح الباب. اهرب. هيا بنا!']],
+      cards: [[.2, card(K(['←', '↑', '↓', '→', 'W A S D'], ['Left stick']), 'Move', 'تحرّك')], [4.9, card(K(['Space'], ['▲']), 'Jump', 'اقفز')], [8.6, card(K(['F'], ['▶▶']), 'Dash', 'اندفع')], [13, card(K(['E'], ['Use the computer']) + code('off'), 'Fix the code', 'أصلح الكود')], [17.4, card(K(['E'], ['Use the computer']) + code('on', 1), 'Fix the code', 'أصلح الكود')], [20.4, card(K(['Q'], ['Ask me']), 'Ask Unison', 'اسأل Unison')], [24.2, card('', 'Escape!', 'اهرب!')]],
+      lines: SCRIPT.how,
       update(t, dt, clock, still, tall) {
         while (c < cues.length && t >= cues[c][0]) cues[c++][1](); const x = X0(t), jump = at(t, 5.8, 6.7), ok = at(t, 18.4, 19.2); L.set(.75 + ok * .4, .7 + ok * .4); p.set(x, Math.sin(Math.PI * jump) * 1.9, 0); me.walk = dt > 0 && (x - last) / dt > .5; last = x;
         turn = t < 1.3 ? .15 : t > 14 && t < 18.3 ? 2.35 : t > 18.3 && t < 23.6 ? .35 : Math.PI / 2; me.face(turn, dt);

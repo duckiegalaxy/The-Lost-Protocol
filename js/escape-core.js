@@ -207,7 +207,7 @@
 
   // d holds everything that changes while playing, so a copy of it is a saved moment.
   function start(level) {
-    return { t: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, on: true, air: 0, want: 9, held: false, ground: null, fall: {}, got: {}, keys: {}, dead: false, deaths: 0, save: [0, 0, 0], savedId: '', rise: null, done: false, dash: 0, ready: 0, tapped: false, pace: 0, fx: 0, fz: 1, cause: '', boss: level.boss ? { hp: 3, mode: 'guard', t: 0, n: -1, px: 0, pz: 0, fx: 0, fz: BZ } : null, bugsLeft: level.make(level.v).filter(function (e) { return e.t === 'bug'; }).length, ev: [] };
+    return { t: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, on: true, air: 0, want: 9, held: false, ground: null, fall: {}, got: {}, keys: {}, dead: false, deaths: 0, hearts: 3, hp: 100, safe: 0, over: false, kept: null, save: [0, 0, 0], savedId: '', rise: null, done: false, dash: 0, ready: 0, tapped: false, pace: 0, fx: 0, fz: 1, cause: '', boss: level.boss ? { hp: 3, mode: 'guard', t: 0, n: -1, px: 0, pz: 0, fx: 0, fz: BZ } : null, bugsLeft: level.make(level.v).filter(function (e) { return e.t === 'bug'; }).length, ev: [] };
   }
   function at(e, t, d) {
     var x = e.x, y = e.y, z = e.z, m = e.move;
@@ -258,7 +258,7 @@
     if (b.mode === 'dead') return '';
     if (b.mode === 'guard') { var T = level.terms['abc'[3 - b.hp]]; if (T && T.ok(v)) { go('open', 'bossopen'); return ''; } }
     var n = Math.floor((t - b.t - 1.2) / beat(level, d)); if (n !== b.n) { b.n = n; b.px = d.x; b.pz = d.z; if (n >= 0) d.ev.push('bossmove'); }
-    haz(level, d).forEach(function (q) { if (q.on && Math.abs(d.x - q.x) < q.w / 2 + R * .4 && Math.abs(d.z - q.z) < q.d / 2 + R * .4 && d.y < q.h) hurt = 'boss' + q.k; });
+    if (b.mode !== 'open' || t > d.dash) haz(level, d).forEach(function (q) { if (q.on && Math.abs(d.x - q.x) < q.w / 2 + R * .4 && Math.abs(d.z - q.z) < q.d / 2 + R * .4 && d.y < q.h) hurt = 'boss' + q.k; });
     if (t - b.t > 1.1 && Math.hypot(d.x - p.x, d.z - p.z) < 1.75 && d.y < p.y + 1.75) {
       if (b.mode === 'open' && (t < d.dash + .08 || d.vy < 0 && d.y > .55)) { b.hp--; d.vy = 9; d.air = 1; d.on = false; d.ground = null; d.dash = 0; go(b.hp > 0 ? 'guard' : 'dead', b.hp > 0 ? 'bosshit' : 'bossdead'); return ''; }
       hurt = 'boss';
@@ -326,7 +326,7 @@
       b = at(e, t, d);
       var dx = Math.abs(d.x - b.x), dz = Math.abs(d.z - b.z), dy = d.y - b.y;
       if (e.t === 'coin' || e.t === 'key') { if (dx < .95 && dz < .95 && dy < .7 && dy > -TALL - .5) { d.got[e.id] = 1; if (e.t === 'key') d.keys[e.id] = 1; d.ev.push(e.t); } }
-      else if (e.t === 'check') { if (d.savedId !== e.id && d.on && dx < 3 && dz < 1.3 && Math.abs(dy) < .6) { d.save = [e.x, e.y, e.z]; d.savedId = e.id; d.ev.push('check'); } }
+      else if (e.t === 'check') { if (d.savedId !== e.id && d.on && dx < 3 && dz < 1.3 && Math.abs(dy) < .6) { d.save = [e.x, e.y, e.z]; d.savedId = e.id; keep(d); d.ev.push('check'); } }
       else if (e.t === 'pad') { if (e.power && dx < 1 && dz < 1 && dy < .2 && dy > -.1 && d.vy <= 0) { d.vy = e.power; d.on = false; d.air = 1; d.ground = null; d.cut = false; d.ev.push('pad'); } }
       else {
         var w = (e.w / 2) + R * .7, h = dx < w && dz < e.d / 2 + R * .7 && dy < e.h && dy > -TALL;
@@ -335,10 +335,21 @@
       }
     }
     if (level.boss) hurt = fight(level, v, d) || hurt;
+    // A guardian's hit takes a part of the health bar and pushes the robot back; then it is safe for a moment.
+    if (hurt && level.boss) {
+      if (hurt !== 'lava' && t < d.safe) hurt = '';
+      else { d.hp = Math.max(0, d.hp - (hurt === 'boss' ? 25 : 20)); d.cause = hurt; d.safe = t + 1.5; d.ev.push('ouch'); if (hurt !== 'lava' && d.hp > 0) { hurt = ''; d.vz = -7; d.vy = 5.5; d.on = false; d.air = 1; d.ground = null; d.dash = 0; } }
+    }
+    if (hurt && !level.city) { if (!level.boss) d.hearts--; d.over = level.boss ? d.hp <= 0 : d.hearts <= 0; }
     if (hurt) { d.dead = true; d.cause = hurt; d.deaths++; d.ev.push('die'); }
     else if (d.z > level.len + 1.6) { d.done = true; d.ev.push('done'); }
   }
-  function respawn(d) { d.x = d.save[0]; d.y = d.save[1] + .02; d.z = d.save[2]; d.vx = d.vy = d.vz = 0; d.dead = false; d.on = true; d.air = 0; d.ground = null; d.fall = {}; d.rise = null; d.want = 9; d.held = true; d.dash = 0; if (d.boss && d.boss.mode !== 'dead') { d.boss.t = d.t; d.boss.n = -1; } }
+  // A checkpoint keeps what was collected. After a fall everything since then is back in its place.
+  function keep(d) { d.kept = { got: Object.assign({}, d.got), keys: Object.assign({}, d.keys), bugsLeft: d.bugsLeft }; }
+  function respawn(d) {
+    if (d.kept) { d.got = Object.assign({}, d.kept.got); d.keys = Object.assign({}, d.kept.keys); d.bugsLeft = d.kept.bugsLeft; }
+    else { d.bugsLeft += Object.keys(d.got).filter(function (k) { return /^bug/.test(k); }).length; d.got = {}; d.keys = {}; }
+    d.x = d.save[0]; d.y = d.save[1] + .02; d.z = d.save[2]; d.vx = d.vy = d.vz = 0; d.dead = false; d.on = true; d.air = 0; d.ground = null; d.fall = {}; d.rise = null; d.want = 9; d.held = true; d.dash = 0; if (d.boss && d.boss.mode !== 'dead') { d.boss.t = d.t; d.boss.n = -1; } }
   function nearTerm(els, d) { return els.find(function (e) { return e.t === 'term' && (e.ph == null || d.boss.mode === 'guard' && e.ph === 3 - d.boss.hp) && Math.abs(e.y - d.y) < 1 && Math.hypot(e.x - d.x, e.z - d.z) < 2.6; }); }
   function par(level) { return level.boss ? 75 : Math.round(level.len * .6 + 8); }
   function stars(level, d) { var n = level.make(level.v).filter(function (e) { return e.t === 'coin'; }).length, c = Object.keys(d.got).filter(function (k) { return /^coin/.test(k); }).length; return { coins: c, all: n, time: d.t, par: par(level), n: 1 + (c === n ? 1 : 0) + (d.t <= par(level) ? 1 : 0) }; }
