@@ -181,6 +181,10 @@
       } }
   ];
 
+  // The repaired values, for the tests and so the AI companion never says them.
+  [{ a: { door: '"open"' } }, { a: { bridge: 10 } }, { a: { n: 5 } }, { a: { near: 'OFF' } }, { a: { order: ['wait', 'up', 'exit'] } }, { a: { op: '==', n: 0 } }, { a: { g: 4 } }, { a: { power: 3, call: 'launch()' } },
+    { a: { i: 2 } }, { a: { r: 5, c: 3 } }, { a: { op: 'and', k: 'blue_key' } }, { a: { power: 100 }, b: { n: 3 }, c: { act: 'delete' } }].forEach(function (f, i) { for (var k in f) LEVELS[i].terms[k].fix = f[k]; });
+
   /* ---------- Playing ---------- */
   function build(level, v) {
     var n = {}, els = level.make(v);
@@ -195,7 +199,7 @@
 
   // d holds everything that changes while playing, so a copy of it is a saved moment.
   function start(level) {
-    return { t: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, on: true, air: 0, want: 9, held: false, ground: null, fall: {}, got: {}, keys: {}, dead: false, deaths: 0, save: [0, 0, 0], savedId: '', rise: null, done: false, bugsLeft: level.make(level.v).filter(function (e) { return e.t === 'bug'; }).length, ev: [] };
+    return { t: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, on: true, air: 0, want: 9, held: false, ground: null, fall: {}, got: {}, keys: {}, dead: false, deaths: 0, save: [0, 0, 0], savedId: '', rise: null, done: false, dash: 0, ready: 0, tapped: false, fx: 0, fz: 1, cause: '', bugsLeft: level.make(level.v).filter(function (e) { return e.t === 'bug'; }).length, ev: [] };
   }
   function at(e, t, d) {
     var x = e.x, y = e.y, z = e.z, m = e.move;
@@ -230,16 +234,22 @@
     if (d.cut && !inp.jump && d.vy > 4.5) { d.vy = 4.5; d.cut = false; }
     d.held = !!inp.jump;
     d.vy = Math.max(-24, d.vy - g * dt);
+    // Dash: a short burst in the running direction that also smashes bugs.
+    if (len > .3) { d.fx = inp.x / len; d.fz = inp.z / len; }
+    if (inp.dash && !d.tapped && t >= d.ready) { d.dash = t + .17; d.ready = t + .8; d.cut = false; d.ev.push('dash'); }
+    d.tapped = !!inp.dash;
+    if (t < d.dash) { d.vx = d.fx * 16; d.vz = d.fz * 16; d.vy = 0; }
 
     var solids = [], half = (level.half || 7) - R;
     for (i = 0; i < els.length; i++) { e = els[i]; if (!solid(e) || e.t === 'gate' && isOpen(e, level, v, d) || e.t === 'plat' && Math.abs(e.z - d.z) > e.d / 2 + 6) continue; b = at(e, t, d); solids.push({ e: e, x: b.x, y: b.y, z: b.z, X: e.w / 2 + R, Z: e.d / 2 + R, lo: b.y - e.h }); }
     var hits = function (q) { return Math.abs(d.x - q.x) < q.X && Math.abs(d.z - q.z) < q.Z && d.y < q.y - .01 && d.y + TALL > q.lo + .01; };
     var side = function (ax, size) {
       solids.forEach(function (q) {
-        if (!hits(q)) return;
+        // A door fills the room from wall to wall, so it only pushes back, never sideways.
+        if (!hits(q) || ax === 'x' && q.e.t === 'gate') return;
         // Feet almost over the edge: help the player up instead of bouncing off.
         if (q.y - d.y < .42 && d.vy <= 1) { d.y = q.y; return; }
-        d[ax] = q[ax] + (d[ax] < q[ax] ? -1 : 1) * q[size]; d['v' + ax] = 0;
+        d[ax] = q[ax] + (d[ax] < q[ax] ? -1 : 1) * (q[size] + .0005); d['v' + ax] = 0;
       });
     };
     d.x = Math.max(-half, Math.min(half, d.x + d.vx * dt)); side('x', 'X');
@@ -254,7 +264,7 @@
     if (level.ceil && d.y + TALL > level.ceil) { d.y = level.ceil - TALL; d.vy = Math.min(0, d.vy); }
 
     if (level.rise && d.rise == null && d.z > level.rise.from) { d.rise = t; d.ev.push('rise'); }
-    var hurt = d.y < lavaY(level, d);
+    var hurt = d.y < lavaY(level, d) ? 'lava' : '';
     for (i = 0; i < els.length; i++) {
       e = els[i];
       if (solid(e) || e.t === 'term' || e.t === 'sign' || Math.abs(e.z - d.z) > 5 || d.got[e.id]) continue;
@@ -266,13 +276,13 @@
       else {
         var w = (e.w / 2) + R * .7, h = dx < w && dz < e.d / 2 + R * .7 && dy < e.h && dy > -TALL;
         if (!h || e.t === 'laser' && !lit(e, t, d)) continue;
-        if (e.t === 'bug' && d.vy < 0 && dy > .2) { d.got[e.id] = 1; d.bugsLeft--; d.vy = 9; d.air = 1; d.ev.push('squash'); } else hurt = true;
+        if (e.t === 'bug' && (d.vy < 0 && dy > .2 || t < d.dash + .05)) { d.got[e.id] = 1; d.bugsLeft--; d.vy = 9; d.air = 1; d.ev.push('squash'); } else hurt = e.rule ? 'rule' : e.per ? 'timed' : e.t;
       }
     }
-    if (hurt) { d.dead = true; d.deaths++; d.ev.push('die'); }
+    if (hurt) { d.dead = true; d.cause = hurt; d.deaths++; d.ev.push('die'); }
     else if (d.z > level.len + 1.6) { d.done = true; d.ev.push('done'); }
   }
-  function respawn(d) { d.x = d.save[0]; d.y = d.save[1] + .02; d.z = d.save[2]; d.vx = d.vy = d.vz = 0; d.dead = false; d.on = true; d.air = 0; d.ground = null; d.fall = {}; d.rise = null; d.want = 9; d.held = true; }
+  function respawn(d) { d.x = d.save[0]; d.y = d.save[1] + .02; d.z = d.save[2]; d.vx = d.vy = d.vz = 0; d.dead = false; d.on = true; d.air = 0; d.ground = null; d.fall = {}; d.rise = null; d.want = 9; d.held = true; d.dash = 0; }
   function nearTerm(els, d) { return els.find(function (e) { return e.t === 'term' && Math.abs(e.y - d.y) < 1 && Math.hypot(e.x - d.x, e.z - d.z) < 2.6; }); }
   function par(level) { return Math.round(level.len * .6 + 8); }
   function stars(level, d) { var n = level.make(level.v).filter(function (e) { return e.t === 'coin'; }).length, c = Object.keys(d.got).filter(function (k) { return /^coin/.test(k); }).length; return { coins: c, all: n, time: d.t, par: par(level), n: 1 + (c === n ? 1 : 0) + (d.t <= par(level) ? 1 : 0) }; }

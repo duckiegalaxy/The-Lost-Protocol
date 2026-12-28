@@ -32,19 +32,18 @@ C.LEVELS.forEach((level, n) => {
   for (const [k, t] of Object.entries(level.terms)) { assert(!t.ok(v), tag + ': starts broken'); assert(t.say(v)[1] && t.hint.length === 2, tag + ' texts'); }
   // Order: walk forward, fixing each computer on the way.
   const goals = els.filter(e => /coin|key|bug|term/.test(e.t)).sort((a, b) => a.z - b.z);
-  const answers = [{ door: '"open"' }, { bridge: 10 }, { n: 5 }, { near: 'OFF' }, { order: ['wait', 'up', 'exit'] }, { op: '==', n: 0 }, { g: 4 }, { power: 3, call: 'launch()' }, { i: 2 }, { r: 5, c: 3 }, { op: 'and', k: 'blue_key' }, null][n];
-  const last = { a: { power: 100 }, b: { n: 3 }, c: { act: 'delete' } };
   let missing = [];
   for (const e of goals) {
     if (d.got[e.id]) continue;
     const aim = q => C.at(e, q.t, q);
-    const goal = e.t === 'term' ? q => q.on && (C.nearTerm(els, q) || {}).id === e.id : q => !!q.got[e.id];
+    const safe = q => { const c = copy(q); for (let i = 0; i < 15; i++) C.step(level, els, v, c, { x: 0, z: 0 }, 1 / 60); return !c.dead; };
+    const goal = e.t === 'term' ? q => q.on && (C.nearTerm(els, q) || {}).id === e.id : q => q.on && !!q.got[e.id] && safe(q); // collected, and still standing a moment later
     const r = seek(level, els, v, d, goal, aim);
     if (!r) { missing.push(e.id); continue; }
     d = r;
     if (e.t === 'term') {
       assert(!C.isOpen(els[els.length - 1], level, v, { ...d, bugsLeft: 0, keys: { red: 1, blue: 1 } }), tag + ': exit is shut before the fix');
-      Object.assign(v, answers || last[e.id]); assert(level.terms[e.id].ok(v), tag + ': answer'); els = C.build(level, v);
+      Object.assign(v, level.terms[e.id].fix); assert(level.terms[e.id].ok(v), tag + ': answer'); els = C.build(level, v);
     }
   }
   assert(C.fixed(level, v), tag + ': all computers reached, missing ' + missing);
@@ -53,3 +52,10 @@ C.LEVELS.forEach((level, n) => {
   console.log(end && !missing.length ? 'ok  ' : 'FAIL', tag, end ? `finished in ${s.time.toFixed(1)} s, target ${s.par} s` : 'cannot finish', missing.length ? 'missing ' + missing : '');
   if (!end || missing.length) process.exitCode = 1;
 });
+// Dash: covers ground, waits before the next one, smashes bugs and never passes a shut door.
+if (!process.argv[2]) {
+  const level = C.LEVELS[5], els = C.build(level, level.v), d = C.start(level), run = (n, i) => { while (n--) C.step(level, els, level.v, d, i, 1 / 120); };
+  run(20, { x: 0, z: 0, dash: true }); assert(d.z > 2 && d.z < 3.5, 'dash distance ' + d.z); const z = d.z; run(10, { x: 0, z: 0 }); run(10, { x: 0, z: 0, dash: true }); assert(d.z - z < 1.5, 'dash waits');
+  const bug = els.find(e => e.t === 'bug'); let p = C.at(bug, d.t + .05, d); Object.assign(d, { x: p.x, z: p.z - 1.6, vx: 0, vz: 0, y: 0, ready: 0, tapped: false }); run(14, { x: 0, z: 1, dash: true }); assert(d.got[bug.id] && !d.dead, 'dash smashes a bug');
+  Object.assign(d, { x: 0, y: 0, z: 56.8, vy: 0 }); for (let i = 0; i < 12; i++) { d.ready = 0; d.tapped = false; run(20, { x: 0, z: 1, dash: true }); } assert(d.z < level.len && !d.done, 'dash does not pass the exit'); console.log('dash ok');
+}
